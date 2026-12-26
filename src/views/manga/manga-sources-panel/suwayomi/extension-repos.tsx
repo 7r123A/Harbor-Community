@@ -14,7 +14,7 @@ import { CARD, INPUT } from "../shared";
 function repoHost(indexUrl: string): string {
   try {
     const u = new URL(indexUrl);
-    if (!/^(?:raw\.githubusercontent|github)\.com$/.test(u.host)) return u.host;
+    if (!/^(?:raw\.githubusercontent|(?:www\.)?github)\.com$/.test(u.host)) return u.host;
     return u.pathname.split("/").slice(1, 3).join("/");
   } catch {
     return indexUrl;
@@ -76,7 +76,9 @@ export function ExtensionRepos({
           ? t("That does not look like a repository URL")
           : msg === "repos_unsupported"
             ? t("This server is too old to add repos from Harbor")
-            : t("The server could not load that repository"),
+            : msg === "suwayomi_graphql_unreachable"
+              ? t("Could not reach this server")
+              : t("The server could not load that repository"),
       );
     } finally {
       setBusy(false);

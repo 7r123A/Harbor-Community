@@ -39,7 +39,7 @@ async function translated(keys: string[]) {
 
 const saved = { name: "Mine", indexUrl: "https://saved.test/manga/index.pb", isLegacy: false };
 
-async function openPanel(repo = saved) {
+async function openPanel(repo = saved, failure?: string) {
   const added: string[] = [];
   const panel = hookHarness(
     "src/views/manga/manga-sources-panel/suwayomi/extension-repos.tsx",
@@ -52,7 +52,10 @@ async function openPanel(repo = saved) {
       "@/lib/manga/sources/suwayomi/provider": {
         reposSupported: async () => true,
         listExtensionRepos: async () => [repo],
-        addExtensionRepo: async (_config: unknown, url: string) => added.push(url),
+        addExtensionRepo: async (_config: unknown, url: string) => {
+          if (failure) throw new Error(failure);
+          added.push(url);
+        },
       },
     },
   );
@@ -100,6 +103,7 @@ test("a saved repository shows its owner on GitHub and its host elsewhere", asyn
   for (const [indexUrl, shown] of [
     ["https://raw.githubusercontent.com/owner/repo/repo/index.min.json", "owner/repo"],
     ["https://github.com/owner/repo/raw/repo/index.pb", "owner/repo"],
+    ["https://www.github.com/owner/repo/raw/repo/index.pb", "owner/repo"],
     ["https://mine.test:8443/manga/index.pb", "mine.test:8443"],
     ["https://mine.test/index.pb", "mine.test"],
   ]) {
@@ -132,9 +136,14 @@ test("a repository address is understood the way a browser shows it", () => {
     ["https://github.com/owner/repo.git/blob/main/index.json/", file("main/index.json")],
     ["https://github.com/owner/repo/blob/a/b/index.json?plain=1#L1", file("a/b/index.json")],
     ["https://github.com/owner/repo/raw/repo/index.pb", file("repo/index.pb")],
+    ["https://github.com/owner/repo/raw/repo/index.pb?token=1#L1", file("repo/index.pb?token=1")],
+    ["https://github.com/owner/repo/edit/main/index.json", file("main/index.json")],
+    ["https://github.com/owner/repo/blame/main/index.pb", file("main/index.pb")],
+    ["https://github.com/owner/repo/commits/main/index.pb", file("main/index.pb")],
+    ["https://github.com/owner/repo/tree/main/sub/index.pb", file("main/sub/index.pb")],
     [
-      "https://github.com/owner/repo/releases/download/v1/index.json",
-      ["https://github.com/owner/repo/releases/download/v1/index.json"],
+      "https://github.com/owner/repo/releases/download/v1/index.json?key=1",
+      ["https://github.com/owner/repo/releases/download/v1/index.json?key=1"],
     ],
     ["mine.test/index.min.json", ["https://mine.test/index.min.json"]],
     ["mine.test/other.json", ["https://mine.test/other.json"]],
@@ -160,11 +169,34 @@ test("a repository address is understood the way a browser shows it", () => {
     "javascript:alert(1)",
     "https://github.com/owner",
     "https://mi ne.test/index.json",
+    "https://https://mine.test/index.json",
     "mine.test:99999/index.json",
     "v1.0/index.min.json",
     "192.168.1.10:8080/index.json",
   ]) {
     assert.deepEqual(extensionRepoUrls(typed), [], typed);
+  }
+  const started = performance.now();
+  extensionRepoUrls(`https://mine.test/${"/".repeat(50_000)}index.pb`);
+  assert.ok(performance.now() - started < 1000, "a long run of slashes does not hang the app");
+});
+
+test("a server that does not answer is told apart from a refused repository", async () => {
+  for (const [failure, told] of [
+    ["suwayomi_graphql_unreachable", "Could not reach this server"],
+    ["repo_rejected", "The server could not load that repository"],
+  ]) {
+    const { all, render } = await openPanel(saved, failure);
+    all()
+      .find((n) => n.type === "input")!
+      .props.onChange({ target: { value: "https://mine.test/index.pb" } });
+    all()
+      .filter((n) => n.type === "button")
+      .at(-1)!
+      .props.onClick();
+    await flushPromises();
+    assert.ok(texts(render()).includes(`t:${told}`), failure);
+    await translated([told]);
   }
 });
 
@@ -174,11 +206,13 @@ test("a repository that still has the old index file can be added by its page", 
   const older = "https://raw.githubusercontent.com/owner/repo/repo/index.min.json";
   let has: string[] = [];
   let asked: string[] = [];
+  let broken: (() => Response) | null = null;
   t.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {
     if (!String(input).endsWith("/api/graphql")) return new Response("", { status: 404 });
     const { query, variables } = JSON.parse(String(init?.body));
     if (!query.includes("addExtensionStore")) return Response.json({ data: {} });
     asked.push(variables.url);
+    if (broken) return broken();
     const extensionStore = { indexUrl: variables.url };
     return has.includes(variables.url)
       ? Response.json({ data: { addExtensionStore: { extensionStore } } })
@@ -201,6 +235,18 @@ test("a repository that still has the old index file can be added by its page", 
   assert.deepEqual(asked, [newer], "a file is asked for as it was typed");
   await assert.rejects(add([], "manga"), { message: "invalid_url" });
   assert.deepEqual(asked, []);
+
+  for (const answer of [
+    () => new Response("", { status: 401 }),
+    () => new Response("", { status: 502 }),
+    () => {
+      throw new TypeError("offline");
+    },
+  ]) {
+    broken = answer;
+    await assert.rejects(add([older]), { message: "suwayomi_graphql_unreachable" });
+    assert.deepEqual(asked, [newer], "a server that does not answer is asked once");
+  }
 });
 
 test("the guide and a foreign repository's card do not promise a large catalogue", async () => {

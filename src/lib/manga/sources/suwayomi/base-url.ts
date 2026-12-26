@@ -34,14 +34,16 @@ export function normalizeSuwayomiBase(raw: string): string | null {
 
 const INDEX_FILE = /\.(?:json|pb)$/i;
 
-function githubRepoUrls(path: string): string[] {
-  const [owner, name, view, ...rest] = path.split("/").filter(Boolean);
+function githubRepoUrls({ pathname, search }: URL): string[] {
+  const [owner, name, view, ...rest] = pathname.split("/").filter(Boolean);
   if (!owner || !name) return [];
   const repo = `${owner}/${name.replace(/\.git$/i, "")}`;
   const raw = `https://github.com/${repo}/raw`;
   const inside = rest.join("/");
-  if (INDEX_FILE.test(inside))
-    return [`https://github.com/${repo}/${view === "blob" ? "raw" : view}/${inside}`];
+  if (INDEX_FILE.test(inside)) {
+    if (view === "releases") return [`https://github.com/${repo}/releases/${inside}${search}`];
+    return [`${raw}/${inside}${view === "raw" ? search : ""}`];
+  }
   const branch = (view === "tree" && inside) || "repo";
   return [
     `${raw}/${branch}/index.pb`,
@@ -61,9 +63,12 @@ export function extensionRepoUrls(raw: string): string[] {
     return [];
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return [];
-  const path = u.pathname.replace(/\/+$/, "");
-  if (/^(?:www\.)?github\.com$/.test(u.hostname)) return githubRepoUrls(path);
+  // "https://https://..." reads as a host named https.
+  if (/^https?$/.test(u.hostname)) return [];
+  if (/^(?:www\.)?github\.com$/.test(u.hostname)) return githubRepoUrls(u);
   u.hash = "";
+  let path = u.pathname;
+  while (path.endsWith("/")) path = path.slice(0, -1);
   const files = INDEX_FILE.test(path) ? [path] : [`${path}/index.pb`, `${path}/index.min.json`];
   return files.map((file) => {
     u.pathname = file;

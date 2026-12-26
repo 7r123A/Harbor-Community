@@ -206,6 +206,8 @@ export type PickerOptions = {
   queueItemId?: string;
   /** Whatever is picked starts here, as it takes over from a source that broke off. */
   startPositionMs?: number;
+  /** Home server connections already tried and failed for this launch. */
+  excludeMediaServerConnections?: string[];
 };
 
 export type GridSpec = {
@@ -303,6 +305,7 @@ export type Frame =
       contextRequestId?: string;
       continuation?: import("./playback-history").PlaybackContinuation;
       startPositionMs?: number;
+      excludeMediaServerConnections?: string[];
     }
   | { kind: "player"; src: PlayerSrc }
   | { kind: "match-detail"; game: SportsGame; eventGames?: SportsGame[] };
@@ -445,6 +448,7 @@ type ViewValue = {
     contextRequestId?: string;
     continuation?: import("./playback-history").PlaybackContinuation;
     startPositionMs?: number;
+    excludeMediaServerConnections?: string[];
   } | null;
   openPicker: (meta: Meta, episode?: PlayEpisode, opts?: PickerOptions) => void;
   player: PlayerSrc | null;
@@ -908,6 +912,7 @@ export function ViewProvider({ children }: { children: ReactNode }) {
           contextRequestId: top.contextRequestId,
           continuation: top.continuation,
           startPositionMs: top.startPositionMs,
+          excludeMediaServerConnections: top.excludeMediaServerConnections,
         }
       : null;
   const player = playbackTop.kind === "player" ? playbackTop.src : null;
@@ -1551,6 +1556,7 @@ export function ViewProvider({ children }: { children: ReactNode }) {
           contextRequestId: opts?.contextRequestId,
           continuation: opts?.continuation,
           startPositionMs: opts?.startPositionMs,
+          excludeMediaServerConnections: opts?.excludeMediaServerConnections,
         });
       });
     },

@@ -283,8 +283,8 @@ const manga: Record<string, string> = {
   "its timestamp.": "sua data e hora.",
   "list view": "visualização em lista",
   "matches every page image in order.": "corresponde a cada imagem de página, em ordem.",
-  "on your machine, install the sources you want inside it (hundreds are available), then add its address (like":
-    "na sua máquina, instale as fontes que você quiser nele (centenas estão disponíveis), depois adicione o endereço dele (como",
+  "on your machine, install the sources you want inside it, then add its address (like":
+    "na sua máquina, instale as fontes que você quiser nele, depois adicione o endereço dele (como",
   "optional cover": "capa opcional",
   "page {n}": "página {n}",
   "reads an attribute (here the link).": "lê um atributo (aqui, o link).",

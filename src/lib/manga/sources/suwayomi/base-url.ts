@@ -33,11 +33,19 @@ export function normalizeSuwayomiBase(raw: string): string | null {
 }
 
 export function normalizeExtensionRepoUrl(raw: string): string | null {
-  const t = raw.trim();
+  const typed = raw.trim();
+  // A host copied without its scheme; a bare word or a file name is no address.
+  const bare = /^[\w-]+(?:\.[\w-]+)+(?::\d+)?\/./.test(typed);
+  const t = bare ? `https://${typed}` : typed;
   if (!/^https?:\/\/.+/i.test(t)) return null;
+  // GitHub shows a file on a page of its own; the file itself is on the raw host.
+  const file = t.match(
+    /^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^?#]+\.json)(?:[?#].*)?$/i,
+  );
+  if (file) return `https://raw.githubusercontent.com/${file[1]}/${file[2]}/${file[3]}`;
   if (/\/index(\.min)?\.json(\?.*)?$/i.test(t)) return t;
   const gh = t.match(
-    /^https?:\/\/github\.com\/([^/]+)\/([^/?#]+?)(?:\.git)?(?:\/tree\/([^/?#]+))?\/?$/i,
+    /^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/?#]+?)(?:\.git)?(?:\/tree\/([^/?#]+))?\/?$/i,
   );
   if (gh) {
     const branch = gh[3] || "repo";

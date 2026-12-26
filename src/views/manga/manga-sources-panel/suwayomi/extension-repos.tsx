@@ -102,6 +102,11 @@ export function ExtensionRepos({
         <Library size={16} />
         <span className="text-[13.5px] font-semibold text-ink">{t("Extension repositories")}</span>
       </div>
+      <p className="text-[13px] leading-relaxed text-ink-muted">
+        {t(
+          "Paste the address of a repository's index file or its GitHub page. Only add repositories you trust.",
+        )}
+      </p>
 
       {repos.length > 0 && (
         <div className="flex flex-col gap-1.5">
@@ -136,6 +141,7 @@ export function ExtensionRepos({
             if (e.key === "Enter") void add(url);
           }}
           placeholder="https://example.com/index.min.json"
+          aria-label={t("Extension repositories")}
           inputMode="url"
           autoCapitalize="off"
           spellCheck={false}

@@ -32,26 +32,43 @@ export function normalizeSuwayomiBase(raw: string): string | null {
   return `${u.protocol}//${creds}${u.host}${path}`;
 }
 
-export function normalizeExtensionRepoUrl(raw: string): string | null {
+const INDEX_FILE = /\.(?:json|pb)$/i;
+
+function githubRepoUrls(path: string): string[] {
+  const [owner, name, view, ...rest] = path.split("/").filter(Boolean);
+  if (!owner || !name) return [];
+  const repo = `${owner}/${name.replace(/\.git$/i, "")}`;
+  const raw = `https://github.com/${repo}/raw`;
+  const inside = rest.join("/");
+  if (INDEX_FILE.test(inside))
+    return [`https://github.com/${repo}/${view === "blob" ? "raw" : view}/${inside}`];
+  const branch = (view === "tree" && inside) || "repo";
+  return [
+    `${raw}/${branch}/index.pb`,
+    `https://raw.githubusercontent.com/${repo}/${branch}/index.min.json`,
+  ];
+}
+
+/** The index files an address typed by the user can mean, best guess first; none if it is no address. */
+export function extensionRepoUrls(raw: string): string[] {
   const typed = raw.trim();
-  // A host copied without its scheme; a bare word or a file name is no address.
-  const bare = /^[\w-]+(?:\.[\w-]+)+(?::\d+)?\/./.test(typed);
-  const t = bare ? `https://${typed}` : typed;
-  if (!/^https?:\/\/.+/i.test(t)) return null;
-  // GitHub shows a file on a page of its own; the file itself is on the raw host.
-  const file = t.match(
-    /^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^?#]+\.json)(?:[?#].*)?$/i,
-  );
-  if (file) return `https://raw.githubusercontent.com/${file[1]}/${file[2]}/${file[3]}`;
-  if (/\/index(\.min)?\.json(\?.*)?$/i.test(t)) return t;
-  const gh = t.match(
-    /^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/?#]+?)(?:\.git)?(?:\/tree\/([^/?#]+))?\/?$/i,
-  );
-  if (gh) {
-    const branch = gh[3] || "repo";
-    return `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${branch}/index.min.json`;
+  // A host copied without its scheme. A bare IP address is left out, since those rarely have https.
+  const bare = /^(?:[\w-]+\.)+[a-z][\w-]*(?::\d+)?\/./i.test(typed);
+  let u: URL;
+  try {
+    u = new URL(bare ? `https://${typed}` : typed);
+  } catch {
+    return [];
   }
-  return t.replace(/\/+$/, "") + "/index.min.json";
+  if (u.protocol !== "http:" && u.protocol !== "https:") return [];
+  const path = u.pathname.replace(/\/+$/, "");
+  if (/^(?:www\.)?github\.com$/.test(u.hostname)) return githubRepoUrls(path);
+  u.hash = "";
+  const files = INDEX_FILE.test(path) ? [path] : [`${path}/index.pb`, `${path}/index.min.json`];
+  return files.map((file) => {
+    u.pathname = file;
+    return u.href;
+  });
 }
 
 export function credentialFreeBase(base: string): string {

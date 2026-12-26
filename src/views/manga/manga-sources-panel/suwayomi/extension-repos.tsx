@@ -14,8 +14,8 @@ import { CARD, INPUT } from "../shared";
 function repoHost(indexUrl: string): string {
   try {
     const u = new URL(indexUrl);
-    const parts = u.pathname.split("/").filter(Boolean);
-    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : u.host;
+    if (!/^(?:raw\.githubusercontent|github)\.com$/.test(u.host)) return u.host;
+    return u.pathname.split("/").slice(1, 3).join("/");
   } catch {
     return indexUrl;
   }
@@ -102,7 +102,7 @@ export function ExtensionRepos({
         <Library size={16} />
         <span className="text-[13.5px] font-semibold text-ink">{t("Extension repositories")}</span>
       </div>
-      <p className="text-[13px] leading-relaxed text-ink-muted">
+      <p id="extension-repo-hint" className="text-[13px] leading-relaxed text-ink-muted">
         {t(
           "Paste the address of a repository's index file or its GitHub page. Only add repositories you trust.",
         )}
@@ -141,7 +141,8 @@ export function ExtensionRepos({
             if (e.key === "Enter") void add(url);
           }}
           placeholder="https://example.com/index.min.json"
-          aria-label={t("Extension repositories")}
+          aria-label={t("Add a repository")}
+          aria-describedby="extension-repo-hint"
           inputMode="url"
           autoCapitalize="off"
           spellCheck={false}

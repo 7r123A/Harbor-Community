@@ -686,6 +686,10 @@ export function parseStoredSettings(raw: string | null): {
         ? parsed.preferredAudioLangs.filter((l): l is string => typeof l === "string")
         : DEFAULT.preferredAudioLangs
       ).map((lang) => (lang === ORIGINAL_AUDIO_LANG ? lang : languageName(lang))),
+      rememberAudioTrack:
+        typeof parsed.rememberAudioTrack === "boolean"
+          ? parsed.rememberAudioTrack
+          : DEFAULT.rememberAudioTrack,
       localSubtitleFolder:
         typeof parsed.localSubtitleFolder === "string"
           ? parsed.localSubtitleFolder

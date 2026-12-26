@@ -90,6 +90,8 @@ export type PlaybackContinuation = {
   target?: { metaId: string; season?: number; episode?: number };
   actor: PlaybackActor;
   restart?: boolean;
+  /** When the source session was last observed, so a newer hand pick can win. */
+  playedAt?: number;
   audioTrack?: PlaybackAudioChoice;
   subtitle?: PlaybackSubtitleChoice;
   subDelaySec?: number;
@@ -629,6 +631,7 @@ function persistableActualPlayback(value: ActualPlayback): ActualPlayback | unde
         "lang",
         "title",
         "codec",
+        "codecTag",
         "channels",
         "channelCount",
       ])
@@ -636,7 +639,7 @@ function persistableActualPlayback(value: ActualPlayback): ActualPlayback | unde
   const audioValid =
     audio &&
     typeof audio.id === "string" &&
-    (["lang", "title", "codec", "channels"] as const).every(
+    (["lang", "title", "codec", "codecTag", "channels"] as const).every(
       (key) => audio[key] === undefined || typeof audio[key] === "string",
     ) &&
     (audio.channelCount === undefined || typeof audio.channelCount === "number");

@@ -476,6 +476,7 @@ const zh: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default zh;
@@ -484,3 +485,4 @@ import castStudio from "./zh/cast-studio";
 import externalAudio from "./zh/external-audio";
 import themeHarbor from "./zh/theme-harbor";
 import awardWords from "./zh/award-words";
+import audioMemory from "./zh/audio-memory";

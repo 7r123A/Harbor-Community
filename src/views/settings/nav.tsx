@@ -2999,6 +2999,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Remember the audio track I pick",
+    section: "language",
+    tab: "audio",
+    anchorTitle: "Choosing an audio track",
+    keywords: [
+      "remember audio track",
+      "save audio track",
+      "selected audio track",
+      "audio track per show",
+      "keep audio track",
+      "next episode audio",
+      "same audio track",
+    ],
+  },
+  {
     label: "Preferred languages",
     section: "subtitles",
     tab: "sources",

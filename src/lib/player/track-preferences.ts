@@ -14,7 +14,11 @@ import {
   type RememberedSub,
 } from "@/lib/subtitles/subtitle-memory";
 import { playbackSourceKey, readActualPlaybackFor } from "@/lib/playback-history";
-import { selectPlaybackAudio } from "./audio-choice";
+import {
+  selectPlaybackAudio,
+  selectRememberedAudio,
+  type PlaybackAudioChoice,
+} from "./audio-choice";
 import { expandOriginalAudioLang } from "./audio-language";
 
 function blockWords(s: Settings): string[] {
@@ -140,6 +144,60 @@ export function pickPreferredAudio(tracks: TrackInfo[], languages: string[]) {
   });
 }
 
+export type ResolvedAudioTrack = {
+  track: TrackInfo | null;
+  source: "remembered" | "memory" | "language";
+};
+
+export function resolveAudioTrack(
+  tracks: TrackInfo[],
+  options: {
+    audioLangs: string[];
+    allow: (tracks: TrackInfo[]) => TrackInfo[];
+    rememberedAudio?: PlaybackAudioChoice | null;
+    rememberedAudioAt?: number;
+    prefs?: PerShowPrefs | null;
+    rememberAudioTrack?: boolean;
+  },
+): ResolvedAudioTrack {
+  const { audioLangs, allow, rememberedAudio, rememberedAudioAt, prefs, rememberAudioTrack } =
+    options;
+  // Forget / turning the setting off records a reset that invalidates older
+  // automatic session choices; a newer hand pick or a newer segment still counts.
+  const resetAt = prefs?.audioPreferenceResetAt ?? 0;
+  const memory = rememberAudioTrack ? prefs?.audioTrack : undefined;
+  const memoryAt = prefs?.audioTrackUpdatedAt ?? 0;
+  const rememberedAt = rememberedAudioAt ?? 0;
+  const memoryValid = !!memory && memoryAt >= resetAt;
+  const rememberedValid = !!rememberedAudio && rememberedAt >= resetAt;
+  const order: Array<"remembered" | "memory"> = [];
+  if (memoryValid && rememberedValid) {
+    // Unknown timestamps keep the legacy order (same-source first). A hand pick
+    // only beats the session when both times are known and the hand pick is newer.
+    if (memoryAt > 0 && rememberedAt > 0 && memoryAt > rememberedAt)
+      order.push("memory", "remembered");
+    else order.push("remembered", "memory");
+  } else if (memoryValid) order.push("memory");
+  else if (rememberedValid) order.push("remembered");
+  for (const candidate of order) {
+    if (candidate === "memory") {
+      const match = selectRememberedAudio(tracks, memory, allow);
+      if (match) return { track: match, source: "memory" };
+    } else {
+      const match = selectPlaybackAudio(tracks, rememberedAudio ?? undefined);
+      if (match) return { track: match, source: "remembered" };
+    }
+  }
+  return { track: pickPreferredAudio(allow(tracks), audioLangs), source: "language" };
+}
+
+export function chooseAudioTrack(
+  tracks: TrackInfo[],
+  options: Parameters<typeof resolveAudioTrack>[1],
+): TrackInfo | null {
+  return resolveAudioTrack(tracks, options).track;
+}
+
 export function initialTrackSelector(
   src: PlayerSrc,
   settings: Settings,
@@ -148,12 +206,23 @@ export function initialTrackSelector(
     const prefs = readPlayerPrefs(src.meta.id);
     const { audioLangs, subLangs, allow } = trackPreferences(src, settings, prefs);
     const sourceKey = playbackSourceKey(src);
-    const rememberedAudio =
-      src.continuation?.sourceKey === sourceKey
-        ? src.continuation.audioTrack
-        : readActualPlaybackFor(src)?.audioTrack;
-    const selectedAudio =
-      selectPlaybackAudio(audio, rememberedAudio) ?? pickPreferredAudio(allow(audio), audioLangs);
+    const sameSourceContinuation =
+      src.continuation?.sourceKey === sourceKey ? src.continuation : null;
+    const actual = sameSourceContinuation ? null : readActualPlaybackFor(src);
+    const rememberedAudio = sameSourceContinuation
+      ? sameSourceContinuation.audioTrack
+      : actual?.audioTrack;
+    const rememberedAudioAt = sameSourceContinuation
+      ? (sameSourceContinuation.playedAt ?? 0)
+      : (actual?.playedAt ?? 0);
+    const selectedAudio = chooseAudioTrack(audio, {
+      audioLangs,
+      allow,
+      rememberedAudio,
+      rememberedAudioAt,
+      prefs,
+      rememberAudioTrack: settings.rememberAudioTrack,
+    });
     const choice: ReturnType<NonNullable<PlayerSource["selectInitialTracks"]>> = {
       audioId: selectedAudio?.id,
     };

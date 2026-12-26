@@ -157,6 +157,7 @@ export function processorAudioTracks(stream?: Processed): TrackInfo[] | undefine
     lang: track.language ?? undefined,
     kind: "audio",
     codec: track.codec,
+    codecTag: track.codec,
     channelCount: track.channels,
     selected: track.index === stream.info.audioIndex,
   }));

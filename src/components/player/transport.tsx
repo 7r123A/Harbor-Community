@@ -55,6 +55,7 @@ export function Transport({
   onMute,
   onVolume,
   onAudio,
+  onForgetAudio,
   onSubtitle,
   onSubDelay,
   onAudioDelay,
@@ -121,6 +122,7 @@ export function Transport({
   onMute: () => void;
   onVolume: (v: number) => void;
   onAudio: (id: string) => void;
+  onForgetAudio?: () => void;
   onSubtitle: (id: string | null) => void;
   onSubDelay: (sec: number) => void;
   onAudioDelay: (sec: number) => void;
@@ -282,6 +284,7 @@ export function Transport({
         onMute={onMute}
         onVolume={onVolume}
         onAudio={onAudio}
+        onForgetAudio={onForgetAudio}
         onSubtitle={onSubtitle}
         onSubDelay={onSubDelay}
         onAudioDelay={onAudioDelay}
@@ -435,6 +438,7 @@ export function Transport({
     onMute,
     onVolume,
     onAudio,
+    onForgetAudio,
     onSubtitle,
     onSubDelay,
     onAudioDelay,

@@ -547,9 +547,11 @@ const en: Record<string, string> = {
   ...androidConnect,
   ...accountSync,
   ...plurals,
+  ...audioMemory,
 };
 
 export default en;
 import videoCast from "./en/video-cast";
 import themeHarbor from "./en/theme-harbor";
 import awardWords from "./en/award-words";
+import audioMemory from "./en/audio-memory";

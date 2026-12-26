@@ -1,4 +1,4 @@
-export type HotkeyScope = "Player" | "Global" | "Manga";
+export type HotkeyScope = "Player" | "Global" | "Manga" | "Discord Rich Presence";
 
 export type HotkeyId =
   | "playerClose"
@@ -78,7 +78,11 @@ export type HotkeyId =
   | "playerJumpDigits"
   | "mangaFullscreen"
   | "mangaMatch"
-  | "mangaNightReading";
+  | "mangaNightReading"
+  | "discordPresence"
+  | "discordPlayback"
+  | "discordMusic"
+  | "discordReading";
 
 export type HotkeyDef = {
   id: HotkeyId;
@@ -731,6 +735,39 @@ export const HOTKEYS: HotkeyDef[] = [
     label: "Manga match",
     description: "Open the match picker to map the current manga to AniList or MyAnimeList.",
     defaultBinding: "c",
+  },
+
+  {
+    id: "discordPresence",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle Discord Rich Presence",
+    description: "Turn Discord Rich Presence on or off.",
+    defaultBinding: "ctrl+shift+d",
+  },
+  {
+    id: "discordPlayback",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle playback presence",
+    description: "Turn playback presence on or off.",
+    defaultBinding: "ctrl+shift+1",
+  },
+  {
+    id: "discordMusic",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle music presence",
+    description: "Turn music presence on or off.",
+    defaultBinding: "ctrl+shift+2",
+  },
+  {
+    id: "discordReading",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle reading presence",
+    description: "Turn reading presence on or off.",
+    defaultBinding: "ctrl+shift+3",
   },
 ];
 

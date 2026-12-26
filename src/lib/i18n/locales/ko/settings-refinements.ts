@@ -985,6 +985,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discord 열기",
   "Scan this with your phone, or open the address and enter the code.":
     "휴대폰으로 스캔하거나 주소를 열고 코드를 입력하세요.",
+  "Toggle Discord Rich Presence": "Discord Rich Presence 전환",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence를 켜거나 끕니다.",
+  Presence: "표시 상태",
+  "Toggle playback presence": "재생 표시 상태 전환",
+  "Turn playback presence on or off.": "재생 표시 상태를 켜거나 끕니다.",
+  "Toggle music presence": "음악 표시 상태 전환",
+  "Turn music presence on or off.": "음악 표시 상태를 켜거나 끕니다.",
+  "Toggle reading presence": "독서 표시 상태 전환",
+  "Turn reading presence on or off.": "독서 표시 상태를 켜거나 끕니다.",
+  "Playback presence": "재생 표시 상태",
+  "Music presence": "음악 표시 상태",
+  "Reading presence": "독서 표시 상태",
 };
 
 export default settingsRefinements;

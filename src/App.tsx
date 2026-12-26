@@ -207,6 +207,7 @@ import { ShareToDmHost } from "@/components/share-to-dm";
 import { PartyInviteCenter } from "@/components/party-invite-center";
 import type { MetaType } from "@/lib/cinemeta";
 import { profileMediaMeta } from "@/lib/social/profile-media-meta";
+import { useDiscordHotkey } from "@/lib/discord/use-discord-hotkey";
 import { useDiscordPresence } from "@/lib/discord/use-discord-presence";
 import { useWatchShare } from "@/lib/social/watch-presence";
 import { usePluginCataloguesAvailable } from "@/lib/streams/plugins/available";
@@ -1120,6 +1121,7 @@ function TogetherLocationPublisher() {
 
 function DiscordPresence() {
   useDiscordPresence();
+  useDiscordHotkey();
   return null;
 }
 

@@ -942,6 +942,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "打开 Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "用手机扫描，或打开该网址并输入代码。",
+  "Toggle Discord Rich Presence": "切换 Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "开启或关闭 Discord Rich Presence。",
+  Presence: "状态",
+  "Toggle playback presence": "切换播放状态",
+  "Turn playback presence on or off.": "开启或关闭播放状态。",
+  "Toggle music presence": "切换音乐状态",
+  "Turn music presence on or off.": "开启或关闭音乐状态。",
+  "Toggle reading presence": "切换阅读状态",
+  "Turn reading presence on or off.": "开启或关闭阅读状态。",
+  "Playback presence": "播放状态",
+  "Music presence": "音乐状态",
+  "Reading presence": "阅读状态",
 };
 
 export default settingsRefinements;

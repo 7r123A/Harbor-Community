@@ -106,7 +106,8 @@ export function usePlaybackPresence(params: {
     undefined;
 
   // These lookups only fill the Discord card, so nothing is asked while it shows no title.
-  const cardOn = discordOn && !settings.discordHideTitle;
+  const playbackOn = discordOn && settings.discordPlaybackPresence !== false;
+  const cardOn = playbackOn && !settings.discordHideTitle;
   const wantsDescription =
     cardOn &&
     (settings.discordShowDescription ||
@@ -241,7 +242,7 @@ export function usePlaybackPresence(params: {
   // one. Resolve it the same way the cards do so both agree.
   useEffect(() => {
     const id = src.meta.id ?? "";
-    const wanted = discordOn || settings.shareWatchPresence;
+    const wanted = playbackOn || settings.shareWatchPresence;
     if (!wanted || !ANIME_META_ID.test(id)) {
       setPreferredTitle(null);
       return;
@@ -257,7 +258,7 @@ export function usePlaybackPresence(params: {
     return () => {
       cancelled = true;
     };
-  }, [src.meta.id, settings.animeTitleLanguage, discordOn, settings.shareWatchPresence]);
+  }, [src.meta.id, settings.animeTitleLanguage, playbackOn, settings.shareWatchPresence]);
 
   // Playing straight from Home can carry an episode without its description. Ask the
   // cached metadata for that episode's overview so the second Discord line still fills.

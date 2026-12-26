@@ -36,7 +36,11 @@ type DiscordConfig = {
   showPoster: boolean;
   showTimestamp: boolean;
   showPartyJoin: boolean;
+  /** Share video playback. Off still allows music, reading and browsing. */
+  showPlayback?: boolean;
   showMusic: boolean;
+  /** Share manga reading. Off still allows music and browsing. */
+  showReading?: boolean;
   hideMusicWhenPaused: boolean;
   showWebsiteButton: boolean;
   linkSite: DiscordLinkSite;
@@ -139,7 +143,9 @@ let config: DiscordConfig = {
   showPoster: true,
   showTimestamp: true,
   showPartyJoin: true,
+  showPlayback: true,
   showMusic: true,
+  showReading: true,
   hideMusicWhenPaused: true,
   showWebsiteButton: true,
   linkSite: "harbor",
@@ -368,14 +374,17 @@ function cardProfile(
 
 function computeBase(): Base {
   const L = rpcText(config.language);
-  const playbackProfile = playback
-    ? cardProfile(playback.metaId, playback.title, playback.posterUrl)
-    : null;
+  const showPlayback = config.showPlayback !== false;
+  const showReading = config.showReading !== false;
+  const playbackProfile =
+    showPlayback && playback
+      ? cardProfile(playback.metaId, playback.title, playback.posterUrl)
+      : null;
   // A hidden title never reaches Discord, and it does not fall back to the browsing
   // card either: the presence clears while it plays.
-  if (playback && playbackProfile?.hidden) return null;
+  if (showPlayback && playback && playbackProfile?.hidden) return null;
   const showPaused = playbackProfile?.showWhenPaused ?? config.showWhenPaused;
-  if (playback && !(playback.paused && !showPaused)) {
+  if (showPlayback && playback && !(playback.paused && !showPaused)) {
     // A title keeps the global card language and link site unless it sets its own.
     const cardLanguage = playbackProfile?.language ?? "app";
     const LP = cardLanguage === "app" ? L : rpcText(cardLanguage);
@@ -518,7 +527,7 @@ function computeBase(): Base {
     };
   }
   // Keep the manga title first in Discord's collapsed Details display.
-  if (reading && music && config.showMusic && !party && !pausedMusicHidden()) {
+  if (reading && showReading && music && config.showMusic && !party && !pausedMusicHidden()) {
     if (config.hideTitle) {
       return {
         payload: {
@@ -641,7 +650,7 @@ function computeBase(): Base {
       key: `music:${joinUrl || ""}|${music.title}|${state}|${music.artwork ?? ""}|${live ? "ts" : "nots"}`,
     };
   }
-  if (reading) {
+  if (reading && showReading) {
     if (config.hideTitle) {
       return {
         payload: {
@@ -670,6 +679,8 @@ function computeBase(): Base {
       key: `read:${reading.title}|${state ?? ""}|${progress}|${poster ?? ""}`,
     };
   }
+  // A category switched off hides its own card instead of falling back to browsing.
+  if ((playback && !showPlayback) || (reading && !showReading)) return null;
   if (browse && config.showWhenBrowsing) {
     const browseProfile = cardProfile(browse.metaId, browse.name, browse.largeImage);
     if (browseProfile?.hidden) return null;

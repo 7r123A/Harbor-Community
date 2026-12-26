@@ -1005,6 +1005,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Открыть Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Отсканируйте код телефоном или откройте адрес и введите код.",
+  "Toggle Discord Rich Presence": "Переключить расширенный статус Discord",
+  "Turn Discord Rich Presence on or off.": "Включить или выключить расширенный статус Discord.",
+  Presence: "Присутствие",
+  "Toggle playback presence": "Переключить присутствие воспроизведения",
+  "Turn playback presence on or off.": "Включить или выключить присутствие воспроизведения.",
+  "Toggle music presence": "Переключить присутствие музыки",
+  "Turn music presence on or off.": "Включить или выключить присутствие музыки.",
+  "Toggle reading presence": "Переключить присутствие чтения",
+  "Turn reading presence on or off.": "Включить или выключить присутствие чтения.",
+  "Playback presence": "Присутствие воспроизведения",
+  "Music presence": "Присутствие музыки",
+  "Reading presence": "Присутствие чтения",
 };
 
 export default settingsRefinements;

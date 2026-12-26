@@ -969,6 +969,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discord खोलें",
   "Scan this with your phone, or open the address and enter the code.":
     "इसे अपने फ़ोन से स्कैन करें, या पता खोलकर कोड डालें।",
+  "Toggle Discord Rich Presence": "Discord Rich Presence टॉगल करें",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence को चालू या बंद करें।",
+  Presence: "उपस्थिति",
+  "Toggle playback presence": "प्लेबैक उपस्थिति टॉगल करें",
+  "Turn playback presence on or off.": "प्लेबैक उपस्थिति चालू या बंद करें।",
+  "Toggle music presence": "संगीत उपस्थिति टॉगल करें",
+  "Turn music presence on or off.": "संगीत उपस्थिति चालू या बंद करें।",
+  "Toggle reading presence": "रीडिंग उपस्थिति टॉगल करें",
+  "Turn reading presence on or off.": "रीडिंग उपस्थिति चालू या बंद करें।",
+  "Playback presence": "प्लेबैक उपस्थिति",
+  "Music presence": "संगीत उपस्थिति",
+  "Reading presence": "रीडिंग उपस्थिति",
 };
 
 export default settingsRefinements;

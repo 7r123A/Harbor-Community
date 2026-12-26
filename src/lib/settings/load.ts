@@ -649,6 +649,8 @@ export function parseStoredSettings(raw: string | null): {
       discordSquarePosters: parsed.discordSquarePosters === true,
       discordShowWishlist: parsed.discordShowWishlist === true,
       discordLanguage: sanitizeDiscordLanguage(parsed.discordLanguage),
+      discordPlaybackPresence: parsed.discordPlaybackPresence !== false,
+      discordReadingPresence: parsed.discordReadingPresence !== false,
       subProvidersEnabled: {
         ...DEFAULT.subProvidersEnabled,
         ...parsed.subProvidersEnabled,

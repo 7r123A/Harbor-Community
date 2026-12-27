@@ -9,6 +9,7 @@ import {
 } from "../playback-history";
 import type { RemoteStream } from "../remote/protocol";
 import { remoteStream } from "../remote/phone-playback";
+import { readResumeEntry } from "../resume";
 import type { Meta } from "../cinemeta";
 import type { PlayEpisode, PlayerSrc } from "../view";
 import { isLocalUrl } from "./local-url";
@@ -110,6 +111,18 @@ export function continuationAppliesToSource(
   );
 }
 
+/** Where to go on: the place Harbor stopped at, unless a tracker or another device has a later one. */
+function newestPositionMs(target: ActualPlayback): number {
+  const { meta, episode } = target.src;
+  const stored = readResumeEntry(meta.id, episode?.season, episode?.episode);
+  if (!stored || stored.t <= target.playedAt) return target.positionMs;
+  // Trakt and Simkl only know a percentage. Their milliseconds come from an assumed runtime.
+  const percentOnly = stored.source === "trakt" || stored.source === "simkl";
+  return percentOnly && stored.pct !== undefined && target.durationMs > 0
+    ? Math.round(stored.pct * target.durationMs)
+    : stored.ms;
+}
+
 export function continuationFor(
   target: ActualPlayback,
   actor: PlaybackActor,
@@ -119,7 +132,7 @@ export function continuationFor(
     id: target.id,
     actor,
     restart,
-    positionMs: restart ? 0 : target.positionMs,
+    positionMs: restart ? 0 : newestPositionMs(target),
     sourceKey: actualPlaybackSourceKey(target),
     target: {
       metaId: target.src.meta.id,

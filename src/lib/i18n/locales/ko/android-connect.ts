@@ -35,6 +35,8 @@ const androidConnect: Record<string, string> = {
     "TV에서 입력하지 않으려면 컴퓨터에서 내 기기를 열고 기기 페어링을 선택한 다음 이 TV를 고르세요.",
   "devices.needConnect": "설정에서 “다른 기기와 연결”을 켠 다음 다시 시도하세요.",
   "devices.turnOnThere": "페어링하려면 해당 기기의 설정에서 “다른 기기와 연결”을 켜세요.",
+  "devices.nowStreamingOnly":
+    "{name}은(는) 이제 스트리밍에만 사용됩니다. 다시 제어하려면 기기를 다시 페어링하세요.",
   "devices.scanHint":
     "기기가 보이지 않나요? 방화벽이나 VPN 때문에 숨겨질 수 있습니다. 대신 아래에 IP 주소를 입력하세요.",
   "devices.local": "이 기기",

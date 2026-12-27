@@ -37,6 +37,8 @@ const androidConnect: Record<string, string> = {
   "devices.needConnect": "Bật “Kết nối với thiết bị khác” trong Cài đặt rồi thử lại.",
   "devices.turnOnThere":
     "Để ghép đôi, hãy bật “Kết nối với thiết bị khác” trong Cài đặt của thiết bị đó.",
+  "devices.nowStreamingOnly":
+    "{name} giờ chỉ dùng để phát trực tuyến. Hãy ghép nối lại để điều khiển.",
   "devices.scanHint":
     "Không thấy thiết bị? Tường lửa hoặc VPN có thể đang ẩn thiết bị. Hãy nhập địa chỉ IP của thiết bị ở bên dưới.",
   "devices.local": "Thiết bị này",

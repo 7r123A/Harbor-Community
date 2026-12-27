@@ -13,6 +13,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { emitListToast } from "@/components/lists/list-toast";
 import { LanPairSession, pairFailureText, usePairedHarbors } from "@/lib/lan-trust";
 import { hostTrustStore } from "@/lib/lan-trust-host";
 import { useTvField } from "@/lib/use-tv-field";
@@ -280,6 +281,8 @@ export function PairDevice({
         if (res.peer.platform !== "webos")
           configureDevices({ peers: [...new Set([...options.peers, res.peer.peerId])] });
         reset();
+        if (res.limited)
+          emitListToast(t("devices.nowStreamingOnly", { name: res.peer.name || "Harbor" }));
         onAdded?.();
         if (res.peer.platform === "webos" && !settings.remoteControlEnabled)
           setError(t("devices.needConnect"));
@@ -370,7 +373,7 @@ export function PairDevice({
                   )}
             </p>
           )}
-          {canScan && !searching && !devices.length && (
+          {canScan && !searching && !devices.some((device) => !device.off) && (
             <p className="px-4 py-2 text-sm text-ink-muted">{t("devices.scanHint")}</p>
           )}
           <button

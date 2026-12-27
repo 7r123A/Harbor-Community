@@ -38,6 +38,8 @@ const androidConnect: Record<string, string> = {
     "Aktifkan “Hubungkan dengan perangkat lain” di Pengaturan, lalu coba lagi.",
   "devices.turnOnThere":
     "Untuk memasangkannya, aktifkan “Hubungkan dengan perangkat lain” di Pengaturannya.",
+  "devices.nowStreamingOnly":
+    "{name} kini hanya untuk streaming. Pasangkan lagi untuk mengontrolnya.",
   "devices.scanHint":
     "Perangkat tidak muncul? Firewall atau VPN dapat menyembunyikannya. Masukkan alamat IP-nya di bawah.",
   "devices.local": "Perangkat ini",

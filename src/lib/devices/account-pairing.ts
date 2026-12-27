@@ -137,7 +137,10 @@ function dropSynced(keep: ReadonlySet<string>): void {
     if (pairedHarbor(id)?.synced) forgetPairing(id);
     if (store.peer(id)?.synced) store.forget(id);
   }
-  configureDevices({ peers: deviceOptions().peers.filter((id) => !gone.has(id)) });
+  // A pairing made by hand since then is still there, and Harbor keeps connecting to it.
+  configureDevices({
+    peers: deviceOptions().peers.filter((id) => !gone.has(id) || pairedHarbor(id)),
+  });
 }
 
 /** Ends pairings older than `since`. One made by hand afterwards was made knowing that. */

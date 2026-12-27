@@ -39,6 +39,8 @@ const androidConnect: Record<string, string> = {
   "devices.needConnect": "設定で「ほかの端末と接続」をオンにしてから、もう一度お試しください。",
   "devices.turnOnThere":
     "ペアリングするには、その端末の設定で「ほかの端末と接続」をオンにしてください。",
+  "devices.nowStreamingOnly":
+    "{name} はストリーミング専用になりました。再び操作するには、もう一度ペアリングしてください。",
   "devices.scanHint":
     "端末が見つかりませんか？ファイアウォールや VPN が原因で表示されないことがあります。代わりに下で IP アドレスを入力してください。",
   "devices.local": "このデバイス",

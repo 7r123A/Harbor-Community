@@ -39,6 +39,8 @@ const androidConnect: Record<string, string> = {
   "devices.needConnect": "Ayarlar'da “Diğer cihazlarla bağlan” seçeneğini açıp yeniden deneyin.",
   "devices.turnOnThere":
     "Eşleştirmek için o cihazın Ayarlar bölümünde “Diğer cihazlarla bağlan” seçeneğini açın.",
+  "devices.nowStreamingOnly":
+    "{name} artık yalnızca akış için kullanılıyor. Yeniden kontrol etmek için tekrar eşleştirin.",
   "devices.scanHint":
     "Cihaz görünmüyor mu? Bir güvenlik duvarı veya VPN onu gizliyor olabilir. Bunun yerine aşağıya IP adresini girin.",
   "devices.local": "Bu cihaz",

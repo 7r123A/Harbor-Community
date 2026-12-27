@@ -37,6 +37,8 @@ const androidConnect: Record<string, string> = {
     "Aby nie pisać na telewizorze, otwórz Twoje urządzenia na komputerze, wybierz Sparuj urządzenie i wskaż ten telewizor.",
   "devices.needConnect": "Włącz „Łącz z innymi urządzeniami” w ustawieniach i spróbuj ponownie.",
   "devices.turnOnThere": "Aby je sparować, włącz „Łącz z innymi urządzeniami” w jego ustawieniach.",
+  "devices.nowStreamingOnly":
+    "{name} służy teraz tylko do streamingu. Sparuj ponownie, aby znów sterować.",
   "devices.scanHint":
     "Brakuje urządzenia? Zapora sieciowa lub VPN może je ukrywać. Wpisz poniżej jego adres IP.",
   "devices.local": "To urządzenie",

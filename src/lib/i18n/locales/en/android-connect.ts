@@ -36,6 +36,8 @@ const androidConnect: Record<string, string> = {
     "To skip typing on the TV, open Your Devices on your computer, choose Pair device and pick this TV.",
   "devices.needConnect": "Turn on “Connect with other devices” in Settings, then try again.",
   "devices.turnOnThere": "To pair it, turn on “Connect with other devices” in its Settings.",
+  "devices.nowStreamingOnly":
+    "{name} can now only be used for streaming. Use Pair device to control it again.",
   "devices.scanHint":
     "Device missing? A firewall or VPN can hide it. Enter its IP address below instead.",
   "devices.local": "This device",

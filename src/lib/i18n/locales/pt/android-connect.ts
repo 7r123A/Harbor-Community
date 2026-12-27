@@ -38,6 +38,8 @@ const androidConnect: Record<string, string> = {
     "Ative “Conectar a outros dispositivos” nas configurações e tente novamente.",
   "devices.turnOnThere":
     "Para parear, ative “Conectar a outros dispositivos” nas configurações dele.",
+  "devices.nowStreamingOnly":
+    "{name} agora serve apenas para streaming. Pareie novamente para controlá-lo.",
   "devices.scanHint":
     "Falta um dispositivo? Um firewall ou uma VPN pode ocultá-lo. Digite o endereço IP dele abaixo.",
   "devices.local": "Este dispositivo",

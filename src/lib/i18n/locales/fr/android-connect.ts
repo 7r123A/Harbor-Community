@@ -38,6 +38,8 @@ const androidConnect: Record<string, string> = {
     "Activez « Se connecter à d'autres appareils » dans les paramètres, puis réessayez.",
   "devices.turnOnThere":
     "Pour l’associer, activez « Se connecter à d'autres appareils » dans ses paramètres.",
+  "devices.nowStreamingOnly":
+    "{name} ne sert plus qu’au streaming. Associez-le à nouveau pour le contrôler.",
   "devices.scanHint":
     "Un appareil manque ? Un pare-feu ou un VPN peut le masquer. Saisissez plutôt son adresse IP ci-dessous.",
   "devices.local": "Cet appareil",

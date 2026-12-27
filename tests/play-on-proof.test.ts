@@ -205,6 +205,25 @@ test("a typed address pairs with a device the account already knows", async () =
   }
 });
 
+test("adding a fully paired device for streaming only says that it lost the rest", async () => {
+  for (const [saved, limited] of [
+    [{ synced: true }, true],
+    [{ synced: true, streamingOnly: true }, undefined],
+    [null, undefined],
+  ] as const) {
+    trust.forgetPairing(HOST.id);
+    const h = host();
+    server = { hello: hostHello, receive: h.receive };
+    if (saved) pairWith(saved);
+    const session = new trust.LanPairSession({ ...target, id: "" }, ME, true);
+    assert.equal((await session.open()).ok, true);
+    const done = await session.submit(h.pairing.current()!.code);
+    assert.ok(done.ok);
+    assert.equal(done.limited, limited);
+    assert.equal(trust.pairedHarbor(HOST.id)?.streamingOnly, true);
+  }
+});
+
 test("a typed address cannot replace a pairing made by hand elsewhere", async () => {
   const h = host();
   server = { hello: hostHello, receive: h.receive };

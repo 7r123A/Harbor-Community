@@ -60,7 +60,10 @@ export type LanTrustAck = {
 export type LanTrustServerFrame = LanTrustHello | LanTrustAck;
 
 export type PairBegin = { ok: true; expiresAt: number; len: number } | { ok: false; code: string };
-export type PairFinish = { ok: true; peer: PairedHarbor } | { ok: false; code: string };
+/** `limited` when a full pairing was replaced by one for streaming only. */
+export type PairFinish =
+  | { ok: true; peer: PairedHarbor; limited?: true }
+  | { ok: false; code: string };
 
 const paired = new Map<string, PairedHarbor>();
 const listeners = new Set<() => void>();
@@ -348,7 +351,9 @@ export class LanPairSession {
       if (record.platform === "webos")
         await hostTrustStore().remember({ ...record, id: record.peerId }, token, record.pairedAt);
       else rememberPairing(record);
-      return { ok: true, peer: record };
+      // The other side only says who it is once the code is right, so this cannot be asked before.
+      const limited = this.streamingOnly && !!saved && !saved.streamingOnly;
+      return { ok: true, peer: record, ...(limited ? { limited: true } : {}) };
     } catch (thrown) {
       return { ok: false, code: typeof thrown === "string" ? thrown : "refused" };
     }

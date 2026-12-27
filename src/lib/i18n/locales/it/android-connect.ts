@@ -37,6 +37,8 @@ const androidConnect: Record<string, string> = {
   "devices.needConnect": "Attiva “Connetti ad altri dispositivi” nelle impostazioni, poi riprova.",
   "devices.turnOnThere":
     "Per abbinarlo, attiva “Connetti ad altri dispositivi” nelle sue impostazioni.",
+  "devices.nowStreamingOnly":
+    "{name} ora serve solo per lo streaming. Associalo di nuovo per controllarlo.",
   "devices.scanHint":
     "Manca un dispositivo? Un firewall o una VPN può nasconderlo. Inserisci qui sotto il suo indirizzo IP.",
   "devices.local": "Questo dispositivo",

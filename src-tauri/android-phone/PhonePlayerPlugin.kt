@@ -9,6 +9,7 @@ import android.media.session.MediaSession
 import android.os.Handler
 import android.os.ParcelFileDescriptor
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Base64
@@ -37,6 +38,16 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
     private lateinit var web: WebView
     private val captures = PhoneCaptures(host)
     private val presence = PhoneDiscord(host)
+    // Many phones drop multicast on Wi-Fi without this, so other devices could not find an open Harbor.
+    // HarborBackgroundService holds its own lock, but only runs when notifications are allowed.
+    private val multicast by lazy {
+        host.applicationContext.getSystemService(WifiManager::class.java)
+            ?.createMulticastLock("Harbor:open")?.apply { setReferenceCounted(false) }
+    }
+
+    private fun findable(open: Boolean) {
+        runCatching { if (open) multicast?.acquire() else multicast?.release() }
+    }
 
     @Command
     fun moonshine(invoke: Invoke) = PhoneMoonshine.run(host, invoke)
@@ -156,6 +167,7 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
 
     override fun load(webView: WebView) {
         web = webView
+        findable(true)
         HarborMusicService.onControl = { active?.press(it) }
         // Without these the page cannot ask for the 1920 pixel canvas the TV layout uses.
         webView.settings.useWideViewPort = true
@@ -279,12 +291,14 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
     }
 
     override fun onPause(activity: AppCompatActivity) {
+        findable(false)
         if (!activity.isInPictureInPictureMode) active?.background()
     }
     override fun onResume(activity: AppCompatActivity) {
+        findable(true)
         active?.foreground()
     }
-    override fun onDestroy(activity: AppCompatActivity) { active?.close(); HarborMusicService.stop(); captures.destroy(); presence.destroy() }
+    override fun onDestroy(activity: AppCompatActivity) { findable(false); active?.close(); HarborMusicService.stop(); captures.destroy(); presence.destroy() }
 }
 
 private object PhoneLog : MPVLib.LogObserver {

@@ -259,14 +259,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
               color: pressed === dir ? "var(--color-accent)" : undefined,
             }}
           >
-            <img
-              src="/remote-icons/up.png"
-              alt=""
-              aria-hidden
-              draggable={false}
-              className="object-contain"
-              style={{ width: 34, height: 34, transform: `rotate(${rotate}deg)` }}
-            />
+            <RemoteIcon name="up" size={34} transform={`rotate(${rotate}deg)`} />
           </span>
         ))}
 
@@ -363,7 +356,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
                 sendCommand({ action: "seek", positionSec: snapshot.positionSec + 10 })
               }
             >
-              <RemoteIcon name="previous" size={26} flip />
+              <RemoteIcon name="previous" size={26} transform="scaleX(-1)" />
             </Circle>
           </div>
         </Pane>
@@ -476,23 +469,35 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
   );
 }
 
-function RemoteIcon({
+/* The pictures are white, so they are used as a mask and take the text colour of the button. */
+export function RemoteIcon({
   name,
   size = 22,
-  flip = false,
+  transform,
 }: {
   name: string;
   size?: number;
-  flip?: boolean;
+  transform?: string;
 }) {
+  const mask = `url("/remote-icons/${name}.png")`;
   return (
-    <img
-      src={`/remote-icons/${name}.png`}
-      alt=""
+    <span
       aria-hidden
-      draggable={false}
-      style={{ width: size, height: size, transform: flip ? "scaleX(-1)" : undefined }}
-      className="object-contain"
+      className="block shrink-0"
+      style={{
+        width: size,
+        height: size,
+        transform,
+        backgroundColor: "currentColor",
+        maskImage: mask,
+        WebkitMaskImage: mask,
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+        maskPosition: "center",
+        WebkitMaskPosition: "center",
+      }}
     />
   );
 }

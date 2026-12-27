@@ -1603,7 +1603,8 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
     .fixed *
   ) {
   --harbor-phone-scroll-end: calc(
-    var(--harbor-phone-nav-height) + var(--harbor-music-dock, 0px) + 12px
+    var(--harbor-phone-nav-height) + var(--harbor-music-dock, 0px) +
+      var(--harbor-remote-button, 0px) + 12px
   );
   padding-block-end: var(--harbor-phone-scroll-end);
   scroll-padding-block-end: var(--harbor-phone-scroll-end);

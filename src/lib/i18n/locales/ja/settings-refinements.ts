@@ -999,6 +999,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discordを開く",
   "Scan this with your phone, or open the address and enter the code.":
     "スマートフォンでスキャンするか、アドレスを開いてコードを入力してください。",
+  "Toggle Discord Rich Presence": "Discord Rich Presence を切り替え",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence をオンまたはオフにします。",
+  Presence: "プレゼンス",
+  "Toggle playback presence": "再生のプレゼンスを切り替え",
+  "Turn playback presence on or off.": "再生のプレゼンスをオンまたはオフにします。",
+  "Toggle music presence": "音楽のプレゼンスを切り替え",
+  "Turn music presence on or off.": "音楽のプレゼンスをオンまたはオフにします。",
+  "Toggle reading presence": "読書のプレゼンスを切り替え",
+  "Turn reading presence on or off.": "読書のプレゼンスをオンまたはオフにします。",
+  "Playback presence": "再生プレゼンス",
+  "Music presence": "音楽プレゼンス",
+  "Reading presence": "読書プレゼンス",
 };
 
 export default settingsRefinements;

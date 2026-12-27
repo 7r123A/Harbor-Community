@@ -991,6 +991,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Mở Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Quét mã này bằng điện thoại, hoặc mở địa chỉ và nhập mã.",
+  "Toggle Discord Rich Presence": "Bật/tắt Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Bật hoặc tắt Discord Rich Presence.",
+  Presence: "Trạng thái",
+  "Toggle playback presence": "Bật/tắt trạng thái phát lại",
+  "Turn playback presence on or off.": "Bật hoặc tắt trạng thái phát lại.",
+  "Toggle music presence": "Bật/tắt trạng thái âm nhạc",
+  "Turn music presence on or off.": "Bật hoặc tắt trạng thái âm nhạc.",
+  "Toggle reading presence": "Bật/tắt trạng thái đọc truyện",
+  "Turn reading presence on or off.": "Bật hoặc tắt trạng thái đọc truyện.",
+  "Playback presence": "Trạng thái phát lại",
+  "Music presence": "Trạng thái âm nhạc",
+  "Reading presence": "Trạng thái đọc truyện",
 };
 
 export default settingsRefinements;

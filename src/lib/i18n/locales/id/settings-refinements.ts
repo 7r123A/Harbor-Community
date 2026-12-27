@@ -1002,6 +1002,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Buka Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Pindai ini dengan ponsel Anda, atau buka alamatnya dan masukkan kode.",
+  "Toggle Discord Rich Presence": "Alihkan Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Nyalakan atau matikan Discord Rich Presence.",
+  Presence: "Kehadiran",
+  "Toggle playback presence": "Alihkan kehadiran pemutaran",
+  "Turn playback presence on or off.": "Nyalakan atau matikan kehadiran pemutaran.",
+  "Toggle music presence": "Alihkan kehadiran musik",
+  "Turn music presence on or off.": "Nyalakan atau matikan kehadiran musik.",
+  "Toggle reading presence": "Alihkan kehadiran bacaan",
+  "Turn reading presence on or off.": "Nyalakan atau matikan kehadiran bacaan.",
+  "Playback presence": "Kehadiran pemutaran",
+  "Music presence": "Kehadiran musik",
+  "Reading presence": "Kehadiran bacaan",
 };
 
 export default settingsRefinements;

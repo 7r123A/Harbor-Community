@@ -354,7 +354,11 @@ export type Settings = {
   discordShowPoster: boolean;
   discordShowTimestamp: boolean;
   discordShowPartyJoin: boolean;
+  /** Share video playback on Discord. */
+  discordPlaybackPresence: boolean;
   discordMusicPresence: boolean;
+  /** Share manga reading on Discord. */
+  discordReadingPresence: boolean;
   discordHideMusicWhenPaused: boolean;
   /** Add the Get Harbor button to the Discord card. */
   discordShowWebsiteButton: boolean;

@@ -304,6 +304,12 @@ private class Playback(
 ) : SurfaceHolder.Callback, MPVLib.EventObserver {
     private val handler = Handler(Looper.getMainLooper())
     private val released = java.util.concurrent.CountDownLatch(1)
+    // sub-add/audio-add download the file before returning, so they never run on the UI thread.
+    private val trackLoader = java.util.concurrent.Executors.newCachedThreadPool()
+
+    private fun addTrack(command: Array<String>) {
+        trackLoader.execute { runCatching { mpv.command(command) } }
+    }
     private var video: SurfaceView? = null
     private val session = args.optString("session")
     private val audioOnly = args.optBoolean("audioOnly")
@@ -561,7 +567,7 @@ private class Playback(
                     value.startsWith("https://") || value.startsWith("http://") -> value
                     else -> throw IllegalArgumentException()
                 }
-                mpv.command(arrayOf(action,path,if(data.optBoolean("select")) "select" else "auto",
+                addTrack(arrayOf(action,path,if(data.optBoolean("select")) "select" else "auto",
                     data.optString("title"),data.optString("lang")))
             }
             "shaders" -> {
@@ -809,7 +815,7 @@ private class Playback(
                 val sub = args.optString("subtitle")
                 if (args.optBoolean("subtitlesOff")) mpv.setPropertyString("sid", "no")
                 else if (sub.startsWith("https://") || sub.startsWith("http://"))
-                    mpv.command(arrayOf("sub-add", sub, "select"))
+                    addTrack(arrayOf("sub-add", sub, "select"))
                 handler.removeCallbacks(update)
                 handler.post(update)
             }
@@ -850,8 +856,12 @@ private class Playback(
         audio.abandonAudioFocusRequest(focus)
         mpv.removeLogObserver(PhoneLog)
         mpv.removeObserver(this)
+        trackLoader.shutdown()
         Thread {
             try {
+                // Stopping aborts a download still in flight; destroy only after every loader returns.
+                if (!trackLoader.isTerminated) runCatching { mpv.command(arrayOf("stop")) }
+                trackLoader.awaitTermination(Long.MAX_VALUE, java.util.concurrent.TimeUnit.NANOSECONDS)
                 mpv.destroy()
                 trackFiles.forEach { it.close() }
                 file?.close()

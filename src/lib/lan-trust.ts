@@ -321,12 +321,14 @@ export class LanPairSession {
       );
       if (!ack.ok) return { ok: false, code: ack.code || "refused" };
       const claimed = typeof ack.peer?.id === "string" ? ack.peer.id : "";
+      const saved = pairedHarbor(claimed);
+      // The account pairs devices without knowing their address, so a typed one is news, not a conflict.
       if (
         this.target.id
           ? claimed && claimed !== this.target.id
           : !claimed ||
             claimed.length > 128 ||
-            (pairedHarbor(claimed) && pairedHarbor(claimed)?.host !== this.target.host)
+            (saved && !saved.synced && saved.host !== this.target.host)
       )
         return { ok: false, code: "mismatch" };
       const token = pairTokenFromAck(ack, proposed);

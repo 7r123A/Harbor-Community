@@ -318,7 +318,7 @@ export function SettingsSidebar({
                     <SectionRow
                       id={item.id}
                       label={t(item.label)}
-                      on={item.id === active}
+                      on={!mobile && item.id === active}
                       onPick={onSelect}
                     />
                   </div>
@@ -418,6 +418,12 @@ export function SettingsSidebar({
                 className="hset-rail-category"
                 aria-expanded={expanded}
                 aria-controls={`hset-category-${band.section.replaceAll(" ", "-")}`}
+                // Read after the name of the button, not as a part of it.
+                aria-describedby={
+                  mobile && !expanded
+                    ? `hset-category-inside-${band.section.replaceAll(" ", "-")}`
+                    : undefined
+                }
                 onClick={() => toggleBand(band.section)}
               >
                 <span className="hset-category-icon" aria-hidden>
@@ -426,7 +432,11 @@ export function SettingsSidebar({
                 <span className="hset-category-name">
                   {t(BAND_LABELS[band.section] ?? band.section)}
                   {mobile && !expanded && (
-                    <span className="mobile-settings-inside" aria-hidden>
+                    <span
+                      id={`hset-category-inside-${band.section.replaceAll(" ", "-")}`}
+                      className="mobile-settings-inside"
+                      aria-hidden
+                    >
                       {band.sections.map((id) => t(meta[id].label)).join(", ")}
                     </span>
                   )}

@@ -15,7 +15,10 @@ const { SettingsSidebar } = evaluateModule(
   quietImports({
     "./groups": groups,
     "./tab-registry": registry,
-    "./nav": { useNavSearch: () => ({ matches: null, optionMatches: null }) },
+    "./nav": {
+      useNavSearch: () => ({ matches: null, optionMatches: null }),
+      phoneSectionAvailable: () => true,
+    },
     "./section-icons": { SECTION_ICONS: {} },
     "@/assets/nav-icons/download.svg?raw": { default: "" },
     "@/lib/i18n": { useT: () => (text: string) => text },
@@ -149,4 +152,41 @@ test("a row cut by the edge of the list moves only as far as it must", () =>
       await open(row);
       assert.equal(state().top - edge, moved);
     }
+  }));
+
+test("the phone lists closed groups, and a group stays as it was left", () =>
+  withDomPage(async ({ document, render, act }) => {
+    const picked: string[] = [];
+    const open = (active: string) =>
+      render(
+        <SettingsSidebar
+          mobile
+          meta={meta}
+          active={active}
+          activeTab={null}
+          onSelect={(id: string, tab?: string) => picked.push(`${id}.${tab}`)}
+        />,
+      );
+    const group = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>(".hset-rail-category")].find((button) =>
+        button.textContent!.includes(name),
+      )!;
+    const rows = () => [...document.querySelectorAll<HTMLElement>(".hset-rail-row")];
+
+    await open("library");
+    assert.equal(rows().length, 0, "the page of last time opens no group");
+
+    await act(() => group("Sources & library").click());
+    assert.equal(group("Sources & library").getAttribute("aria-expanded"), "true");
+    await act(() =>
+      rows()
+        .find((row) => row.textContent === "Metadata providers")!
+        .click(),
+    );
+    assert.deepEqual(picked, ["library.providers"]);
+
+    await open("advanced");
+    assert.equal(group("Sources & library").getAttribute("aria-expanded"), "true");
+    assert.equal(group("System").getAttribute("aria-expanded"), "false");
+    assert.equal(document.querySelector("[aria-current=page]"), null);
   }));

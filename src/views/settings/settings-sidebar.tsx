@@ -264,12 +264,14 @@ export function SettingsSidebar({
   const { matches, optionMatches } = useNavSearch(trimmed);
   const searching = trimmed.length > 0;
   const activeBand = bands().find((band) => band.sections.includes(active))?.section ?? "SETUP";
-  const [openBands, setOpenBands] = useState(() => new Set([activeBand]));
+  // The phone starts with a short list of closed groups, and only a tap opens one.
+  const [openBands, setOpenBands] = useState(() => new Set(mobile ? [] : [activeBand]));
   useEffect(() => {
+    if (mobile) return;
     setOpenBands((current) =>
       current.has(activeBand) ? current : new Set([...current, activeBand]),
     );
-  }, [activeBand, active, searching, shown]);
+  }, [activeBand, active, searching, shown, mobile]);
   const toggleBand = (band: string) =>
     setOpenBands((current) => {
       const next = new Set(current);
@@ -372,6 +374,7 @@ export function SettingsSidebar({
         <RailAccount />
       )}
       <div ref={listRef} className="hset-rail-nav" key="browse">
+        {!paired && mobile && <MobileSettingsSocial />}
         {bands().map((group) => {
           const band = paired
             ? { ...group, sections: group.sections.filter((id) => pairedPage(id)) }
@@ -382,12 +385,13 @@ export function SettingsSidebar({
                 }
               : group;
           if (!band.sections.length) return null;
-          const expanded = mobile || openBands.has(band.section);
+          const expanded = openBands.has(band.section);
+          const bandClass = `hset-rail-band ${mobile ? "mobile-settings-group" : ""}`;
           const flat = flatPage(band);
-          if (flat && !mobile && !paired) {
-            const on = flat === active;
+          if (flat && !paired) {
+            const on = !mobile && flat === active;
             return (
-              <div key={band.section} className="hset-rail-band" data-open={on || undefined}>
+              <div key={band.section} className={bandClass} data-open={on || undefined}>
                 <button
                   type="button"
                   className={`hset-rail-category is-flat ${on ? "is-on" : ""}`}
@@ -401,41 +405,34 @@ export function SettingsSidebar({
                   <span className="hset-category-name">
                     {t(BAND_LABELS[band.section] ?? meta[flat].label)}
                   </span>
+                  {mobile && <span className="hset-category-caret" aria-hidden />}
                 </button>
               </div>
             );
           }
           return (
-            <div
-              key={band.section}
-              className="hset-rail-band"
-              data-open={!mobile && expanded ? "" : undefined}
-            >
-              {mobile ? (
-                <h2
-                  className="hset-rail-band-title"
-                  id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
-                >
+            <div key={band.section} className={bandClass} data-open={expanded ? "" : undefined}>
+              <button
+                type="button"
+                id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
+                className="hset-rail-category"
+                aria-expanded={expanded}
+                aria-controls={`hset-category-${band.section.replaceAll(" ", "-")}`}
+                onClick={() => toggleBand(band.section)}
+              >
+                <span className="hset-category-icon" aria-hidden>
+                  <Glyph name={BAND_ICONS[band.section]} size={20} />
+                </span>
+                <span className="hset-category-name">
                   {t(BAND_LABELS[band.section] ?? band.section)}
-                </h2>
-              ) : (
-                <button
-                  type="button"
-                  id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
-                  className="hset-rail-category"
-                  aria-expanded={expanded}
-                  aria-controls={`hset-category-${band.section.replaceAll(" ", "-")}`}
-                  onClick={() => toggleBand(band.section)}
-                >
-                  <span className="hset-category-icon" aria-hidden>
-                    <Glyph name={BAND_ICONS[band.section]} size={20} />
-                  </span>
-                  <span className="hset-category-name">
-                    {t(BAND_LABELS[band.section] ?? band.section)}
-                  </span>
-                  <span className="hset-category-caret" aria-hidden />
-                </button>
-              )}
+                  {mobile && !expanded && (
+                    <span className="mobile-settings-inside" aria-hidden>
+                      {band.sections.map((id) => t(meta[id].label)).join(", ")}
+                    </span>
+                  )}
+                </span>
+                <span className="hset-category-caret" aria-hidden />
+              </button>
               <div
                 id={`hset-category-${band.section.replaceAll(" ", "-")}`}
                 role="group"
@@ -486,7 +483,6 @@ export function SettingsSidebar({
                     );
                   })}
               </div>
-              {!paired && mobile && band.section === "SETUP" && <MobileSettingsSocial />}
             </div>
           );
         })}

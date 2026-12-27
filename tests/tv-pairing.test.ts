@@ -109,12 +109,14 @@ test("a computer that types a TV's code trusts the TV instead of dialling it", a
   assert.equal(hostTrustStore().peer("tv")?.tokenHash, await hashToken(result.peer.token));
 });
 
-test("the device list offers a waiting TV but not other devices that refuse control", () => {
+test("the device list offers a waiting TV and marks other devices that refuse control", () => {
   const row = { host: "192.168.1.9", port: 11471, commandable: false, name: "Harbor TV" };
   assert.deepEqual(nearbyDevices([{ ...row, id: "tv", tv: true }], []), [
     { id: "tv", host: "192.168.1.9", name: "Harbor TV", tv: true },
   ]);
-  assert.deepEqual(nearbyDevices([{ ...row, id: "pc" }], []), []);
+  assert.deepEqual(nearbyDevices([{ ...row, id: "pc" }], []), [
+    { id: "pc", host: "192.168.1.9", name: "Harbor TV", off: true },
+  ]);
   assert.deepEqual(
     nearbyDevices([{ ...row, id: "tv", tv: true }], [{ peerId: "tv", host: "" }]),
     [],

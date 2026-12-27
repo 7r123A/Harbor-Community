@@ -1,8 +1,17 @@
 import { WEB_PORT } from "@/lib/remote/protocol";
 import type { PairedHarbor } from "@/lib/lan-trust";
 
-/** `tv` marks an LG TV waiting to show a code: only desktop Harbor can pair with it. */
-export type NearbyDevice = { id: string; host: string; name: string; tv?: boolean };
+/**
+ * `tv` marks an LG TV waiting to show a code: only desktop Harbor can pair with it.
+ * `off` marks a Harbor with "Connect with other devices" off: shown, but it cannot be paired.
+ */
+export type NearbyDevice = {
+  id: string;
+  host: string;
+  name: string;
+  tv?: boolean;
+  off?: boolean;
+};
 
 export function lanAddress(host: string) {
   const p = host.split(".");
@@ -42,7 +51,7 @@ export function nearbyDevices(
     const { id, name, host, port, commandable, isSelf, tv } = item as Record<string, unknown>;
     if (
       isSelf ||
-      (commandable !== true && tv !== true) ||
+      (typeof commandable !== "boolean" && tv !== true) ||
       port !== WEB_PORT ||
       typeof host !== "string" ||
       !lanAddress(host) ||
@@ -61,7 +70,7 @@ export function nearbyDevices(
       id,
       host,
       name: name.trim().slice(0, 128),
-      ...(tv === true ? { tv: true } : {}),
+      ...(tv === true ? { tv: true } : commandable === false ? { off: true } : {}),
     });
   }
   if (origin && !hosts.has(origin)) devices.unshift({ id: "", name: "", host: origin });
@@ -113,7 +122,7 @@ export function nativeDiscovery() {
         .then((m) => m.discoverHarborInstances())
         .then((peers) =>
           peers
-            .filter((p) => !p.isSelf && (p.commandable || p.platform === "webos"))
+            .filter((p) => !p.isSelf)
             .map(({ id, name, host, port, commandable, platform }) => ({
               id,
               name,

@@ -195,7 +195,7 @@ test("Harbor Web suggests its own local server without accepting arbitrary addre
   ])
     assert.equal(servingHost(new URL(url)), undefined);
 });
-test("Device discovery excludes paired, duplicate, unshareable and non-LAN peers", async () => {
+test("Device discovery excludes paired, duplicate and non-LAN peers and marks those that refuse control", async () => {
   const { nearbyDevices } = await import("../src/lib/devices/discovery");
   const pc = { id: "pc", name: "Office", host: "10.0.0.1", port: 11471, commandable: true };
   const tv = { ...pc, id: "tv", name: "TV", host: "10.0.0.2" };
@@ -207,14 +207,18 @@ test("Device discovery excludes paired, duplicate, unshareable and non-LAN peers
       tv,
       null,
       { ...other, isSelf: true },
-      { ...other, commandable: false },
+      { ...other, commandable: undefined },
+      { ...other, id: "off", host: "10.0.0.4", commandable: false },
       { ...other, port: 22 },
       { ...other, host: "example.com" },
       { ...other, host: "10.0.0.999" },
     ],
     [{ peerId: "pc", host: "10.0.0.5" }],
   );
-  assert.deepEqual(devices, [{ id: "tv", name: "TV", host: "10.0.0.2" }]);
+  assert.deepEqual(devices, [
+    { id: "tv", name: "TV", host: "10.0.0.2" },
+    { id: "off", name: "Office", host: "10.0.0.4", off: true },
+  ]);
   assert.deepEqual(nearbyDevices([pc, tv], [{ peerId: "tv", host: tv.host }], pc.host), [
     { id: "pc", name: "Office", host: pc.host },
   ]);
@@ -493,6 +497,10 @@ test("A busy first processor falls back to the next paired host with the same pi
         }
       });
     });
+    // One that refuses control is not dialled; a dial here would block the real one below.
+    reconnectMovedDevices([
+      { id: ids[1], name: "PC", host: "10.0.0.7", port: 11471, commandable: false },
+    ]);
     reconnectMovedDevices([
       { id: ids[1], name: "PC", host: moved, port: 11471, commandable: true },
     ]);

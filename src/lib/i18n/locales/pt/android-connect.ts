@@ -36,6 +36,10 @@ const androidConnect: Record<string, string> = {
     "Para não digitar na TV, abra Seus dispositivos no computador, escolha Parear dispositivo e selecione esta TV.",
   "devices.needConnect":
     "Ative “Conectar a outros dispositivos” nas configurações e tente novamente.",
+  "devices.turnOnThere":
+    "Para parear, ative “Conectar a outros dispositivos” nas configurações dele.",
+  "devices.scanHint":
+    "Falta um dispositivo? Um firewall ou uma VPN pode ocultá-lo. Digite o endereço IP dele abaixo.",
   "devices.local": "Este dispositivo",
   "Changing settings on {device}": "Alterando configurações em {device}",
   "Return to this device": "Voltar a este dispositivo",

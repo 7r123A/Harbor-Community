@@ -329,28 +329,38 @@ export function PairDevice({
               </button>
             )}
           </div>
-          {devices.map((device) => (
-            <button
-              data-bp-focusable
-              data-bp-chip
-              key={device.host}
-              type="button"
-              data-bp-disabled={busy}
-              aria-disabled={busy}
-              disabled={busy}
-              className={row + " disabled:opacity-60"}
-              onClick={() => void pair(device)}
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <MonitorPlay size={20} className="shrink-0" />
-                <span className="truncate">{device.name || "Harbor"}</span>
-              </span>
-              <span className="flex shrink-0 items-center gap-1 text-accent">
-                {t("Pair device")}
-                <ChevronRight size={16} />
-              </span>
-            </button>
-          ))}
+          {devices.map((device) =>
+            device.off ? (
+              <div key={device.host} className="flex min-h-12 items-center gap-3 px-4 py-3">
+                <MonitorPlay size={20} className="shrink-0 text-ink-muted" />
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{device.name}</p>
+                  <p className="text-sm text-ink-muted">{t("devices.turnOnThere")}</p>
+                </div>
+              </div>
+            ) : (
+              <button
+                data-bp-focusable
+                data-bp-chip
+                key={device.host}
+                type="button"
+                data-bp-disabled={busy}
+                aria-disabled={busy}
+                disabled={busy}
+                className={row + " disabled:opacity-60"}
+                onClick={() => void pair(device)}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <MonitorPlay size={20} className="shrink-0" />
+                  <span className="truncate">{device.name || "Harbor"}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1 text-accent">
+                  {t("Pair device")}
+                  <ChevronRight size={16} />
+                </span>
+              </button>
+            ),
+          )}
           {!devices.length && !paired.length && (
             <p className="px-4 py-2 text-sm text-ink-muted" role="status">
               {searching
@@ -359,6 +369,9 @@ export function PairDevice({
                     "Enable network sharing on your processor. Keep both devices on the same trusted network.",
                   )}
             </p>
+          )}
+          {canScan && !searching && !devices.length && (
+            <p className="px-4 py-2 text-sm text-ink-muted">{t("devices.scanHint")}</p>
           )}
           <button
             data-bp-focusable

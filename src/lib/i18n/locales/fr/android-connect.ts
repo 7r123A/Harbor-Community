@@ -36,6 +36,10 @@ const androidConnect: Record<string, string> = {
     "Pour éviter de saisir du texte sur le téléviseur, ouvrez Vos appareils sur votre ordinateur, choisissez Associer un appareil, puis ce téléviseur.",
   "devices.needConnect":
     "Activez « Se connecter à d'autres appareils » dans les paramètres, puis réessayez.",
+  "devices.turnOnThere":
+    "Pour l’associer, activez « Se connecter à d'autres appareils » dans ses paramètres.",
+  "devices.scanHint":
+    "Un appareil manque ? Un pare-feu ou un VPN peut le masquer. Saisissez plutôt son adresse IP ci-dessous.",
   "devices.local": "Cet appareil",
   "Changing settings on {device}": "Modification des paramètres de {device}",
   "Return to this device": "Revenir à cet appareil",

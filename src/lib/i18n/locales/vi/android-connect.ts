@@ -35,6 +35,10 @@ const androidConnect: Record<string, string> = {
   "devices.pairFromComputer":
     "Để không phải gõ trên TV, hãy mở Thiết bị của bạn trên máy tính, chọn Ghép đôi thiết bị rồi chọn TV này.",
   "devices.needConnect": "Bật “Kết nối với thiết bị khác” trong Cài đặt rồi thử lại.",
+  "devices.turnOnThere":
+    "Để ghép đôi, hãy bật “Kết nối với thiết bị khác” trong Cài đặt của thiết bị đó.",
+  "devices.scanHint":
+    "Không thấy thiết bị? Tường lửa hoặc VPN có thể đang ẩn thiết bị. Hãy nhập địa chỉ IP của thiết bị ở bên dưới.",
   "devices.local": "Thiết bị này",
   "Changing settings on {device}": "Đang thay đổi cài đặt trên {device}",
   "Return to this device": "Quay lại thiết bị này",

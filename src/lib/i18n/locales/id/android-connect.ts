@@ -36,6 +36,10 @@ const androidConnect: Record<string, string> = {
     "Agar tidak perlu mengetik di TV, buka Perangkat Anda di komputer, pilih Pasangkan perangkat, lalu pilih TV ini.",
   "devices.needConnect":
     "Aktifkan “Hubungkan dengan perangkat lain” di Pengaturan, lalu coba lagi.",
+  "devices.turnOnThere":
+    "Untuk memasangkannya, aktifkan “Hubungkan dengan perangkat lain” di Pengaturannya.",
+  "devices.scanHint":
+    "Perangkat tidak muncul? Firewall atau VPN dapat menyembunyikannya. Masukkan alamat IP-nya di bawah.",
   "devices.local": "Perangkat ini",
   "Changing settings on {device}": "Mengubah pengaturan di {device}",
   "Return to this device": "Kembali ke perangkat ini",

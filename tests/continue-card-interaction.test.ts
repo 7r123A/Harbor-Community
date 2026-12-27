@@ -20,6 +20,7 @@ function harness(
     animeMeta?: Promise<unknown>;
     localCw?: Record<string, unknown>;
     noHover?: boolean;
+    playback?: Record<string, unknown>;
   } = {},
 ) {
   const dom = new JSDOM("<!doctype html><body><div id='app'></div>", { url: "http://localhost/" });
@@ -84,6 +85,7 @@ function harness(
     "@/lib/player/continue-playback": {
       continuationFor: (target: { id: string }) => ({ id: target.id }),
       canReuseRecentRemotePlayback: () => false,
+      ...opts.playback,
     },
     "@/lib/resume": { readResumeEntry: () => null },
     "@/lib/providers/anime-kitsu-addon": {
@@ -1216,5 +1218,29 @@ test("a title in another language is not taken for the one that is known", async
     assert.ok(!pill().includes("The Fly"));
   } finally {
     await first.dispose();
+  }
+});
+
+test("replaying the recent link starts at the place of the continuation, not at the saved one", async () => {
+  const actual = {
+    id: "recent",
+    positionMs: 1_200_000,
+    src: { url: "https://fixture.test/a.mkv" },
+  };
+  const h = harness(actual, {
+    playback: {
+      continuationFor: ({ id }: { id: string }) => ({ id, positionMs: 5_400_000 }),
+      canReuseRecentRemotePlayback: () => true,
+    },
+  });
+  try {
+    await h.render();
+    await h.click("button[title='Play']");
+    await h.flush();
+    const { src } = h.starts.at(-1);
+    assert.equal(src.startPositionMs, 5_400_000);
+    assert.equal(src.continuation.positionMs, 5_400_000);
+  } finally {
+    await h.dispose();
   }
 });

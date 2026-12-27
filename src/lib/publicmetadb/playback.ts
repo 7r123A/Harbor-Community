@@ -214,6 +214,9 @@ async function mapResumePoints(
         undefined,
         pct01,
         "publicmetadb",
+        undefined,
+        // The time of the stop, not of the import, or an old place would outrank a newer one.
+        remoteValid ? remoteT : undefined,
       );
     }
   }

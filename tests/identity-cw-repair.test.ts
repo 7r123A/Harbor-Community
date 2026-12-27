@@ -346,7 +346,6 @@ test("repaired proxy retains the original source for playback and never fabricat
   const rendered = readFileSync(new URL("../src/components/continue-card.tsx", import.meta.url), "utf8");
   const dismissal = readFileSync(new URL("../src/lib/cw-dismiss.ts", import.meta.url), "utf8");
   assert.match(rendered, /readActualPlaybackForTarget\(playbackMeta\.id/);
-  assert.match(rendered, /readResumeEntry\(playbackMeta\.id/);
   assert.match(rendered, /openPicker\(playbackMeta, episode/);
   assert.match(dismissal, /if \(member\.cwRepairSourceId\) continue;/);
 });

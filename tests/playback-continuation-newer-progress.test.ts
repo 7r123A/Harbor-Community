@@ -110,3 +110,79 @@ test("a restart begins at zero whatever the trackers say", () => {
   );
   assert.equal(position(played(), true), 0);
 });
+
+function store(
+  id: string,
+  ms: number,
+  over: { pct?: number; source?: "trakt" | "nuvio"; t?: number; ep?: [number, number] } = {},
+) {
+  saveResumeMs(
+    id,
+    ms,
+    ...(over.ep ?? [undefined, undefined]),
+    undefined,
+    over.pct,
+    over.source,
+    undefined,
+    over.t ?? LATER,
+  );
+}
+
+test("a fraction of a millisecond never gets out, media servers refuse it", () => {
+  store("tt1", 1234566.6666);
+  assert.equal(position(played()), 1234567);
+});
+
+test("a stored zero is a hint for the next episode, not a place", () => {
+  store("tt1", 0, { source: "nuvio" });
+  assert.equal(position(played()), 20 * MINUTE);
+});
+
+test("progress of the same moment does not replace the place Harbor stopped at", () => {
+  store("tt1", 95 * MINUTE, { source: "nuvio", t: PLAYED_AT });
+  assert.equal(position(played()), 20 * MINUTE);
+});
+
+test("a tracker entry without a percentage keeps its milliseconds", () => {
+  store("tt1", 50 * MINUTE, { source: "trakt" });
+  assert.equal(position(played()), 50 * MINUTE);
+});
+
+test("a title opened under a TMDB id finds what trackers stored under its verified IMDb id", () => {
+  const target = played();
+  target.src.meta.id = "tmdb:movie:603";
+  target.src.imdbId = "tt0133093";
+  store("tt0133093", 52.5 * MINUTE, { source: "trakt", pct: 0.5 });
+  assert.equal(position(target), 20 * MINUTE, "an unverified id proves nothing");
+  target.src.imdbIdVerified = true;
+  assert.equal(position(target), 90 * MINUTE);
+  store("tmdb:movie:603", 30 * MINUTE, { t: LATER + MINUTE });
+  assert.equal(position(target), 30 * MINUTE, "the newer of both wins");
+  store("tmdb:movie:603", 0, { t: LATER + 2 * MINUTE });
+  assert.equal(position(target), 90 * MINUTE, "a zero does not hide the other entry");
+});
+
+test("an episode is looked up under its own IMDb numbers", () => {
+  const target = played();
+  target.src.meta = { id: "tmdb:tv:1", type: "series", name: "A" };
+  target.src.imdbId = "tt9";
+  target.src.imdbIdVerified = true;
+  target.src.episode = { season: 2, episode: 1 };
+  store("tt9", 40 * MINUTE, { source: "nuvio", ep: [2, 1] });
+  assert.equal(position(target), 20 * MINUTE, "without IMDb numbers it may be another episode");
+  target.src.episode = { season: 2, episode: 1, imdbSeason: 1, imdbEpisode: 13 };
+  store("tt9", 50 * MINUTE, { source: "nuvio", ep: [1, 13] });
+  assert.equal(position(target), 50 * MINUTE);
+});
+
+test("what was finished elsewhere starts over instead of at the very end", () => {
+  for (const pct of [0.96, 1]) {
+    store("tt1", 105 * pct * MINUTE, { source: "trakt", pct });
+    assert.equal(position(played()), 0);
+    assert.equal(position(played({ durationMs: 0 })), 0);
+  }
+  store("tt1", 175 * MINUTE, { source: "nuvio" });
+  assert.equal(position(played()), 0);
+  store("tt1", 105 * 0.8 * MINUTE, { source: "trakt", pct: 0.8 });
+  assert.equal(position(played()), 144 * MINUTE);
+});

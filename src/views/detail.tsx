@@ -1355,7 +1355,8 @@ function DetailContent({
     if (!libraryItem?.state) return;
     const st = libraryItem.state;
     if (!st.timeOffset || st.timeOffset <= 0) return;
-    const rawMt = libraryItem._mtime as unknown;
+    // _mtime also moves when the library entry is edited.
+    const rawMt = (st.lastWatched || libraryItem._mtime) as unknown;
     const stremioT = typeof rawMt === "number" ? rawMt : Date.parse(String(rawMt ?? ""));
     if (!Number.isFinite(stremioT)) return;
     if (isCwDismissed(libraryItem)) return;
@@ -1363,7 +1364,7 @@ function DetailContent({
       if (adoptRemoteResume(meta.id, st.timeOffset, stremioT)) {
         if (import.meta.env.DEV)
           console.info(
-            `[stremio-resume] movie ${meta.id}: synced ${st.timeOffset}ms from Stremio (mtime=${libraryItem._mtime})`,
+            `[stremio-resume] movie ${meta.id}: synced ${st.timeOffset}ms from Stremio (at=${rawMt})`,
           );
       }
       return;
@@ -1375,7 +1376,7 @@ function DetailContent({
       if (adoptRemoteResume(meta.id, st.timeOffset, stremioT, season, episode)) {
         if (import.meta.env.DEV)
           console.info(
-            `[stremio-resume] series ${meta.id} S${season}E${episode}: synced ${st.timeOffset}ms from Stremio (mtime=${libraryItem._mtime})`,
+            `[stremio-resume] series ${meta.id} S${season}E${episode}: synced ${st.timeOffset}ms from Stremio (at=${rawMt})`,
           );
       }
     }

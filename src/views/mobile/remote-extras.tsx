@@ -165,8 +165,9 @@ export function KeyboardOverlay({ open, onClose }: { open: boolean; onClose: () 
 
 export function SpeedSleepSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
-  const { sendCommand } = useMobileRemote();
-  const [speed, setSpeed] = useState(1);
+  const { sendCommand, snapshot } = useMobileRemote();
+  const speed = Number((snapshot.rate ?? 1).toFixed(2));
+  const speeds = SPEEDS.includes(speed) ? SPEEDS : [...SPEEDS, speed].sort((a, b) => a - b);
   const [sleep, setSleep] = useState(0);
   const { render, leaving } = useSheetPresence(open);
   if (!render) return null;
@@ -188,14 +189,11 @@ export function SpeedSleepSheet({ open, onClose }: { open: boolean; onClose: () 
             {t("Playback speed")}
           </h3>
           <div className="flex flex-wrap gap-2">
-            {SPEEDS.map((s) => (
+            {speeds.map((s) => (
               <Chip
                 key={s}
                 active={speed === s}
-                onClick={() => {
-                  setSpeed(s);
-                  sendCommand({ action: "setSpeed", speed: s });
-                }}
+                onClick={() => sendCommand({ action: "setSpeed", speed: s })}
               >
                 {s === 1 ? "1×" : `${s}×`}
               </Chip>

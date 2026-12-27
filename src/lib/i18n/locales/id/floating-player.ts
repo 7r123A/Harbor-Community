@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Disimpan untuk judul ini: {speed}",
   "player.noAudioDetected":
     "Audio tidak terdeteksi. Video mungkin tidak bersuara atau menggunakan format audio yang tidak didukung.",
   "player.mayNotPlay":

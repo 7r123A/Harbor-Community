@@ -1,4 +1,4 @@
-import { Clock, Gauge, Pin, Plus, Settings2, X } from "lucide-react";
+import { Clock, Gauge, Minus, Pin, Plus, Settings2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   SLEEP_PRESETS,
@@ -14,8 +14,10 @@ import { KeyChips } from "./hotkey-label";
 import type { HotkeyId } from "@/lib/hotkeys";
 import { watchMenuDismiss } from "@/lib/player/overlay-dismiss";
 import { PLAYBACK_RATE_MAX, stepPlaybackRate } from "@/lib/seek-step";
+import { readPlayerPrefs, writePlayerPrefs } from "@/lib/player-prefs";
 
 const CURATED_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const FINE_STEP = 0.05;
 const CURATED_SLEEP_IDS = ["30", "60", "ep", "ep2"];
 
 function formatRemaining(ms: number): string {
@@ -36,17 +38,20 @@ export function SpeedMenu({
   sleep,
   onOpenChange,
   iconUrl,
+  metaId,
 }: {
   rate: number;
   onRate: (r: number) => void;
   sleep?: SleepTimerState;
   onOpenChange?: (open: boolean) => void;
   iconUrl?: string;
+  metaId?: string;
 }) {
   const t = useT();
   const { settings, update } = useSettings();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [, refresh] = useState(0);
   const wrap = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const { measure } = useMenuSide(wrap, 400);
@@ -110,6 +115,15 @@ export function SpeedMenu({
     ).map((p) => ({ id: p.id, label: t(p.label), mode: p.mode, custom: false }));
     return [...minuteRows, ...episodeRows];
   }, [settings.customSleepMinutes, t]);
+
+  const savedRate = open && metaId ? readPlayerPrefs(metaId)?.rate : undefined;
+  const useDefaultRate = () => {
+    if (!metaId) return;
+    onRate(settings.defaultPlaybackSpeed ?? 1);
+    // onRate saves the speed for this title; from now on it follows the default again.
+    writePlayerPrefs(metaId, { rate: undefined });
+    refresh((n) => n + 1);
+  };
 
   const current = Math.abs(rate - 1) < 0.01 ? "1×" : `${rate}×`;
   const sleepActive = sleep != null && sleep.mode.kind !== "off";
@@ -202,6 +216,23 @@ export function SpeedMenu({
           <PlayerMenuKeys onClose={() => setOpen(false)} />
           <div className={`grid ${sleep ? "grid-cols-2" : "grid-cols-1"}`}>
             <Section title={t("Speed")} hotkeys={["playerSpeedDown", "playerSpeedUp"]}>
+              <div className="mb-1 flex h-10 items-center justify-between rounded-lg bg-canvas/55 px-1">
+                <StepButton
+                  label={t("Speed down")}
+                  onClick={() => onRate(stepPlaybackRate(rate, -FINE_STEP))}
+                >
+                  <Minus size={15} strokeWidth={2.4} />
+                </StepButton>
+                <span className="text-[14px] font-semibold tabular-nums text-ink" role="status">
+                  {`${Number(rate.toFixed(2))}×`}
+                </span>
+                <StepButton
+                  label={t("Speed up")}
+                  onClick={() => onRate(stepPlaybackRate(rate, FINE_STEP))}
+                >
+                  <Plus size={15} strokeWidth={2.4} />
+                </StepButton>
+              </div>
               {speedList.map((s) => {
                 const isDefault = Math.abs(s.value - (settings.defaultPlaybackSpeed ?? 1)) < 0.01;
                 return (
@@ -226,6 +257,17 @@ export function SpeedMenu({
               })}
               {editing && (
                 <AddPresetInput placeholder={t("e.g. 1.35")} suffix="×" onAdd={addSpeed} />
+              )}
+              {savedRate != null && !editing && (
+                <div className="mt-1 border-t border-edge-soft px-3 pt-2 text-[12px] text-ink-muted">
+                  <p>{t("player.speedSaved", { speed: `${Number(savedRate.toFixed(2))}×` })}</p>
+                  <button
+                    onClick={useDefaultRate}
+                    className="-mx-2 mt-0.5 rounded-md px-2 py-1.5 text-start font-medium text-ink transition-colors hover:bg-canvas/55 hover:text-ink"
+                  >
+                    {t("Use default")}
+                  </button>
+                </div>
               )}
             </Section>
             {sleep && (
@@ -294,6 +336,26 @@ export function SpeedMenu({
         </div>
       )}
     </div>
+  );
+}
+
+function StepButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      className="grid h-8 w-8 place-items-center rounded-md text-ink-muted transition-colors hover:bg-raised hover:text-ink"
+    >
+      {children}
+    </button>
   );
 }
 

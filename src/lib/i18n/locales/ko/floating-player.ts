@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "이 작품에 저장됨: {speed}",
   "player.noAudioDetected":
     "오디오가 감지되지 않았습니다. 소리가 없는 동영상이거나 지원되지 않는 오디오 형식일 수 있습니다.",
   "player.mayNotPlay": "이 기기에서는 재생되지 않을 수 있습니다. 다른 스트림을 시도하세요.",

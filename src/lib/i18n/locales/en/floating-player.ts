@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Saved for this title: {speed}",
   "player.noAudioDetected":
     "No audio detected. The video may be silent or use an unsupported audio format.",
   "player.mayNotPlay": "This stream may not play on this device. Try another stream.",

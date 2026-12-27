@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "この作品用に保存済み: {speed}",
   "player.noAudioDetected":
     "音声が検出されませんでした。動画に音声がないか、音声形式がサポートされていない可能性があります。",
   "player.mayNotPlay":

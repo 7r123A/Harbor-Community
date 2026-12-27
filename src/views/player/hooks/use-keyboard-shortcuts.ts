@@ -438,6 +438,7 @@ export function useKeyboardShortcuts(params: {
   const speedDownStep = settings.speedDownStep;
   const speedUpStep = settings.speedUpStep;
   const halfSpeedRate = settings.halfSpeedRate;
+  const beforeSlowRef = useRef<{ metaId: string; rate: number } | null>(null);
   const [subtitleOffsetSec, setSubtitleOffsetSec] = useState<number | null>(null);
   const subtitleOffsetTimerRef = useRef<number | null>(null);
   const showSubtitleOffset = (delaySec: number) => {
@@ -980,9 +981,15 @@ export function useKeyboardShortcuts(params: {
       if (match("playerHalfSpeed")) {
         e.preventDefault();
         if (e.repeat) return;
-        const r = slowSpeedToggleRate(snap.rate, halfSpeedRate);
+        const before = beforeSlowRef.current;
+        const r = slowSpeedToggleRate(
+          snap.rate,
+          halfSpeedRate,
+          before?.metaId === metaId ? before.rate : 1,
+        );
+        beforeSlowRef.current = r === halfSpeedRate ? { metaId, rate: snap.rate } : null;
+        // A passing look at a scene, so it is not saved as this title's speed.
         bridgeRef.current?.setRate(r);
-        writePlayerPrefs(metaId, { rate: r });
         onSpeedFeedback?.(r);
         return;
       }

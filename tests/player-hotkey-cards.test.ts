@@ -3,6 +3,7 @@ import test from "node:test";
 import { hookHarness } from "./helpers/hook-harness.ts";
 import { jumpTargets } from "../src/lib/player/jump-marks.ts";
 import * as hotkeys from "../src/lib/hotkeys.ts";
+import { slowSpeedToggleRate } from "../src/lib/seek-step.ts";
 
 type Feedback = { icon: string; title: string; value: string };
 
@@ -10,6 +11,7 @@ function keyboard(
   params: Record<string, unknown>,
   settings: Record<string, unknown> = {},
   editorOpen = { value: false },
+  saved: unknown[] = [],
 ) {
   const listeners: Array<(e: any) => void> = [];
   const window = {
@@ -24,7 +26,7 @@ function keyboard(
     "src/views/player/hooks/use-keyboard-shortcuts.ts",
     "useKeyboardShortcuts",
     {
-      "@/lib/player-prefs": { writePlayerPrefs() {} },
+      "@/lib/player-prefs": { writePlayerPrefs: (...args: unknown[]) => saved.push(args) },
       "@/lib/player-volume": { writePlayerVolume() {} },
       "@/lib/hotkeys": {
         ...hotkeys,
@@ -51,7 +53,7 @@ function keyboard(
       "@/lib/player/hold-speed": { HOLD_SPEED_DELAY_MS: 300, holdSpeedRate: (r: number) => r * 2 },
       "@/lib/player/pause-trace": { tracePlayback() {} },
       "../player-utils": { round2: (n: number) => Math.round(n * 100) / 100 },
-      "@/lib/seek-step": { slowSpeedToggleRate: () => 1, stepPlaybackRate: (r: number) => r },
+      "@/lib/seek-step": { slowSpeedToggleRate, stepPlaybackRate: (r: number) => r },
       "@/lib/sfx": { SFX: { volumeChange() {} } },
       "@/lib/together/chat-history-dismiss": { dismissChatHistory: () => false },
       "@/components/player/transport/transport-utils": { fmtTime: (s: number) => `${s}s` },
@@ -109,6 +111,27 @@ test("the failure dialog keeps button activation and silences player bindings", 
     for (const key of ["Enter", " ", "k", "ArrowRight"])
       keys.press(key, { preventDefault: unexpected });
   }
+});
+
+test("the slow speed key goes back to the speed before it and saves nothing for the title", () => {
+  const saved: unknown[] = [];
+  const snap = { status: "playing", rate: 1.5, durationSec: 100 };
+  const setRate = (rate: number) => (snap.rate = rate);
+  const keys = keyboard(
+    {
+      metaId: "tt1",
+      snap,
+      bridgeRef: { current: { capabilities: () => ({ engine: "mpv" }), setRate } },
+    },
+    { halfSpeedRate: 0.5, hotkeys: { playerHalfSpeed: "h" } },
+    undefined,
+    saved,
+  );
+  keys.press("h");
+  assert.equal(snap.rate, 0.5);
+  keys.press("h");
+  assert.equal(snap.rate, 1.5);
+  assert.deepEqual(saved, []);
 });
 
 test("hiding pause and resume pop-ups keeps playback and other feedback working", () => {

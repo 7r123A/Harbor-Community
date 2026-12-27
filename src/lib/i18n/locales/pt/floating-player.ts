@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Salva para este título: {speed}",
   "player.noAudioDetected":
     "Nenhum áudio detectado. O vídeo pode não ter som ou usar um formato de áudio incompatível.",
   "player.mayNotPlay":

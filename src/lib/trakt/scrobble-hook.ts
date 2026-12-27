@@ -61,7 +61,10 @@ export function useTraktScrobble({
     verifiedTarget,
     watchedMarkPct,
   });
+  /** The furthest point, which decides whether it was watched. */
   const progressRef = useRef(0);
+  /** The place itself, for a pause. The clock is already back at zero when the player closes. */
+  const placeRef = useRef(0);
   const loadResetSeenRef = useRef(true);
 
   const metaId = src.meta.id;
@@ -102,9 +105,10 @@ export function useTraktScrobble({
       if (a.snap.durationSec <= 0) return;
       if (lastActionRef.current !== "start" && lastActionRef.current !== "pause") return;
       const live = (getPlaybackPosition() / a.snap.durationSec) * 100;
-      const progress = Math.min(100, Math.max(0, progressRef.current, live));
-      const action = progress >= a.watchedMarkPct ? "stop" : "pause";
-      sendBeacon(target, action === "stop" ? 100 : progress, action);
+      const furthest = Math.min(100, Math.max(0, progressRef.current, live));
+      const place = live > 0 ? Math.min(100, live) : placeRef.current;
+      const action = furthest >= a.watchedMarkPct ? "stop" : "pause";
+      sendBeacon(target, action === "stop" ? 100 : place, action);
       // Beacon is fire-and-forget and may drop on exit, so also run the
       // confirmed stop to clear Trakt's "Now Playing" and write history.
       if (action === "stop")
@@ -132,6 +136,7 @@ export function useTraktScrobble({
     if (lastKeyRef.current && lastKeyRef.current !== key) {
       const prev = prevIdentityRef.current;
       const prevProgress = progressRef.current;
+      const prevPlace = placeRef.current;
       if (lastActionRef.current !== "stop") {
         // Call the provider with the *outgoing* proof. The current render's
         // scrobbleVerified callback may already point to the incoming owner.
@@ -152,12 +157,13 @@ export function useTraktScrobble({
             metaId: prev.metaId,
             episode: prev.episode,
             verifiedTarget: prev.verifiedTarget,
-            progress: prevProgress,
+            progress: prevPlace,
           });
         }
       }
       lastActionRef.current = null;
       progressRef.current = 0;
+      placeRef.current = 0;
       // Same displayed episode, new proof: no player loading reset is expected.
       // An actual episode switch must still wait for its own loading transition.
       loadResetSeenRef.current = prevEpisodeKeyRef.current === episodeKey;
@@ -184,7 +190,13 @@ export function useTraktScrobble({
               )
             : 100;
         const action = endPct >= watchedMarkPct ? "stop" : "pause";
-        scrobbleVerified(action, { metaId, episode: src.episode, progress: endPct });
+        const live = (getPlaybackPosition() / snap.durationSec) * 100;
+        const place = live > 0 ? Math.min(100, live) : placeRef.current;
+        scrobbleVerified(action, {
+          metaId,
+          episode: src.episode,
+          progress: action === "stop" ? endPct : place,
+        });
         lastActionRef.current = action === "stop" ? "stop" : null;
       }
       return;
@@ -197,6 +209,7 @@ export function useTraktScrobble({
     if (snap.durationSec < STUB_MAX_SEC) return;
     const progress = Math.min(100, Math.max(0, (getPlaybackPosition() / snap.durationSec) * 100));
     if (progress > progressRef.current) progressRef.current = progress;
+    if (progress > 0) placeRef.current = progress;
 
     if (lastActionRef.current === "stop") return;
 
@@ -228,6 +241,7 @@ export function useTraktScrobble({
         return;
       const progress = Math.min(100, Math.max(0, (getPlaybackPosition() / snap.durationSec) * 100));
       if (progress > progressRef.current) progressRef.current = progress;
+      if (progress > 0) placeRef.current = progress;
     }, true);
   }, [isConnected, key, snap.durationSec]);
 
@@ -300,13 +314,14 @@ export function useTraktScrobble({
       const a = stopArgsRef.current;
       if (a.snap.durationSec > 0) {
         const live = (getPlaybackPosition() / a.snap.durationSec) * 100;
-        const progress = Math.min(100, Math.max(progressRef.current, live));
-        const action = progress >= a.watchedMarkPct ? "stop" : "pause";
+        const furthest = Math.min(100, Math.max(progressRef.current, live));
+        const place = live > 0 ? Math.min(100, live) : placeRef.current;
+        const action = furthest >= a.watchedMarkPct ? "stop" : "pause";
         scrobbleVerified(action, {
           metaId: a.metaId,
           episode: a.episode,
           verifiedTarget: a.verifiedTarget,
-          progress: action === "stop" ? 100 : progress,
+          progress: action === "stop" ? 100 : place,
         });
         lastActionRef.current = action;
       } else {

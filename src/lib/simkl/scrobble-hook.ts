@@ -130,7 +130,10 @@ export function useSimklScrobble({
     enabled,
     watchedMarkPct,
   });
+  /** The furthest point, which decides whether it was watched. */
   const progressRef = useRef(0);
+  /** The place itself, for a pause. The clock is already back at zero when the player closes. */
+  const placeRef = useRef(0);
   const loadResetSeenRef = useRef(true);
 
   const metaId = src.meta.id;
@@ -172,9 +175,10 @@ export function useSimklScrobble({
       if (a.snap.durationSec < STUB_MAX_SEC) return;
       if (lastActionRef.current !== "start" && lastActionRef.current !== "pause") return;
       const live = (getPlaybackPosition() / a.snap.durationSec) * 100;
-      const progress = Math.min(100, Math.max(0, progressRef.current, live));
-      const action = progress >= a.watchedMarkPct ? "stop" : "pause";
-      sendBeacon(a.metaId, a.episode, action === "stop" ? 100 : progress, action, a.info);
+      const furthest = Math.min(100, Math.max(0, progressRef.current, live));
+      const place = live > 0 ? Math.min(100, live) : placeRef.current;
+      const action = furthest >= a.watchedMarkPct ? "stop" : "pause";
+      sendBeacon(a.metaId, a.episode, action === "stop" ? 100 : place, action, a.info);
       if (action === "stop") {
         queueWatch(a.metaId, a.episode, a.info, a.verifiedOnly);
       }
@@ -188,6 +192,7 @@ export function useSimklScrobble({
     if (lastKeyRef.current && lastKeyRef.current !== key) {
       const prev = prevIdentityRef.current;
       const prevProgress = progressRef.current;
+      const prevPlace = placeRef.current;
       // Closing the previous episode must still happen while Stage 1 is
       // resolving the next episode (which temporarily disables new writes).
       if (prev.enabled && lastActionRef.current !== "stop") {
@@ -202,7 +207,7 @@ export function useSimklScrobble({
             "pause",
             prev.metaId,
             prev.episode,
-            prevProgress,
+            prevPlace,
             prev.info,
             prev.verifiedOnly,
           );
@@ -210,6 +215,7 @@ export function useSimklScrobble({
       }
       lastActionRef.current = null;
       progressRef.current = 0;
+      placeRef.current = 0;
       // Re-verifying the same episode does not trigger a player load event.
       loadResetSeenRef.current = prevEpisodeKeyRef.current === episodeKey;
     }
@@ -243,7 +249,9 @@ export function useSimklScrobble({
         if (watched) {
           confirmWatched(metaId, src.episode, infoRef.current, verifiedOnly, true);
         } else {
-          sendBeacon(metaId, src.episode, endPct, "pause", infoRef.current);
+          const live = (getPlaybackPosition() / snap.durationSec) * 100;
+          const place = live > 0 ? Math.min(100, live) : placeRef.current;
+          sendBeacon(metaId, src.episode, place, "pause", infoRef.current);
         }
         // A truncated end is reloaded in place (same key), so it must not lock out the real end.
         lastActionRef.current = watched ? "stop" : null;
@@ -257,6 +265,7 @@ export function useSimklScrobble({
     if (snap.durationSec < STUB_MAX_SEC) return;
     const progress = Math.min(100, Math.max(0, (getPlaybackPosition() / snap.durationSec) * 100));
     if (progress > progressRef.current) progressRef.current = progress;
+    if (progress > 0) placeRef.current = progress;
 
     if (lastActionRef.current === "stop") return;
 
@@ -279,6 +288,7 @@ export function useSimklScrobble({
       if (lastActionRef.current !== "start" && lastActionRef.current !== "pause") return;
       const pct = Math.min(100, Math.max(0, (getPlaybackPosition() / duration) * 100));
       if (pct > progressRef.current) progressRef.current = pct;
+      if (pct > 0) placeRef.current = pct;
     };
     track();
     return subscribePlaybackClock(track, true);
@@ -309,9 +319,10 @@ export function useSimklScrobble({
       const a = stopArgsRef.current;
       if (a.snap.durationSec >= STUB_MAX_SEC) {
         const live = (getPlaybackPosition() / a.snap.durationSec) * 100;
-        const progress = Math.min(100, Math.max(progressRef.current, live));
-        const action = progress >= a.watchedMarkPct ? "stop" : "pause";
-        sendBeacon(a.metaId, a.episode, action === "stop" ? 100 : progress, action, a.info);
+        const furthest = Math.min(100, Math.max(progressRef.current, live));
+        const place = live > 0 ? Math.min(100, live) : placeRef.current;
+        const action = furthest >= a.watchedMarkPct ? "stop" : "pause";
+        sendBeacon(a.metaId, a.episode, action === "stop" ? 100 : place, action, a.info);
         if (action === "stop") {
           // Next and Back keep the app running, so write directly instead of waiting for a queue flush.
           confirmWatched(a.metaId, a.episode, a.info, a.verifiedOnly);

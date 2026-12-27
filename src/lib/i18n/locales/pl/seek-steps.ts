@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "O ile skróty Zwolnij i Przyspiesz zmieniają prędkość przy każdym naciśnięciu.",
   "Slow speed": "Wolne tempo",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "Tempo, na które skrót Przełącz wolne tempo zmienia z normalnego.",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "Tempo, na które skrót Przełącz wolne tempo zmienia z bieżącego.",
   "Toggle slow speed": "Przełącz wolne tempo",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "Przełącza między normalnym tempem a wolnym tempem ustawionym w Zachowaniu (domyślnie 0,5x).",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "Przełącza między bieżącym tempem a wolnym tempem ustawionym w Zachowaniu (domyślnie 0,5x).",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "Zwalnia odtwarzanie o Krok prędkości ustawiony w sekcji Zachowanie (domyślnie 0,25x).",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

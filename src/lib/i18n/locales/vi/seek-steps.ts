@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "Mức thay đổi tốc độ mỗi lần nhấn phím tắt Giảm và Tăng tốc độ.",
   "Slow speed": "Tốc độ chậm",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "Tốc độ mà phím tắt Bật/tắt tốc độ chậm chuyển sang từ tốc độ bình thường.",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "Tốc độ mà phím tắt Bật/tắt tốc độ chậm chuyển sang từ tốc độ hiện tại.",
   "Toggle slow speed": "Bật/tắt tốc độ chậm",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "Chuyển giữa tốc độ bình thường và tốc độ chậm đặt trong Hành vi (mặc định 0,5x).",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "Chuyển giữa tốc độ hiện tại và tốc độ chậm đặt trong Hành vi (mặc định 0,5x).",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "Giảm tốc độ phát theo Bước tốc độ trong phần Hành vi (mặc định 0,25x).",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

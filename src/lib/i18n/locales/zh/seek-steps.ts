@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "每按一次“减速”和“加速”快捷键时速度变化的幅度。",
   "Slow speed": "慢速",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "“切换慢速”快捷键从正常速度切换到的速度。",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "“切换慢速”快捷键从当前速度切换到的速度。",
   "Toggle slow speed": "切换慢速",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "在正常速度和“行为”中设置的慢速（默认 0.5x）之间切换。",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "在当前速度和“行为”中设置的慢速（默认 0.5x）之间切换。",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "按“行为”中设置的速度步长减慢播放（默认 0.25x）。",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

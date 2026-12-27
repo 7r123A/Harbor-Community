@@ -2,6 +2,7 @@ import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import type { CastDeviceInfo } from "@/lib/cast";
 import type { PlayerSrc } from "@/lib/view";
 import { writePlayerPrefs } from "@/lib/player-prefs";
+import { isPlaybackRate } from "@/lib/seek-step";
 import { injectHostNav } from "./inject-host-nav";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { setSleepMode } from "@/lib/sleep-timer-store";
@@ -463,7 +464,7 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "setSpeed": {
-      if (!b?.bridge) return;
+      if (!b?.bridge || !isPlaybackRate(command.speed)) return;
       b.bridge.setRate(command.speed);
       if (b.src) writePlayerPrefs(b.src.meta.id, { rate: command.speed });
       return;

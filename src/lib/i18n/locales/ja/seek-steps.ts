@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "「再生速度を下げる」「再生速度を上げる」ショートカットを 1 回押すごとに変わる速度の量です。",
   "Slow speed": "低速",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "「低速を切り替え」ショートカットが通常速度から切り替える速度です。",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "「低速を切り替え」ショートカットが現在の速度から切り替える速度です。",
   "Toggle slow speed": "低速を切り替え",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "通常速度と、動作で設定した低速（既定は 0.5x）を切り替えます。",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "現在の速度と、動作で設定した低速（既定は 0.5x）を切り替えます。",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "「動作」で設定した速度の刻みだけ再生を遅くします（既定は 0.25x）。",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

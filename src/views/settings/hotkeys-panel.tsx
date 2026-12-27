@@ -385,7 +385,9 @@ export function HotkeysPanel() {
             </SettingRow>
             <SettingRow
               label={t("Slow speed")}
-              desc={t("The speed the Toggle slow speed shortcut switches to from normal speed.")}
+              desc={t(
+                "The speed the Toggle slow speed shortcut switches to from the current speed.",
+              )}
             >
               <NumberField
                 value={settings.halfSpeedRate}

@@ -65,6 +65,12 @@ export function slowSpeedToggleRate(rate: number, slow: number, before = 1): num
 export const PLAYBACK_RATE_MIN = 0.25;
 export const PLAYBACK_RATE_MAX = 4;
 
+/** Whether the player can be set to this rate: from the slowest slow speed or
+ *  custom preset to the fastest preset. */
+export function isPlaybackRate(value: unknown): value is number {
+  return typeof value === "number" && value >= HALF_SPEED_MIN && value <= PLAYBACK_RATE_MAX;
+}
+
 /** One Speed down (negative step) or Speed up press. A rate already outside
  *  the range (such as a slower slow speed) is never moved the other way. */
 export function stepPlaybackRate(rate: number, step: number): number {

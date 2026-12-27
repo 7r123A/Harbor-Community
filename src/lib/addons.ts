@@ -394,38 +394,6 @@ export function torrentioConfigFor(keys: DebridKeySet): string {
   return parts.join("|");
 }
 
-export function torrentioAddonFor(keys: DebridKeySet): Addon {
-  const config = torrentioConfigFor(keys);
-  const transport = config
-    ? `https://torrentio.strem.fun/${config}/manifest.json`
-    : "https://torrentio.strem.fun/manifest.json";
-  return {
-    transportUrl: transport,
-    manifest: {
-      id: "com.stremio.torrentio.addon",
-      name: "Torrentio",
-      logo: "https://torrentio.strem.fun/images/logo_v1.png",
-      resources: ["stream"],
-      types: ["movie", "series"],
-      idPrefixes: ["tt", "kitsu"],
-    },
-  };
-}
-
-export function torrentioBareAddon(): Addon {
-  return {
-    transportUrl: "https://torrentio.strem.fun/manifest.json",
-    manifest: {
-      id: "com.stremio.torrentio.bare",
-      name: "Torrentio",
-      logo: "https://torrentio.strem.fun/images/logo_v1.png",
-      resources: ["stream"],
-      types: ["movie", "series"],
-      idPrefixes: ["tt", "kitsu"],
-    },
-  };
-}
-
 export function withDebridKeys(addons: Addon[], keys: DebridKeySet): Addon[] {
   const config = torrentioConfigFor(keys);
   const torrentioCount = addons.filter(

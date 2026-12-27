@@ -59,7 +59,3 @@ export function railEntries(railId: string): CuratedEntry[] {
     (a, b) => (b.recommended ?? 0) - (a.recommended ?? 0),
   );
 }
-
-export function heroEntry(): CuratedEntry | undefined {
-  return CURATED_ADDONS.find((e) => e.hero != null);
-}

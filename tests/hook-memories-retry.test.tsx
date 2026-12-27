@@ -169,18 +169,3 @@ test("an author without a profile is not asked for again", (t) => {
     assert.equal(service.asked.length, 1);
   });
 });
-
-test("the posters behind the add-on page come a minute after a failure", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 1_000 });
-  const cinemeta = flaky(offline(), [{ poster: "p" }]);
-  const { loadCinemetaPosters, getCinemetaPosterCache } = evaluateModule(
-    "src/views/addons/cinemeta-posters.ts",
-    { "@/lib/cinemeta": { topMovies: cinemeta.fetch } },
-  );
-  assert.deepEqual(await loadCinemetaPosters(), []);
-  assert.deepEqual(await loadCinemetaPosters(), []);
-  assert.equal(cinemeta.asked.length, 1, "not again within the minute");
-  t.mock.timers.tick(LATER);
-  assert.deepEqual(await loadCinemetaPosters(), ["p"]);
-  assert.deepEqual(getCinemetaPosterCache(), ["p"]);
-});

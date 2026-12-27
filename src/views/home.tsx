@@ -112,6 +112,7 @@ import {
   isCwAdvanceSource,
   isCwMember,
   libraryIfChanged,
+  stoppedAt,
   type LibraryItem,
 } from "@/lib/stremio";
 import { useTrakt } from "@/lib/trakt/provider";
@@ -707,13 +708,14 @@ const HomeContent = memo(function HomeContent({
                 const e =
                   i.state.episode ?? (kitsuThreeSeg ? Number(vid.split(":")[2]) : se?.episode);
                 const local = readResumeEntry(i._id, s, e);
-                if (!local || (Number.isFinite(mt) && mt > local.t)) {
+                const placeT = stoppedAt(i);
+                if (!local || (Number.isFinite(placeT) && placeT > local.t)) {
                   resumeEntries.push({
                     id: i._id,
                     ms: i.state.timeOffset,
                     season: s,
                     episode: e,
-                    t: Number.isFinite(mt) ? mt : undefined,
+                    t: Number.isFinite(placeT) ? placeT : undefined,
                   });
                 }
               }

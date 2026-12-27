@@ -76,7 +76,13 @@ import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import { useContentDrag } from "@/lib/window-drag";
 import { useContextTarget } from "@/lib/context-menu";
-import { CLOUD_OK, episodeFromVideoId, libraryGetOne, type LibraryItem } from "@/lib/stremio";
+import {
+  CLOUD_OK,
+  episodeFromVideoId,
+  libraryGetOne,
+  stoppedAt,
+  type LibraryItem,
+} from "@/lib/stremio";
 import { decodeWatchedEpisodes, stremioMovieWatched } from "@/lib/stremio-watched";
 import { mergeAnimeDetailExtras } from "@/lib/providers/anime-detail-extras";
 import { useHideAnimeMetas } from "@/lib/anime-hide";
@@ -1355,16 +1361,14 @@ function DetailContent({
     if (!libraryItem?.state) return;
     const st = libraryItem.state;
     if (!st.timeOffset || st.timeOffset <= 0) return;
-    // _mtime also moves when the library entry is edited.
-    const rawMt = (st.lastWatched || libraryItem._mtime) as unknown;
-    const stremioT = typeof rawMt === "number" ? rawMt : Date.parse(String(rawMt ?? ""));
+    const stremioT = stoppedAt(libraryItem);
     if (!Number.isFinite(stremioT)) return;
     if (isCwDismissed(libraryItem)) return;
     if (libraryItem.type === "movie") {
       if (adoptRemoteResume(meta.id, st.timeOffset, stremioT)) {
         if (import.meta.env.DEV)
           console.info(
-            `[stremio-resume] movie ${meta.id}: synced ${st.timeOffset}ms from Stremio (at=${rawMt})`,
+            `[stremio-resume] movie ${meta.id}: synced ${st.timeOffset}ms from Stremio (at=${stremioT})`,
           );
       }
       return;
@@ -1376,7 +1380,7 @@ function DetailContent({
       if (adoptRemoteResume(meta.id, st.timeOffset, stremioT, season, episode)) {
         if (import.meta.env.DEV)
           console.info(
-            `[stremio-resume] series ${meta.id} S${season}E${episode}: synced ${st.timeOffset}ms from Stremio (at=${rawMt})`,
+            `[stremio-resume] series ${meta.id} S${season}E${episode}: synced ${st.timeOffset}ms from Stremio (at=${stremioT})`,
           );
       }
     }

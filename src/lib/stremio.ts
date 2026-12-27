@@ -214,6 +214,12 @@ export function createCwScan() {
   return { resume, isMember: (item: LibraryItem) => cwMember(item, resume) };
 }
 
+/** When the place in a library entry was left. `_mtime` also moves when the entry is edited. */
+export function stoppedAt(i: LibraryItem): number {
+  const at = (i.state?.lastWatched || i._mtime) as unknown;
+  return typeof at === "number" ? at : Date.parse(String(at ?? ""));
+}
+
 export function cwSortKey(i: LibraryItem, resume = resumeForItem): number {
   const lastWatched = Date.parse(i.state?.lastWatched ?? "");
   const m = i._mtime as unknown;

@@ -42,18 +42,19 @@ async function mainButton(stream: ScoredStream, download: boolean) {
     const button = document.querySelector<HTMLButtonElement>("button[data-tv-line-main]");
     assert.ok(button);
     await act(() => button.click());
-    return { name: button.getAttribute("aria-label"), picked };
+    return { name: button.getAttribute("aria-label"), picked, text: button.textContent };
   } finally {
     await view.unmount();
   }
 }
 
 test("a row that only opens a web page offers no download", async () => {
-  assert.deepEqual(await mainButton(page, true), { name: "Open in browser", picked: 1 });
+  const name = "Open in browser";
+  assert.deepEqual(await mainButton(page, true), { name, picked: 1, text: name });
 });
 
 test("a row that only opens a web page offers no playback", async () => {
-  assert.deepEqual(await mainButton(page, false), { name: "Open in browser", picked: 1 });
+  assert.deepEqual(await mainButton(page, false), { name: "Open in browser", picked: 1, text: "" });
 });
 
 test("a row with a file behind it keeps its button, also when it links to a page", async () => {
@@ -67,6 +68,25 @@ test("a row with a file behind it keeps its button, also when it links to a page
     assert.equal((await mainButton(row, true)).name, "Download");
     assert.equal((await mainButton(row, false)).name, "Play");
   }
+});
+
+test("a row that only opens a web page carries no marks of a video", async () => {
+  const marked = async (stream: ScoredStream) => {
+    const view = await renderElement(
+      <Later>
+        <StremioRow stream={stream} failed={false} addonLogo={null} onPlay={() => {}} />
+      </Later>,
+    );
+    try {
+      await act(() => show());
+      return !!document.querySelector(".flex-wrap");
+    } finally {
+      await view.unmount();
+    }
+  };
+  const film = { name: "Rate Me 1080p", title: "Rate Me 1080p", edition: "Extended" };
+  assert.equal(await marked({ ...torrentAndPage, ...film }), true);
+  assert.equal(await marked({ ...page, ...film }), false);
 });
 
 /** What a tap on a row leads to: pages in the browser, or a video. */

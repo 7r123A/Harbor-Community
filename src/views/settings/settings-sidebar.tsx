@@ -272,13 +272,25 @@ export function SettingsSidebar({
       current.has(activeBand) ? current : new Set([...current, activeBand]),
     );
   }, [activeBand, active, searching, shown, mobile]);
-  const toggleBand = (band: string) =>
+  const justOpened = useRef<HTMLElement | null>(null);
+  const toggleBand = (band: string, group: HTMLElement | null) => {
+    justOpened.current = mobile && !openBands.has(band) ? group : null;
     setOpenBands((current) => {
       const next = new Set(current);
       if (next.has(band)) next.delete(band);
       else next.add(band);
       return next;
     });
+  };
+  // A group near the bottom of the phone would open below the edge.
+  useLayoutEffect(() => {
+    const group = justOpened.current;
+    justOpened.current = null;
+    group?.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [openBands]);
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const showPlace = useRef(false);
@@ -293,6 +305,28 @@ export function SettingsSidebar({
     showPlace.current = false;
     bringIntoList(listRef.current, row);
   }, [active, activeTab, shown, searching, openBands]);
+
+  const shownTabs = (id: SectionId): TabEntry[] => {
+    if (paired) return tabsFor(id).filter((tab) => pairedPage(id, tab.id));
+    if (!native && (id === "shaders" || id === "plugins")) return [];
+    if (id === "relay" && !settings.togetherRelayUrl) return [];
+    return tabsFor(id).filter((tab) => {
+      if (!native && id === "mpv") return pairedPage(id, tab.id);
+      if (isMobilePhoneLayout() && !phoneSectionAvailable(id, tab.id)) return false;
+      if (id === "account") {
+        return settings.accountProvider === "nuvio"
+          ? tab.id !== "stremio" && tab.id !== "sync"
+          : tab.id !== "nuvio";
+      }
+      return native || id !== "theme" || tab.id !== "window";
+    });
+  };
+  const tabLabel = (id: SectionId, tab: TabEntry) => t(PAGE_LABELS[id + "." + tab.id] ?? tab.label);
+  /** The rows a group opens to, so its closed line names what a tap on it shows. */
+  const rowLabels = (id: SectionId) => {
+    const tabs = shownTabs(id);
+    return tabs.length > 0 ? tabs.map((tab) => tabLabel(id, tab)) : [t(meta[id].label)];
+  };
 
   if (searching) {
     const sections = matches ?? [];
@@ -410,39 +444,42 @@ export function SettingsSidebar({
               </div>
             );
           }
+          const button = (
+            <button
+              type="button"
+              id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
+              className="hset-rail-category"
+              aria-expanded={expanded}
+              aria-controls={`hset-category-${band.section.replaceAll(" ", "-")}`}
+              // Read after the name of the button, not as a part of it.
+              aria-describedby={
+                mobile && !expanded
+                  ? `hset-category-inside-${band.section.replaceAll(" ", "-")}`
+                  : undefined
+              }
+              onClick={(e) => toggleBand(band.section, e.currentTarget.closest(".hset-rail-band"))}
+            >
+              <span className="hset-category-icon" aria-hidden>
+                <Glyph name={BAND_ICONS[band.section]} size={20} />
+              </span>
+              <span className="hset-category-name">
+                {t(BAND_LABELS[band.section] ?? band.section)}
+                {mobile && !expanded && (
+                  <span
+                    id={`hset-category-inside-${band.section.replaceAll(" ", "-")}`}
+                    className="mobile-settings-inside"
+                    aria-hidden
+                  >
+                    {band.sections.flatMap(rowLabels).join(", ")}
+                  </span>
+                )}
+              </span>
+              <span className="hset-category-caret" aria-hidden />
+            </button>
+          );
           return (
             <div key={band.section} className={bandClass} data-open={expanded ? "" : undefined}>
-              <button
-                type="button"
-                id={`hset-category-button-${band.section.replaceAll(" ", "-")}`}
-                className="hset-rail-category"
-                aria-expanded={expanded}
-                aria-controls={`hset-category-${band.section.replaceAll(" ", "-")}`}
-                // Read after the name of the button, not as a part of it.
-                aria-describedby={
-                  mobile && !expanded
-                    ? `hset-category-inside-${band.section.replaceAll(" ", "-")}`
-                    : undefined
-                }
-                onClick={() => toggleBand(band.section)}
-              >
-                <span className="hset-category-icon" aria-hidden>
-                  <Glyph name={BAND_ICONS[band.section]} size={20} />
-                </span>
-                <span className="hset-category-name">
-                  {t(BAND_LABELS[band.section] ?? band.section)}
-                  {mobile && !expanded && (
-                    <span
-                      id={`hset-category-inside-${band.section.replaceAll(" ", "-")}`}
-                      className="mobile-settings-inside"
-                      aria-hidden
-                    >
-                      {band.sections.map((id) => t(meta[id].label)).join(", ")}
-                    </span>
-                  )}
-                </span>
-                <span className="hset-category-caret" aria-hidden />
-              </button>
+              {mobile ? <h2>{button}</h2> : button}
               <div
                 id={`hset-category-${band.section.replaceAll(" ", "-")}`}
                 role="group"
@@ -452,22 +489,7 @@ export function SettingsSidebar({
               >
                 {expanded &&
                   band.sections.map((id) => {
-                    const tabs = paired
-                      ? tabsFor(id).filter((tab) => pairedPage(id, tab.id))
-                      : (!native && (id === "shaders" || id === "plugins")) ||
-                          (id === "relay" && !settings.togetherRelayUrl)
-                        ? []
-                        : tabsFor(id).filter((tab) => {
-                            if (!native && id === "mpv") return pairedPage(id, tab.id);
-                            if (isMobilePhoneLayout() && !phoneSectionAvailable(id, tab.id))
-                              return false;
-                            if (id === "account") {
-                              return settings.accountProvider === "nuvio"
-                                ? tab.id !== "stremio" && tab.id !== "sync"
-                                : tab.id !== "nuvio";
-                            }
-                            return native || id !== "theme" || tab.id !== "window";
-                          });
+                    const tabs = shownTabs(id);
                     return (
                       <div key={id} className="hset-rail-page-group">
                         {tabs.length > 0 ? (
@@ -476,7 +498,7 @@ export function SettingsSidebar({
                               key={tab.id}
                               id={id}
                               tab={tab}
-                              label={t(PAGE_LABELS[id + "." + tab.id] ?? tab.label)}
+                              label={tabLabel(id, tab)}
                               on={!mobile && id === active && (activeTab ?? tabs[0].id) === tab.id}
                               onPick={onSelect}
                             />

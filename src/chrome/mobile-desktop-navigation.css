@@ -1479,13 +1479,14 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
 }
 
 [data-mobile-settings="index"] .mobile-settings-inside {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   color: var(--color-ink-muted);
   font-size: 13px;
   font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
 [data-mobile-settings="index"] .hset-rail-row {

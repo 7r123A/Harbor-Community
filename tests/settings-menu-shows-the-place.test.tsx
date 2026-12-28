@@ -174,6 +174,7 @@ test("the phone lists closed groups, and a group stays as it was left", () =>
       )!;
     const rows = () => [...document.querySelectorAll<HTMLElement>(".hset-rail-row")];
 
+    document.defaultView!.HTMLElement.prototype.scrollIntoView = () => {};
     await open("library");
     assert.equal(rows().length, 0, "the page of last time opens no group");
 
@@ -215,12 +216,23 @@ test("a closed group on the phone tells a screen reader what is inside", () =>
 
     await open(true);
     const inside = group().querySelector(".mobile-settings-inside")!;
-    assert.match(inside.textContent!, /library/);
     assert.equal(described(), inside.textContent);
     assert.equal(inside.getAttribute("aria-hidden"), "true", "it is not part of the name too");
 
+    const named = inside.textContent!.split(", ");
+    assert.equal(group().parentElement!.tagName, "H2", "the groups can be reached as headings");
+
+    const scrolled: Element[] = [];
+    const band = group().closest(".hset-rail-band")!;
+    band.scrollIntoView = () => void scrolled.push(band);
     await act(() => group().click());
     assert.equal(group().hasAttribute("aria-describedby"), false, "an open group shows its pages");
+    const pages = [...band.querySelectorAll(".hset-rail-row")].map((row) => row.textContent);
+    assert.ok(pages.length > 1);
+    assert.deepEqual(named, pages, "the line named what the group opens to");
+    assert.deepEqual(scrolled, [band], "it comes into sight");
+    await act(() => group().click());
+    assert.equal(scrolled.length, 1, "closing it moves nothing");
     await open(false);
     assert.equal(group().hasAttribute("aria-describedby"), false, "the computer has no such line");
   }));

@@ -179,7 +179,7 @@ export function MoreMenu({
           <div
             role="menu"
             data-tv-focus-scope
-            className="fixed end-4 top-[max(7rem,env(safe-area-inset-top))] w-64 max-w-[calc(100vw-32px)] max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-lg bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
+            className={`fixed end-4 ${bare ? "bottom-[min(150px,18dvh)]" : "top-[max(7rem,env(safe-area-inset-top))]"} w-64 max-w-[calc(100vw-32px)] max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-lg bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]`}
           >
             <PlayerMenuKeys onClose={() => setOpen(false)} />
             {rows.map((r) => (

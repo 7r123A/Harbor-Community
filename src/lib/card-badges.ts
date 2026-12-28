@@ -1,9 +1,19 @@
 import type { Meta } from "@/lib/cinemeta";
+import { daysFromTodayLocal } from "@/lib/dates";
 
 export type BadgeTone = "default" | "accent";
 
+/** Half a year, so that a film is still new when it leaves the cinema and can be watched at home. */
+const NEW_FOR_DAYS = 180;
+
+export function isNewTitle(meta: Meta): boolean {
+  const days = daysFromTodayLocal(meta.releaseDate || meta.released);
+  if (days !== null) return days <= 0 && days >= -NEW_FOR_DAYS;
+  return meta.releaseInfo === String(new Date().getFullYear());
+}
+
 export function deriveBadge(meta: Meta): { label: string; tone?: BadgeTone } | null {
-  return meta.releaseInfo === String(new Date().getFullYear()) ? { label: "New" } : null;
+  return isNewTitle(meta) ? { label: "New" } : null;
 }
 
 export function isInCinema(meta: Meta): boolean {

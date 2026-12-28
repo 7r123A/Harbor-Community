@@ -4,6 +4,7 @@ import { findTopAward, parseAwardYear, type AwardWin } from "@/lib/anime-awards"
 import { useAwardMasterVersion } from "@/lib/anime-awards-source";
 import { bundledAwardsForTitle } from "@/lib/awards-history";
 import { useBundledAwardsVersion } from "@/lib/use-bundled-awards";
+import { isNewTitle } from "@/lib/card-badges";
 import type { Meta } from "@/lib/cinemeta";
 import { useAnimeDub } from "@/hooks/use-anime-dub";
 import { useTmdbImdbId } from "@/lib/providers/tmdb";
@@ -75,7 +76,7 @@ export function bpCardMarkText(
     return isRerun(meta)
       ? `${t("Rerun")}${meta.releaseInfo ? ` · ${meta.releaseInfo}` : ""}`
       : t("In Cinema");
-  return meta.releaseInfo === String(new Date().getFullYear()) ? t("New") : "";
+  return isNewTitle(meta) ? t("New") : "";
 }
 
 /**

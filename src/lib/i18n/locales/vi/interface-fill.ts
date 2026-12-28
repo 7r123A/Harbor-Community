@@ -364,6 +364,8 @@ export default {
   "` or Esc to close": "Nhấn ` hoặc Esc để đóng",
   "Download preparation timed out. Choose another source.":
     "Đã hết thời gian chờ chuẩn bị tải xuống. Hãy chọn nguồn khác.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Nguồn này mở một trang web và không thể phát ở đây. Hãy chọn nguồn khác.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Nguồn này mở một trang web và không hỗ trợ tải xuống. Hãy chọn nguồn khác.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

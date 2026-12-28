@@ -79,10 +79,10 @@ export function StremioRow({
   const headline = stream.name?.trim() || addonName;
   const rawDescription = stream.title?.trim() || stream.description?.trim() || "";
   const description = full ? rawDescription : condenseDescription(rawDescription);
-  const badges = settings.showQualityBadge ? streamBadges(stream) : [];
-  const dubSub = settings.showDubBadge ? sourceDubSub(stream, isAnime) : null;
-  const link = resolveStreamLink(stream);
   const page = opensPage(stream);
+  const badges = settings.showQualityBadge && !page ? streamBadges(stream) : [];
+  const dubSub = settings.showDubBadge && !page ? sourceDubSub(stream, isAnime) : null;
+  const link = resolveStreamLink(stream);
   const preparing = download && downloadState === "preparing";
   const queued = download && downloadState === "queued";
   const downloadLabel = preparing
@@ -118,7 +118,7 @@ export function StremioRow({
             {bidiLines(description)}
           </p>
         )}
-        {(badges.length > 0 || match || stream.edition || dubSub) && (
+        {!page && (badges.length > 0 || match || stream.edition || dubSub) && (
           <div className="flex flex-wrap items-center gap-1.5">
             <HostMatchChip match={match} />
             {dubSub && <DubSubPill kind={dubSub} size="sm" languages={stream.soundLanguages} />}
@@ -144,10 +144,13 @@ export function StremioRow({
           }}
           aria-disabled={preparing || queued}
           aria-label={page ? t("Open in browser") : download ? downloadLabel : t("Play")}
+          title={page ? t("Open in browser") : undefined}
           className={
             page
               ? `flex shrink-0 items-center justify-center rounded-full border border-ink/[0.06] bg-ink/[0.04] text-ink transition-[transform,background-color] duration-150 ease-out hover:bg-ink/[0.08] active:scale-[0.96] active:duration-100 max-sm:h-12 max-sm:w-12 max-sm:min-w-0 motion-reduce:transition-none ${
-                  download ? "h-9 min-w-[116px]" : "h-16 w-16"
+                  download
+                    ? "h-9 min-w-[116px] gap-2.5 px-5 text-[13px] font-medium tracking-tight max-sm:px-0"
+                    : "h-16 w-16"
                 }`
               : download
                 ? `source-download-button flex h-9 min-w-[116px] shrink-0 items-center justify-center gap-2.5 rounded-full border px-5 max-sm:h-12 max-sm:w-12 max-sm:min-w-0 max-sm:px-0 max-sm:[&>span:last-child]:sr-only text-[13px] font-medium tracking-tight transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.96] active:duration-100 aria-disabled:cursor-default aria-disabled:active:scale-100 motion-reduce:transition-none ${
@@ -159,7 +162,10 @@ export function StremioRow({
           }
         >
           {page ? (
-            <ExternalLink size={download ? 16 : 24} strokeWidth={2.2} aria-hidden="true" />
+            <>
+              <ExternalLink size={download ? 16 : 24} strokeWidth={2.2} aria-hidden="true" />
+              {download && <span className="max-sm:sr-only">{t("Open in browser")}</span>}
+            </>
           ) : preparing ? (
             <>
               <TrailingDots />

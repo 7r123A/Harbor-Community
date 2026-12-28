@@ -177,6 +177,7 @@ export function EpisodePanel({
   const [expandedEp, setExpandedEp] = useState<string | null>(null);
   const [pickingFor, setPickingFor] = useState<PlayEpisode | null>(null);
   const [downloadFor, setDownloadFor] = useState<PlayEpisode | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
   const notificationsEnabled = settings.autoPreDownloadNotifications !== false;
@@ -251,6 +252,7 @@ export function EpisodePanel({
     : (nextEp ?? null);
   const preDownloadIsAired = !!preDownloadEpisode && isNextAired(false, preDownloadEpisode.airDate);
   const preDownloadKey = `${meta.id}:${preDownloadEpisode?.season ?? ""}:${preDownloadEpisode?.episode ?? ""}:${currentStreamUrl ?? ""}:${currentStreamRef?.addonId ?? ""}:${currentStreamRef?.infoHash ?? ""}:${currentStreamRef?.releaseGroup ?? ""}`;
+  useEffect(() => setPickError(null), [pickingFor]);
   useEffect(() => {
     if (!open) {
       manualPlayRevisionRef.current += 1;
@@ -365,7 +367,13 @@ export function EpisodePanel({
   };
   const handlePickStream = async (stream: ScoredStream) => {
     if (!pickingFor || roomGuest) return;
-    if (opensPage(stream)) return;
+    if (opensPage(stream)) {
+      setPickError(
+        t("This source opens a website and cannot be played here. Choose another source."),
+      );
+      return;
+    }
+    setPickError(null);
     const ep = pickingFor;
     const playbackTraceId = beginPlaybackTrace(
       stream.url ? "direct" : debrids.length > 0 ? "debrid" : "p2p",
@@ -678,6 +686,7 @@ export function EpisodePanel({
               <StreamsView
                 meta={playbackMeta}
                 episode={pickingFor}
+                error={pickError}
                 onBack={() => setPickingFor(null)}
                 onClose={onClose}
                 onPick={handlePickStream}

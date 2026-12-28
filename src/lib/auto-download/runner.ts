@@ -13,9 +13,10 @@ import { tmdbImdbId } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { gatherContext, readAuthKey, type AutoDlContext } from "./context";
 import { eligibleEpisodes, grabKey, nextUnairedDate } from "./episodes";
 import { resolveBestDownload } from "./resolve";
+import { limitReached, nextCheckAt } from "./schedule";
 
 const FIRST_DELAY_MS = 30_000;
-const INTERVAL_MS = 6 * 60 * 60 * 1000;
+const TICK_MS = 30_000;
 const RUN_BUDGET_MS = 8 * 60 * 1000;
 const ENQUEUE_TIMEOUT_MS = 60_000;
 const BETWEEN_SERIES_MS = 500;
@@ -24,6 +25,7 @@ const MAX_CONCURRENT = 2;
 let running = false;
 let runGen = 0;
 let nextRunAt: number | null = null;
+let lastRunAt: number | null = null;
 const checkingIds = new Set<string>();
 const claimedKeys = new Set<string>();
 const stateListeners = new Set<() => void>();
@@ -122,9 +124,12 @@ async function processSeries(
 ): Promise<void> {
   const { meta: m, imdbId } = await seriesMeta(series, ctx);
   if (gen !== runGen) return;
+  const now = Date.now();
+  const justAired = m && series.nextAirDate != null && series.nextAirDate <= now;
   updateAutoDownload(series.id, {
-    lastCheckedAt: Date.now(),
+    lastCheckedAt: now,
     nextAirDate: m ? nextUnairedDate(m) : series.nextAirDate,
+    airedAt: justAired ? series.nextAirDate : series.airedAt,
     lastError: m ? null : "couldn't load episodes",
   });
   if (!m || signal.aborted) return;
@@ -145,13 +150,7 @@ async function processSeries(
       limit(async () => {
         if (signal.aborted || gen !== runGen) return;
         const current = autoDlList().find((s) => s.id === series.id);
-        if (!current) return;
-        if (
-          current.stop.kind === "count" &&
-          current.grabbedCount - (current.stop.from ?? current.grabbedCount) >= current.stop.value
-        ) {
-          return;
-        }
+        if (!current || limitReached(current)) return;
         const key = grabKey(series.id, ep.season, ep.episode);
         if (grabbed.has(key) || claimedKeys.has(key)) return;
         attempted += 1;
@@ -227,6 +226,7 @@ export async function runAutoDownloadCheck(manual = false): Promise<boolean> {
   const list = autoDlList();
   if (list.length === 0) return false;
   running = true;
+  lastRunAt = Date.now();
   const gen = ++runGen;
   const controller = new AbortController();
   let budget: ReturnType<typeof setTimeout> | undefined;
@@ -250,25 +250,33 @@ export async function runAutoDownloadCheck(manual = false): Promise<boolean> {
   return true;
 }
 
+/**
+ * Compares the clock instead of trusting one long timer: a timer stands still while the computer
+ * sleeps or Android has frozen the app, and the check must run as soon as Harbor is back.
+ */
 export function useAutoDownloadRunner(): void {
   useEffect(() => {
-    let disposed = false;
-    const kick = () => {
-      if (disposed) return;
-      nextRunAt = Date.now() + INTERVAL_MS;
-      notifyState();
-      void runAutoDownloadCheck();
+    const firstAt = Date.now() + FIRST_DELAY_MS;
+    const tick = () => {
+      const now = Date.now();
+      const due = lastRunAt == null ? firstAt : nextCheckAt(autoDlList(), Math.min(lastRunAt, now));
+      if (due !== nextRunAt) {
+        nextRunAt = due;
+        notifyState();
+      }
+      // Offline, every series would fail and wait for its next turn.
+      if (now >= due && navigator.onLine !== false) void runAutoDownloadCheck();
     };
-    nextRunAt = Date.now() + FIRST_DELAY_MS;
-    notifyState();
-    const first = window.setTimeout(kick, FIRST_DELAY_MS);
-    const interval = window.setInterval(kick, INTERVAL_MS);
+    tick();
+    const timer = window.setInterval(tick, TICK_MS);
+    window.addEventListener("online", tick);
+    document.addEventListener("visibilitychange", tick);
     return () => {
-      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener("online", tick);
+      document.removeEventListener("visibilitychange", tick);
       nextRunAt = null;
       notifyState();
-      window.clearTimeout(first);
-      window.clearInterval(interval);
     };
   }, []);
 }

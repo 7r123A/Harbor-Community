@@ -13,7 +13,7 @@ import { dropUnreleased, dropUnsafeGenres } from "./kids/kids-filter";
 import { KidsEpisodes } from "./kids-detail/kids-episodes";
 
 export function KidsDetailView({
-  meta,
+  meta: opened,
   episodeHint,
 }: {
   meta: Meta;
@@ -24,6 +24,8 @@ export function KidsDetailView({
   const { openPicker } = useView();
   const [base, setBase] = useState<Meta | null>(null);
   const [detail, setDetail] = useState<TmdbDetail | null>(null);
+  // A link only knows the id of its title.
+  const meta = opened.name ? opened : { ...opened, name: detail?.title || base?.name || "" };
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

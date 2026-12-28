@@ -3156,7 +3156,7 @@ function DetailContent({
                 )}
                 {actionStage >= 1 ? (
                   <HeroActionOverflow
-                    meta={meta}
+                    meta={playMeta}
                     isFav={isFav}
                     onToggleFavorite={() =>
                       toggleFavorite({
@@ -3284,7 +3284,9 @@ function DetailContent({
                         </button>
                       </HoverTooltip>
                     )}
-                    {meta.type === "movie" && <EpisodeDownloadButton meta={meta} variant="bar" />}
+                    {meta.type === "movie" && (
+                      <EpisodeDownloadButton meta={playMeta} variant="bar" />
+                    )}
                   </>
                 )}
                 {(meta.type === "series" || isAnime) && (

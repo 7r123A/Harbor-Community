@@ -11,9 +11,9 @@ import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { bidiLines } from "@/lib/bidi";
 import { INTENT_PREWARM_DELAY_MS } from "@/lib/streams/p2p-prewarm";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { EditionChip } from "./edition-chip";
-import { opensPage } from "./modern/modern-rules";
 
 export function StremioRow({
   stream,

@@ -30,6 +30,7 @@ import {
   finishPlaybackTrace,
   markPlaybackTrace,
 } from "@/lib/perf/playback-trace";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { cancelDownload, downloadsSnapshot, enqueueDownload } from "@/lib/download/downloads-store";
 import { contextDownloadTask } from "@/lib/download/contextual-preparation";
@@ -364,7 +365,7 @@ export function EpisodePanel({
   };
   const handlePickStream = async (stream: ScoredStream) => {
     if (!pickingFor || roomGuest) return;
-    if (!stream.url && stream.externalUrl) return;
+    if (opensPage(stream)) return;
     const ep = pickingFor;
     const playbackTraceId = beginPlaybackTrace(
       stream.url ? "direct" : debrids.length > 0 ? "debrid" : "p2p",
@@ -498,7 +499,7 @@ export function EpisodePanel({
   const handleDownloadStream = async (stream: ScoredStream) => {
     const ep = downloadFor;
     if (!ep || resolvingFor) return;
-    if (!stream.url && stream.externalUrl) {
+    if (opensPage(stream)) {
       setDownloadError(
         t("This source opens a website and cannot be downloaded. Choose another source."),
       );

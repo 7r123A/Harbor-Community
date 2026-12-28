@@ -3,7 +3,8 @@ import { sourceDubSub } from "@/components/dub-sub-pill";
 import { useSettings } from "@/lib/settings";
 import type { ScoredStream } from "@/lib/streams/types";
 import { addonInstanceKey, buildAddonOptions } from "../picker-utils";
-import { opensPage, type ModernContext } from "./modern-rules";
+import { opensPage } from "@/lib/streams/opens-page";
+import type { ModernContext } from "./modern-rules";
 
 export function useModernContext(
   streams: ScoredStream[],

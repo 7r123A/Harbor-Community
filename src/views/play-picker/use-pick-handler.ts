@@ -41,6 +41,7 @@ import {
   markPlaybackTrace,
 } from "@/lib/perf/playback-trace";
 import { registerStreamProxy, unregisterStreamProxy } from "@/lib/stream-proxy";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import type { PlayInvite } from "@/lib/together/protocol";
 import { buildPlayInvite } from "@/lib/together/build-invite";
@@ -584,7 +585,7 @@ export function usePickHandler({
     }
     abortResolve();
     autoPickRef.current = auto;
-    if (!stream.url && stream.externalUrl) {
+    if (opensPage(stream)) {
       openUrl(stream.externalUrl);
       return;
     }

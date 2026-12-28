@@ -13,7 +13,7 @@ import { tmdbImdbId } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { gatherContext, readAuthKey, type AutoDlContext } from "./context";
 import { eligibleEpisodes, grabKey, nextUnairedDate } from "./episodes";
 import { resolveBestDownload } from "./resolve";
-import { limitReached, nextCheckAt } from "./schedule";
+import { MIN_GAP_MS, dueSeries, limitReached, nextCheckAt, seriesCheckAt } from "./schedule";
 
 const FIRST_DELAY_MS = 30_000;
 const TICK_MS = 30_000;
@@ -39,12 +39,13 @@ function subscribeState(fn: () => void): () => void {
   return () => stateListeners.delete(fn);
 }
 
-export function useNextRunAt(): number | null {
-  return useSyncExternalStore(
-    subscribeState,
-    () => nextRunAt,
-    () => nextRunAt,
-  );
+/** When this series is checked next, which can be later than the next check of another one. */
+export function useNextCheckAt(series: AutoDlSeries, now: number): number | null {
+  const read = () => {
+    if (nextRunAt == null || lastRunAt == null) return nextRunAt;
+    return Math.max(lastRunAt + MIN_GAP_MS, seriesCheckAt(series, now));
+  };
+  return useSyncExternalStore(subscribeState, read, read);
 }
 
 export function useIsChecking(id: string): boolean {
@@ -122,6 +123,8 @@ async function processSeries(
   signal: AbortSignal,
   gen: number,
 ): Promise<void> {
+  // Before the first request, so a series that hangs does not come first again in the next check.
+  updateAutoDownload(series.id, { lastCheckedAt: Date.now() });
   const { meta: m, imdbId } = await seriesMeta(series, ctx);
   if (gen !== runGen) return;
   const now = Date.now();
@@ -141,10 +144,13 @@ async function processSeries(
 
   const fresh = autoDlList().find((s) => s.id === series.id) ?? series;
   const eps = eligibleEpisodes(fresh, m, grabbed);
+  // Set before the search: a check that is cut off here leaves the episode waiting.
+  updateAutoDownload(series.id, { waiting: eps.length > 0 });
   if (eps.length === 0) return;
 
   let attempted = 0;
   let found = 0;
+  let saved = 0;
   await Promise.all(
     eps.map((ep) =>
       limit(async () => {
@@ -179,6 +185,7 @@ async function processSeries(
             ENQUEUE_TIMEOUT_MS,
           );
           recordGrab(series.id, key, `S${ep.season}E${ep.episode}`);
+          saved += 1;
         } catch {
           grabbed.delete(key);
         } finally {
@@ -188,9 +195,10 @@ async function processSeries(
     ),
   );
   if (signal.aborted || gen !== runGen) return;
-  if (attempted > 0 && found === 0) {
-    updateAutoDownload(series.id, { lastError: "no sources found" });
-  }
+  updateAutoDownload(series.id, {
+    waiting: saved < attempted,
+    ...(attempted > 0 && found === 0 ? { lastError: "no sources found" } : {}),
+  });
 }
 
 async function runSeriesList(
@@ -221,9 +229,8 @@ async function runSeriesList(
   }
 }
 
-export async function runAutoDownloadCheck(manual = false): Promise<boolean> {
+export async function runAutoDownloadCheck(list = autoDlList()): Promise<boolean> {
   if (running) return false;
-  const list = autoDlList();
   if (list.length === 0) return false;
   running = true;
   lastRunAt = Date.now();
@@ -240,7 +247,7 @@ export async function runAutoDownloadCheck(manual = false): Promise<boolean> {
     });
     await Promise.race([runSeriesList(list, controller.signal, gen), deadline]);
   } catch {
-    void manual;
+    // Whatever was not reached stays due.
   } finally {
     if (budget) clearTimeout(budget);
     running = false;
@@ -259,13 +266,14 @@ export function useAutoDownloadRunner(): void {
     const firstAt = Date.now() + FIRST_DELAY_MS;
     const tick = () => {
       const now = Date.now();
-      const due = lastRunAt == null ? firstAt : nextCheckAt(autoDlList(), Math.min(lastRunAt, now));
+      const due = lastRunAt == null ? firstAt : nextCheckAt(autoDlList(), lastRunAt, now);
       if (due !== nextRunAt) {
         nextRunAt = due;
         notifyState();
       }
       // Offline, every series would fail and wait for its next turn.
-      if (now >= due && navigator.onLine !== false) void runAutoDownloadCheck();
+      if (now < due || navigator.onLine === false) return;
+      void runAutoDownloadCheck(lastRunAt == null ? undefined : dueSeries(autoDlList(), now));
     };
     tick();
     const timer = window.setInterval(tick, TICK_MS);

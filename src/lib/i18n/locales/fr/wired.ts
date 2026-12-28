@@ -236,6 +236,7 @@ const wired: Record<string, string> = {
   "checking now": "vérification en cours",
   "Checking...": "Vérification...",
   "checks any moment": "vérification imminente",
+  "waits for the connection": "en attente de la connexion",
   "checks in {count}d": "vérification dans {count} j",
   "checks in {count}h": "vérification dans {count} h",
   "checks in {count}m": "vérification dans {count} min",

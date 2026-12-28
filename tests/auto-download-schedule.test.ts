@@ -5,15 +5,23 @@ import type { AutoDlSeries } from "../src/lib/auto-download.ts";
 import {
   AFTER_AIR_MS,
   CHECK_INTERVAL_MS,
-  NEW_SERIES_MS,
+  MIN_GAP_MS,
+  RETRY_FOR_DATE_MS,
   RETRY_FOR_MS,
   RETRY_MS,
-  nextCheckAt,
+  dueSeries,
+  limitReached,
+  nextCheckAt as checkAt,
+  seriesCheckAt,
 } from "../src/lib/auto-download/schedule.ts";
 import { hookHarness, flushPromises } from "./helpers/hook-harness.ts";
+import { loadSource } from "./helpers/load-source.ts";
 
 const NOW = Date.parse("2027-01-01T12:00:00Z");
 const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+const nextCheckAt = (list: AutoDlSeries[], now: number) => checkAt(list, now, now);
 
 function series(patch: Partial<AutoDlSeries> = {}): AutoDlSeries {
   return {
@@ -30,6 +38,7 @@ function series(patch: Partial<AutoDlSeries> = {}): AutoDlSeries {
     grabbedKeys: [],
     nextAirDate: null,
     airedAt: null,
+    waiting: false,
     imdbId: "tt1",
     lastError: null,
     ...patch,
@@ -37,7 +46,7 @@ function series(patch: Partial<AutoDlSeries> = {}): AutoDlSeries {
 }
 
 test("without a known air date the check stays on the normal interval", () => {
-  assert.equal(nextCheckAt([], NOW), NOW + CHECK_INTERVAL_MS);
+  assert.equal(nextCheckAt([], NOW), Infinity);
   assert.equal(nextCheckAt([series()], NOW), NOW + CHECK_INTERVAL_MS);
 });
 
@@ -57,12 +66,9 @@ test("a check between the air time and its margin does not lose the episode", ()
 });
 
 test("a new episode without a source is tried every hour for a day", () => {
-  const waiting = { lastError: "no sources found", airedAt: NOW - 2 * HOUR };
+  const waiting = { waiting: true, airedAt: NOW - 2 * HOUR };
   assert.equal(nextCheckAt([series(waiting)], NOW), NOW + RETRY_MS);
-  assert.equal(
-    nextCheckAt([series({ ...waiting, lastError: null })], NOW),
-    NOW + CHECK_INTERVAL_MS,
-  );
+  assert.equal(nextCheckAt([series({ ...waiting, waiting: false })], NOW), NOW + CHECK_INTERVAL_MS);
   assert.equal(
     nextCheckAt([series({ ...waiting, airedAt: NOW - RETRY_FOR_MS })], NOW),
     NOW + CHECK_INTERVAL_MS,
@@ -74,24 +80,73 @@ test("an air date that passed while the episode list could not load is tried aga
   assert.equal(nextCheckAt([failed], NOW), NOW + RETRY_MS);
 });
 
+test("a known next episode does not stop the hourly retry", () => {
+  const weekly = series({ waiting: true, airedAt: NOW - HOUR, nextAirDate: NOW + 7 * DAY });
+  assert.equal(nextCheckAt([weekly], NOW), NOW + RETRY_MS);
+  assert.equal(
+    nextCheckAt([{ ...weekly, nextAirDate: NOW + HOUR / 3 }], NOW),
+    NOW + HOUR / 3 + AFTER_AIR_MS,
+  );
+});
+
+test("a date without a time is retried for longer", () => {
+  const midnight = Date.parse("2026-12-31T00:00:00Z");
+  const waiting = series({ waiting: true, airedAt: midnight });
+  assert.equal(nextCheckAt([waiting], NOW), NOW + RETRY_MS);
+  const later = midnight + RETRY_FOR_DATE_MS;
+  assert.equal(
+    nextCheckAt([{ ...waiting, lastCheckedAt: later }], later),
+    later + CHECK_INTERVAL_MS,
+  );
+});
+
+test("only the series that are due are checked, the longest waiting first", () => {
+  const list = [
+    series({ id: "idle" }),
+    series({ id: "air", nextAirDate: NOW - AFTER_AIR_MS, lastCheckedAt: NOW - HOUR }),
+    series({ id: "old", lastCheckedAt: NOW - 7 * HOUR }),
+  ];
+  assert.deepEqual(
+    dueSeries(list, NOW).map((s) => s.id),
+    ["old", "air"],
+  );
+});
+
 test("a series that was never checked goes first, one at its limit never counts", () => {
-  assert.equal(nextCheckAt([series({ lastCheckedAt: null })], NOW), NOW + NEW_SERIES_MS);
+  assert.equal(nextCheckAt([series({ lastCheckedAt: null })], NOW), NOW + MIN_GAP_MS);
   const full = series({
     nextAirDate: NOW + HOUR,
     stop: { kind: "count", value: 2, from: 1 },
     grabbedCount: 3,
   });
-  assert.equal(nextCheckAt([full], NOW), NOW + CHECK_INTERVAL_MS);
+  assert.equal(nextCheckAt([full], NOW), Infinity);
 });
 
-function runner(t: any, list: AutoDlSeries[]) {
+type Video = { season: number; episode: number; released: string };
+type Show = { videos: Video[]; ready?: Record<number, number>; hang?: boolean };
+
+const video = (episode: number, at: number): Video => ({
+  season: 1,
+  episode,
+  released: new Date(at).toISOString(),
+});
+
+function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) {
   t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: NOW });
   const nav = { onLine: true };
-  const checks: number[] = [];
+  const checks: Array<{ id: string; at: number }> = [];
+  const saved: Array<{ key: string; at: number }> = [];
   const events: Record<string, () => void> = {};
   const target = {
     addEventListener: (name: string, fn: () => void) => (events[name] = fn),
     removeEventListener: (name: string) => delete events[name],
+  };
+  const downloads: { failing: boolean } = { failing: false };
+  const episodes = loadSource("src/lib/auto-download/episodes.ts", {
+    "@/lib/download/downloads-store": { activeDownloadFor: () => null },
+  });
+  const patch = (id: string, change: Partial<AutoDlSeries>) => {
+    list = list.map((s) => (s.id === id ? { ...s, ...change } : s));
   };
   const harness = hookHarness(
     "src/lib/auto-download/runner.ts",
@@ -100,22 +155,35 @@ function runner(t: any, list: AutoDlSeries[]) {
       "@/lib/auto-download": {
         autoDlList: () => list,
         isAutoDownloaded: () => true,
-        recordGrab() {},
-        updateAutoDownload: (id: string, patch: Partial<AutoDlSeries>) => {
-          list = list.map((s) => (s.id === id ? { ...s, ...patch } : s));
+        recordGrab: (id: string, key: string) => {
+          saved.push({ key, at: Date.now() });
+          const entry = list.find((s) => s.id === id)!;
+          patch(id, { grabbedKeys: [...entry.grabbedKeys, key] });
         },
+        updateAutoDownload: patch,
       },
       "@/lib/cinemeta": {
         narrowMediaType: (type: string) => type,
-        meta: async () => (checks.push(Date.now()), { id: "tt1", videos: [] }),
+        meta: async (_type: string, id: string) => {
+          checks.push({ id, at: Date.now() });
+          if (shows[id]?.hang) await new Promise(() => {});
+          return { id, videos: shows[id]?.videos ?? [] };
+        },
       },
-      "@/lib/download/downloads-store": {},
+      "@/lib/download/downloads-store": {
+        enqueueDownload: async () => {
+          if (downloads.failing) throw new Error("disk full");
+        },
+      },
       "@/lib/meta-resource": { resolveMeta: async () => null },
       "@/lib/providers/tmdb/tmdb-imdb-resolve": {},
       "./context": { gatherContext: async () => ({ settings: {} }), readAuthKey: () => null },
-      "./episodes": { eligibleEpisodes: () => [], grabKey: () => "", nextUnairedDate: () => null },
-      "./resolve": {},
-      "./schedule": { limitReached: () => false, nextCheckAt },
+      "./episodes": episodes,
+      "./resolve": {
+        resolveBestDownload: async (meta: { id: string }, ep: { episode: number }) =>
+          Date.now() >= (shows[meta.id].ready?.[ep.episode] ?? 0) ? { label: "", url: "" } : null,
+      },
+      "./schedule": { MIN_GAP_MS, dueSeries, limitReached, nextCheckAt: checkAt, seriesCheckAt },
     },
     {
       navigator: nav,
@@ -129,31 +197,94 @@ function runner(t: any, list: AutoDlSeries[]) {
   );
   harness.render();
   const pass = async (ms: number) => {
-    t.mock.timers.tick(ms);
-    await flushPromises();
-    t.mock.timers.tick(1000);
-    await flushPromises();
+    for (let left = ms; left > 0; left -= 30_000) {
+      t.mock.timers.tick(Math.min(left, 30_000));
+      await flushPromises();
+    }
   };
-  return { harness, checks, events, nav, pass, list: () => list };
+  return { harness, checks, saved, downloads, events, nav, pass, list: () => list };
 }
+
+const hoursAfter = (air: number, at: number) => Math.floor((at - air) / HOUR);
 
 test("the runner checks soon after start and again when the episode has aired", async (t) => {
   const air = NOW + 2 * HOUR;
-  const run = runner(t, [series({ nextAirDate: air })]);
-  await run.pass(30_000);
-  assert.equal(run.checks.length, 1);
-  run.list()[0].nextAirDate = air;
+  const run = runner(t, [series()], { tt1: { videos: [video(1, air)] } });
   await run.pass(HOUR);
   assert.equal(run.checks.length, 1);
-  await run.pass(HOUR + AFTER_AIR_MS);
+  await run.pass(HOUR + 2 * AFTER_AIR_MS);
   assert.equal(run.checks.length, 2);
   assert.equal(run.list()[0].airedAt, air);
+  assert.equal(run.saved.length, 1);
+  assert.equal(run.list()[0].waiting, false);
+  run.harness.unmount();
+});
+
+test("a weekly show is tried every hour until its source appears", async (t) => {
+  const air = NOW + HOUR;
+  const run = runner(t, [series()], {
+    tt1: { videos: [video(1, air), video(2, air + 7 * DAY)], ready: { 1: air + 1.5 * HOUR } },
+  });
+  await run.pass(8 * HOUR);
+  assert.equal(run.saved.length, 1);
+  assert.equal(hoursAfter(air, run.saved[0].at), 2);
+  run.harness.unmount();
+});
+
+test("of two episodes that air together, the one without a source is tried every hour", async (t) => {
+  const air = NOW + HOUR;
+  const run = runner(t, [series()], {
+    tt1: { videos: [video(1, air), video(2, air)], ready: { 2: air + 1.5 * HOUR } },
+  });
+  await run.pass(8 * HOUR);
+  assert.deepEqual(
+    run.saved.map((s) => hoursAfter(air, s.at)),
+    [0, 2],
+  );
+  run.harness.unmount();
+});
+
+test("an episode whose download could not start is tried again after an hour", async (t) => {
+  const air = NOW + HOUR;
+  const run = runner(t, [series()], { tt1: { videos: [video(1, air), video(2, air + 7 * DAY)] } });
+  run.downloads.failing = true;
+  await run.pass(HOUR + 2 * AFTER_AIR_MS);
+  assert.equal(run.list()[0].waiting, true);
+  run.downloads.failing = false;
+  await run.pass(HOUR);
+  assert.equal(run.saved.length, 1);
+  run.harness.unmount();
+});
+
+test("the retry of one series leaves the others alone", async (t) => {
+  const air = NOW + HOUR;
+  const run = runner(t, [series({ id: "tt1" }), series({ id: "tt2" })], {
+    tt1: { videos: [video(1, air)], ready: { 1: air + DAY } },
+  });
+  await run.pass(5 * HOUR);
+  assert.equal(run.checks.filter((c) => c.id === "tt2").length, 1);
+  assert.ok(run.checks.filter((c) => c.id === "tt1").length >= 4);
+  run.harness.unmount();
+});
+
+test("a series that a cut off check did not reach comes right after it", async (t) => {
+  const run = runner(
+    t,
+    [
+      series({ id: "tt1", lastCheckedAt: null }),
+      series({ id: "tt2", nextAirDate: NOW - HOUR, lastCheckedAt: NOW - 2 * HOUR }),
+    ],
+    { tt1: { videos: [], hang: true }, tt2: { videos: [video(1, NOW - HOUR)] } },
+  );
+  await run.pass(10 * 60_000);
+  assert.equal(run.saved.length, 1);
+  assert.equal(run.checks.filter((c) => c.id === "tt1").length, 1);
   run.harness.unmount();
 });
 
 test("after sleep the runner catches up on the first event, once there is a network", async (t) => {
   const run = runner(t, [series()]);
-  await run.pass(30_000);
+  await run.pass(60_000);
   t.mock.timers.setTime(NOW + 20 * HOUR);
   const before = run.checks.length;
   run.nav.onLine = false;

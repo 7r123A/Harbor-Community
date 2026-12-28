@@ -465,6 +465,7 @@ const wiringSweep: Record<string, string> = {
   "No series found": "Nenhuma série encontrada",
   "checks periodically": "verifica periodicamente",
   "checks any moment": "verifica a qualquer momento",
+  "waits for the connection": "aguardando a conexão",
   "checks in {count}m": "verifica em {count} min",
   "checks in {count}h": "verifica em {count} h",
   "checks in {count}d": "verifica em {count} d",

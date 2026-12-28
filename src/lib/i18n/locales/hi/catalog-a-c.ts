@@ -2103,6 +2103,7 @@ const catalogAC: Record<string, string> = {
   "checking now": "अभी जाँच हो रही है",
   "checking other sources": "अन्य स्रोत जाँचे जा रहे हैं",
   "checks any moment": "किसी भी पल जाँच होगी",
+  "waits for the connection": "कनेक्शन का इंतज़ार है",
   "checks in {count}d": "{count} दिन में जाँच होगी",
   "checks in {count}h": "{count} घंटे में जाँच होगी",
   "checks in {count}m": "{count} मिनट में जाँच होगी",

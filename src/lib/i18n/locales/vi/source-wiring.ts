@@ -684,6 +684,7 @@ const sourceWiring: Record<string, string> = {
   "No series found": "Không tìm thấy phim bộ",
   "checks periodically": "kiểm tra định kỳ",
   "checks any moment": "sắp kiểm tra",
+  "waits for the connection": "đang chờ kết nối",
   "checks in {count}m": "kiểm tra sau {count} phút",
   "checks in {count}h": "kiểm tra sau {count} giờ",
   "checks in {count}d": "kiểm tra sau {count} ngày",

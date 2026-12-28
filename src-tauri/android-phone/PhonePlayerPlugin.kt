@@ -311,6 +311,8 @@ private class Playback(
     // The newest choice wins, not the download that happens to finish last. UI thread only.
     private var subtitlePick = 0
     private var audioPick = 0
+    private var subtitleShown = 0
+    private var audioShown = 0
 
     private fun addTrack(action: String, path: String, select: Boolean, title: String, lang: String,
         done: (Boolean) -> Unit = {}) {
@@ -320,14 +322,19 @@ private class Playback(
             val id = runCatching {
                 if (trackLoader.isShutdown) return@runCatching null
                 mpv.command(arrayOf(action, path, "auto", title, lang))
-                (0 until (mpv.getPropertyInt("track-list/count") ?: 0)).lastOrNull {
-                    mpv.getPropertyString("track-list/$it/external-filename") == path
+                // One file can add several streams and ids count per type: take the first of this type.
+                val type = if (audio) "audio" else "sub"
+                (0 until (mpv.getPropertyInt("track-list/count") ?: 0)).firstOrNull {
+                    mpv.getPropertyString("track-list/$it/type") == type &&
+                        mpv.getPropertyString("track-list/$it/external-filename") == path
                 }?.let { mpv.getPropertyString("track-list/$it/id") }
-            }.getOrNull()
+            }.onFailure { android.util.Log.w("PhonePlayer", "$action failed", it) }.getOrNull()
+            if (id == null) android.util.Log.w("PhonePlayer", "$action added no track")
             host.runOnUiThread {
-                val latest = pick == if (audio) audioPick else subtitlePick
-                if (id != null && select && latest && !closed) {
+                // Show the newest pick that has loaded; a newer one that fails leaves it in place.
+                if (id != null && select && !closed && pick > if (audio) audioShown else subtitleShown) {
                     mpv.setPropertyString(if (audio) "aid" else "sid", id)
+                    if (audio) audioShown = pick else subtitleShown = pick
                 }
                 done(id != null)
             }
@@ -581,6 +588,7 @@ private class Playback(
             }
             "seek" -> value.toDoubleOrNull()?.let { mpv.command(arrayOf("seek", value, "absolute+exact")) }
             "audio-add", "sub-add" -> {
+                var opened: ParcelFileDescriptor? = null
                 val path = when {
                     value.startsWith("content://") -> {
                         val uri = Uri.parse(value)
@@ -588,13 +596,19 @@ private class Playback(
                             Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED)
                         val descriptor = checkNotNull(host.contentResolver.openFileDescriptor(uri,"r"))
                         trackFiles.add(descriptor)
+                        opened = descriptor
                         "fd://"+descriptor.fd
                     }
                     value.startsWith("https://") || value.startsWith("http://") -> value
                     else -> throw IllegalArgumentException()
                 }
+                val file = opened
                 addTrack(action, path, data.optBoolean("select"),
-                    data.optString("title"), data.optString("lang"), done)
+                    data.optString("title"), data.optString("lang")) { ok ->
+                    // close() owns the list once playback ends.
+                    if (!ok && !closed && file != null && trackFiles.remove(file)) runCatching { file.close() }
+                    done(ok)
+                }
                 return
             }
             "shaders" -> {
@@ -619,8 +633,8 @@ private class Playback(
             "sub-delay", "audio-delay", "panscan", "video-zoom", "video-aspect-override",
             "keepaspect", "brightness", "contrast", "saturation", "gamma", "hue",
             "ab-loop-a", "ab-loop-b", "audio-normalize-downmix" -> {
-                if (action == "sid") subtitlePick++
-                if (action == "aid") audioPick++
+                if (action == "sid") subtitleShown = ++subtitlePick
+                if (action == "aid") audioShown = ++audioPick
                 mpv.setPropertyString(action, value)
             }
         }

@@ -57,7 +57,6 @@ import { useMetadataSourceValues } from "@/hooks/use-metadata-source-values";
 import { useEpisodeSource } from "@/hooks/use-episode-source";
 import { useMdblistScores } from "@/lib/providers/mdblist";
 import { adoptRemoteResume, lastPlayedEpisode, readResumeEntry } from "@/lib/resume";
-import { isCwDismissed } from "@/lib/cw-dismiss";
 import { advancePastFinished } from "@/lib/detail-resume-advance";
 import { localCwEntry, localCwVersion, subscribeLocalCw } from "@/lib/local-cw";
 import { omdbPrefetch, omdbScores, type OmdbScores } from "@/lib/providers/omdb";
@@ -76,13 +75,8 @@ import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import { useContentDrag } from "@/lib/window-drag";
 import { useContextTarget } from "@/lib/context-menu";
-import {
-  CLOUD_OK,
-  episodeFromVideoId,
-  libraryGetOne,
-  stoppedAt,
-  type LibraryItem,
-} from "@/lib/stremio";
+import { CLOUD_OK, episodeFromVideoId, libraryGetOne, type LibraryItem } from "@/lib/stremio";
+import { takeStremioPlace } from "@/lib/stremio-places";
 import { decodeWatchedEpisodes, stremioMovieWatched } from "@/lib/stremio-watched";
 import { mergeAnimeDetailExtras } from "@/lib/providers/anime-detail-extras";
 import { useHideAnimeMetas } from "@/lib/anime-hide";
@@ -1358,32 +1352,7 @@ function DetailContent({
   ]);
 
   useEffect(() => {
-    if (!libraryItem?.state) return;
-    const st = libraryItem.state;
-    if (!st.timeOffset || st.timeOffset <= 0) return;
-    const stremioT = stoppedAt(libraryItem);
-    if (!Number.isFinite(stremioT)) return;
-    if (isCwDismissed(libraryItem)) return;
-    if (libraryItem.type === "movie") {
-      if (adoptRemoteResume(meta.id, st.timeOffset, stremioT)) {
-        if (import.meta.env.DEV)
-          console.info(
-            `[stremio-resume] movie ${meta.id}: synced ${st.timeOffset}ms from Stremio (at=${stremioT})`,
-          );
-      }
-      return;
-    }
-    const se = episodeFromVideoId(st.video_id);
-    const season = st.season ?? se?.season;
-    const episode = st.episode ?? se?.episode;
-    if (!isAnime && libraryItem.type === "series" && season && episode) {
-      if (adoptRemoteResume(meta.id, st.timeOffset, stremioT, season, episode)) {
-        if (import.meta.env.DEV)
-          console.info(
-            `[stremio-resume] series ${meta.id} S${season}E${episode}: synced ${st.timeOffset}ms from Stremio (at=${stremioT})`,
-          );
-      }
-    }
+    if (libraryItem) takeStremioPlace(meta.id, libraryItem, isAnime);
   }, [libraryItem, meta.id, isAnime]);
 
   useEffect(() => {

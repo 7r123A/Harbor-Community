@@ -65,7 +65,7 @@ import { startupMarkOnce } from "@/lib/startup-trace";
 import { useContentDrag } from "@/lib/window-drag";
 import { trackEvent } from "@/lib/discover";
 import { publishResumeStates } from "@/lib/hover-preview/store";
-import { clearResume, readResumeEntry, saveResumeBatch } from "@/lib/resume";
+import { clearResume } from "@/lib/resume";
 import { dismissCw, isCwDismissed, useCwDismissVersion } from "@/lib/cw-dismiss";
 import { clearLocalCw, listLocalCwMerged, localCwSourceEnabled } from "@/lib/local-cw";
 import {
@@ -112,9 +112,9 @@ import {
   isCwAdvanceSource,
   isCwMember,
   libraryIfChanged,
-  stoppedAt,
   type LibraryItem,
 } from "@/lib/stremio";
+import { takeStremioPlaces } from "@/lib/stremio-places";
 import { useTrakt } from "@/lib/trakt/provider";
 import { buildTraktHomeRows } from "@/lib/trakt/home-rails";
 import { fetchWatchedKeySet } from "@/lib/trakt/history";
@@ -687,38 +687,9 @@ const HomeContent = memo(function HomeContent({
             try {
               importedSince = Number(localStorage.getItem(importKey) ?? 0) || 0;
             } catch {}
-            const resumeEntries: {
-              id: string;
-              ms: number;
-              season?: number;
-              episode?: number;
-              t?: number;
-            }[] = [];
             for (const i of libItems) {
               const rawMt = i._mtime as unknown;
               const mt = typeof rawMt === "number" ? rawMt : Date.parse(String(rawMt ?? ""));
-              // A dismissed card must not get its resume re-created from a library
-              // timestamp; genuine progress is already visible to isCwDismissed.
-              if (i.state?.timeOffset && i.state.timeOffset > 0 && !isCwDismissed(i)) {
-                const vid = i.state.video_id ?? "";
-                const kitsuThreeSeg =
-                  /^(kitsu|mal|anilist|anidb):/.test(i._id) && vid.split(":").length === 3;
-                const se = kitsuThreeSeg ? null : episodeFromVideoId(i.state.video_id);
-                const s = i.state.season ?? (kitsuThreeSeg ? 1 : se?.season);
-                const e =
-                  i.state.episode ?? (kitsuThreeSeg ? Number(vid.split(":")[2]) : se?.episode);
-                const local = readResumeEntry(i._id, s, e);
-                const placeT = stoppedAt(i);
-                if (!local || (Number.isFinite(placeT) && placeT > local.t)) {
-                  resumeEntries.push({
-                    id: i._id,
-                    ms: i.state.timeOffset,
-                    season: s,
-                    episode: e,
-                    t: Number.isFinite(placeT) ? placeT : undefined,
-                  });
-                }
-              }
               if ((i.removed && !i.temp) || trackedRef.current.has(i._id)) continue;
               trackedRef.current.add(i._id);
               if (!Number.isFinite(mt) || Date.now() - mt > 14 * 864e5) continue;
@@ -731,7 +702,7 @@ const HomeContent = memo(function HomeContent({
               else if (progress > 0.05) trackEvent(i._id, "play", undefined, mt);
               else if (!i.temp) trackEvent(i._id, "watchlist", undefined, mt);
             }
-            saveResumeBatch(resumeEntries);
+            takeStremioPlaces(libItems);
             try {
               localStorage.setItem(importKey, String(Date.now()));
             } catch {}

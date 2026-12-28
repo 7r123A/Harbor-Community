@@ -114,6 +114,7 @@ import type { PlayerExtras } from "@/components/player/transport/player-extras";
 import { usePlayerOsd } from "./player/hooks/use-player-osd";
 import type { ActionFeedback } from "@/components/player/action-indicator";
 import { clearMediaControls, updateMediaControls } from "@/lib/media-session";
+import { setVideoWindowTitle } from "@/lib/window-title";
 import { usePlayerMedia } from "./player/hooks/use-player-media";
 import { useTrickplay } from "./player/hooks/use-trickplay";
 import { useSeekr } from "./player/hooks/use-seekr";
@@ -1446,6 +1447,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   useEffect(() => {
     if (snap.status === "idle" || snap.status === "ended" || snap.status === "error") {
       clearMediaControls();
+      setVideoWindowTitle(null);
       return;
     }
     const ep = src.episode;
@@ -1455,6 +1457,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     const isPlaying = snap.status === "playing" && (snap.firstFrameReady || snap.positionSec > 0.3);
     const pos = getPlaybackPosition();
     updateMediaControls(isPlaying, src.meta.name, subtitle, artUrl, snap.durationSec, pos, vol);
+    setVideoWindowTitle(src.meta.name, subtitle);
 
     const unsub = subscribePlaybackClock(() => {
       const livePos = getPlaybackPosition();
@@ -1491,7 +1494,13 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     snap.volume,
     snap.muted,
   ]);
-  useEffect(() => () => clearMediaControls(), []);
+  useEffect(
+    () => () => {
+      clearMediaControls();
+      setVideoWindowTitle(null);
+    },
+    [],
+  );
 
   const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
   const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);

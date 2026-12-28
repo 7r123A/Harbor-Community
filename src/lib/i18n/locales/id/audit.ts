@@ -62,6 +62,8 @@ const audit: Record<string, string> = {
     "Tambahkan beberapa teman agar aktivitas menonton, penilaian, dan favorit mereka muncul di sini.",
   "Add a profile for someone else and everyone keeps their own Continue Watching, watch history, and progress.":
     "Tambahkan profil untuk orang lain agar bagian Lanjutkan Menonton, riwayat tontonan, dan progres setiap orang tetap terpisah.",
+  "A new episode is out. Open Harbor to download it.":
+    "Episode baru sudah tayang. Buka Harbor untuk mengunduhnya.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Tambahkan serial di atas dan Harbor akan mengunduh setiap episode baru saat tayang, sesuai preferensi Anda.",
   "Add an M3U link or Xtream Codes login":

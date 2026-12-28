@@ -21,6 +21,8 @@ const wired: Record<string, string> = {
   "Add a custom award type": "カスタム賞を追加",
   "Add a display name first. It is the name shown on your profile.":
     "まず表示名を追加してください。プロフィールに表示される名前です。",
+  "A new episode is out. Open Harbor to download it.":
+    "新しいエピソードが公開されました。Harbor を開くとダウンロードします。",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "上でシリーズを追加すると、Harborが新しいエピソードの配信に合わせて、指定した条件で自動取得します。",
   "Add a series to auto-download": "自動ダウンロードするシリーズを追加",

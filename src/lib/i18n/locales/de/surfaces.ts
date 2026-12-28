@@ -21,6 +21,8 @@ const surfaces: Record<string, string> = {
   "Add a custom award type": "Benutzerdefinierten Auszeichnungstyp hinzufügen",
   "Add a display name first. It is the name shown on your profile.":
     "Füge zuerst einen Anzeigenamen hinzu. Dieser Name wird in deinem Profil angezeigt.",
+  "A new episode is out. Open Harbor to download it.":
+    "Eine neue Folge ist da. Öffne Harbor, um sie herunterzuladen.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Füge oben eine Serie hinzu, und Harbor lädt jede neue Folge nach deinen Vorgaben herunter, sobald sie erscheint.",
   "Add a series to auto-download": "Serie zum automatischen Herunterladen hinzufügen",

@@ -714,6 +714,7 @@ const sweepA: Record<string, string> = {
   "Add a few friends and their watching, ratings, and favorites land here.":
     "添加几位好友后，他们的观看动态、评分和收藏就会显示在这里。",
   "Add a local folder": "添加本地文件夹",
+  "A new episode is out. Open Harbor to download it.": "新剧集已播出。打开 Harbor 即可下载。",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "在上方添加剧集，Harbor 就会按照你的设置，在每集播出时自动下载。",
   "Add a source": "添加来源",

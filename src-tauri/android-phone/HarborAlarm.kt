@@ -1,5 +1,6 @@
 package app.harbor
 
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -13,6 +14,18 @@ class HarborAlarm : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = refresh(context, null)
 
     companion object {
+        private fun deliver(context: Context, group: String, event: JSONObject) {
+            // An open Harbor downloads the episode by itself.
+            if (group == "downloads" && onScreen()) return
+            runCatching { HarborBackgroundService.alert(context,event) }
+        }
+
+        private fun onScreen(): Boolean {
+            val state = ActivityManager.RunningAppProcessInfo()
+            ActivityManager.getMyMemoryState(state)
+            return state.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        }
+
         fun refresh(context: Context, request: JSONObject?) {
             val prefs = context.getSharedPreferences("harbor.alarms", Context.MODE_PRIVATE)
             val manager = context.getSystemService(AlarmManager::class.java)
@@ -21,7 +34,7 @@ class HarborAlarm : BroadcastReceiver() {
             val now = System.currentTimeMillis()
             var next = Long.MAX_VALUE
             val edit = prefs.edit()
-            for (group in listOf("sports","tv")) {
+            for (group in listOf("sports","tv","downloads")) {
                 val replace = request?.optString("group") == group
                 if (replace && request!!.optBoolean("enabled")) {
                     // Deliver due reminders before a periodic schedule refresh can discard them.
@@ -29,7 +42,7 @@ class HarborAlarm : BroadcastReceiver() {
                     for (i in 0 until old.length()) {
                         val event = old.getJSONObject(i)
                         if (now - event.getLong("at") in 0L until 1800000L)
-                            runCatching { HarborBackgroundService.alert(context,event) }
+                            deliver(context,group,event)
                     }
                 }
                 val events = if (replace) request!!.getJSONArray("events") else JSONArray(prefs.getString(group,"[]"))
@@ -38,7 +51,7 @@ class HarborAlarm : BroadcastReceiver() {
                     val event = events.getJSONObject(i)
                     val at = event.getLong("at")
                     if (at <= now) {
-                        if (!replace && now - at < 1800000L) runCatching { HarborBackgroundService.alert(context,event) }
+                        if (!replace && now - at < 1800000L) deliver(context,group,event)
                     } else {
                         next = minOf(next, at)
                         pending.put(event)

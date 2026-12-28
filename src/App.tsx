@@ -16,6 +16,7 @@ import { useSportsEnabled } from "@/lib/sports/enabled";
 import { usePlaylists } from "@/lib/iptv/playlists-store";
 import { SportsAccessGate } from "@/views/sports/access-gate";
 import { SportsEventSkeleton } from "@/views/sports/sports-skeletons";
+import { AutoDownloadAlerts } from "@/components/auto-download-alerts";
 import { SportsReminderLoop } from "@/components/sports-reminder-loop";
 import {
   Component,
@@ -2912,6 +2913,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
         <ThemeChromeBridge />
         <WebhookLoopMount />
         <SportsReminderLoop />
+        <AutoDownloadAlerts />
         <MemoryHud />
         <TabHotkeys />
         <OfflineBanner isHidden={playsInHarbor(player)} />

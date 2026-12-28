@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CustomList, ListStore } from "@/lib/custom-lists";
-import { act } from "./helpers/picker-dom.tsx";
+import { act, renderElement } from "./helpers/picker-dom.tsx";
 import { keepsTheKeys, left, named, onTop, openWindow, press } from "./helpers/window-keys.tsx";
+import { requestAppBack } from "@/lib/app-back";
+import { consumeBack } from "@/lib/back-intercept";
 
 const { DayModal } = await import("@/views/calendar/day-modal");
 const { CommunityShareModal } = await import("@/views/collections/community-share-modal");
@@ -45,6 +47,42 @@ test("the search for a manga keeps the keys and starts on the field", () =>
     (close) => <MangaMatchPicker name="Vinland Saga" onSelect={none} onClose={close} />,
     "Search your manga sources",
   ));
+
+test("Back closes the search for a manga before the page under it", async () => {
+  const view = await openWindow((close) => (
+    <MangaMatchPicker name="Vinland Saga" onSelect={none} onClose={close} />
+  ));
+  try {
+    let leftPage = 0;
+    await act(() =>
+      requestAppBack(true, () => {
+        if (!consumeBack()) leftPage += 1;
+      }),
+    );
+    assert.equal(view.times(), 1);
+    assert.equal(leftPage, 0);
+    assert.equal(onTop() === undefined, true);
+  } finally {
+    await view.unmount();
+  }
+});
+
+test("Escape closes the search for a manga without the TV key handler", async () => {
+  let closed = 0;
+  const view = await renderElement(
+    <MangaMatchPicker name="Vinland Saga" onSelect={none} onClose={() => (closed += 1)} />,
+  );
+  try {
+    await act(() =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      ),
+    );
+    assert.equal(closed, 1);
+  } finally {
+    await view.unmount();
+  }
+});
 
 test("a picture in full keeps the keys, starts on the way to the next one, and Back closes it", async () => {
   const view = await openWindow((close) => (

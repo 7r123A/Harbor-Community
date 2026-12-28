@@ -24,11 +24,10 @@ import {
   resumeChapters,
   streamChapters,
   popularManga,
-  searchManga,
   type MangaChapter,
   type MangaSummary,
 } from "@/lib/manga/api";
-import { listMangaProgress, type MangaProgressEntry } from "@/lib/manga-progress";
+import type { MangaProgressEntry } from "@/lib/manga-progress";
 import { MangaContextNavigation } from "@/lib/use-manga-context";
 import { mangaResumeChapterIndex } from "@/lib/manga-context-actions";
 import { useProfiles } from "@/lib/profiles";
@@ -50,6 +49,7 @@ import { MangaFilterNotice } from "./manga/manga-filter-notice";
 import { MangaSourcesView } from "./manga/manga-sources-panel";
 import { MangaUniverses, UniversesCta } from "./manga/manga-universes";
 import { AnilistMangaRows } from "./manga/anilist-manga-rows";
+import { MangaMatchPicker } from "@/views/collections/manga-match-picker";
 import { MangaHiddenRows } from "./manga/manga-row-visibility";
 import { useMangaFavorites } from "@/lib/manga-favorites";
 import { mangaLists } from "@/lib/manga-lists";
@@ -89,6 +89,7 @@ export function MangaView() {
   const [mode, setMode] = useState<Mode>(
     mangaId ? { screen: "detail", mangaId } : { screen: "browse" },
   );
+  const [anilistPick, setAnilistPick] = useState<string | null>(null);
   const [sourceTick, setSourceTick] = useState(0);
   const sourceId = activeMangaSourceId();
   const [feed, setFeed] = useState<{ sourceId: string; items: MangaSummary[] }>();
@@ -129,31 +130,6 @@ export function MangaView() {
   );
   const openTitle = useCallback((id: string) => setMode({ screen: "detail", mangaId: id }), []);
   const openMangaItem = useCallback((item: MangaSummary) => openTitle(item.id), [openTitle]);
-
-  const openMangaByTitle = (item: MangaSummary) => {
-    const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-    const key = norm(item.title);
-    const openId = (id: string) => setMode({ screen: "detail", mangaId: id });
-    const pick = (hits: MangaSummary[]) =>
-      hits.find((h) => norm(h.title) === key || (h.altTitle != null && norm(h.altTitle) === key)) ??
-      hits[0] ??
-      null;
-    void (async () => {
-      try {
-        const hit = pick(await searchManga(item.title, 0));
-        if (hit) return openId(hit.id);
-        const alt = item.title.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-        if (alt && alt !== item.title) {
-          const hit2 = pick(await searchManga(alt, 0));
-          if (hit2) return openId(hit2.id);
-        }
-      } catch {
-        /* fall through to reading progress */
-      }
-      const entry = listMangaProgress(activeId ?? "default").find((e) => norm(e.title) === key);
-      if (entry) openId(entry.id);
-    })();
-  };
 
   useEffect(() => {
     initMangaSource();
@@ -379,7 +355,7 @@ export function MangaView() {
         </div>
         <MangaHiddenRows />
         <LazyMount minHeight={280}>
-          <AnilistMangaRows onOpen={openMangaByTitle} />
+          <AnilistMangaRows onOpen={(item) => setAnilistPick(item.title)} />
         </LazyMount>
         <div className="mt-8">
           <MangaRail
@@ -408,6 +384,16 @@ export function MangaView() {
           onOpenLibrary={() => setMode({ screen: "library" })}
         />
         <BackToTop scrollRef={browseScrollRef} />
+        {isBrowse && anilistPick && (
+          <MangaMatchPicker
+            name={anilistPick}
+            onSelect={(id) => {
+              setAnilistPick(null);
+              openTitle(id);
+            }}
+            onClose={() => setAnilistPick(null)}
+          />
+        )}
       </main>
 
       {mode.screen === "reader" && (

@@ -10,6 +10,11 @@ import { findLocalEpisode, localShowEpisodes } from "@/lib/local-library";
 import { isLocalUrl } from "@/lib/player/local-url";
 import { localPlayerSrc } from "@/views/library/local-tab/show-group";
 import { completedEpisodeSource } from "@/lib/download/completed-episode-source";
+import { openLocalVersions } from "@/lib/player/local-versions-modal";
+import {
+  createServerCopyPlayerSrc,
+  planSeriesEpisodePlayback,
+} from "@/lib/local-library/episode-playback";
 
 type OpenPicker = (
   meta: Meta,
@@ -211,7 +216,66 @@ export function useEpisodeNavigation(params: {
             return;
           }
         }
-        openPicker(targetMeta, carried, { autoPlay: true });
+        const openFallbackPicker = () => {
+          if (stillCurrent()) openPicker(targetMeta, carried, { autoPlay: true });
+        };
+        if (inRoom) {
+          openFallbackPicker();
+          return;
+        }
+        const targetImdbId = changesEntry
+          ? (ep.imdbId ?? (targetMeta.id.startsWith("tt") ? targetMeta.id : undefined))
+          : (src.imdbId ?? (src.meta.id.startsWith("tt") ? src.meta.id : undefined));
+        void planSeriesEpisodePlayback({
+          meta: targetMeta,
+          episode: carried,
+          imdbId: targetImdbId,
+          settings,
+          currentServerId: src.homeServer?.connectionId ?? null,
+        }).then((plan) => {
+          if (!stillCurrent()) return;
+          const withTargetMeta = (next: PlayerSrc) =>
+            changesEntry ? { ...next, meta: targetMeta, episode: carried } : next;
+          const playLocal = (entry: (typeof plan.local)[number]) => {
+            if (!stillCurrent()) return;
+            replacePlayerSrc(withTargetMeta(localPlayerSrc(entry, src.isAnime, ep)));
+          };
+          const playServer = async (copy: (typeof plan.serverCopies)[number]) => {
+            let serverSrc: PlayerSrc | null = null;
+            try {
+              serverSrc = await createServerCopyPlayerSrc(plan, copy, {
+                meta: targetMeta,
+                episode: carried,
+              });
+            } catch {
+              serverSrc = null;
+            }
+            if (!stillCurrent()) return;
+            if (serverSrc) replacePlayerSrc(withTargetMeta(serverSrc));
+            else openFallbackPicker();
+          };
+          if (plan.decision.kind === "local" && plan.local[0]) {
+            playLocal(plan.local[0]);
+            return;
+          }
+          if (plan.decision.kind === "home-server") {
+            void playServer(plan.decision.copy);
+            return;
+          }
+          if (plan.decision.kind === "chooser") {
+            openLocalVersions({
+              title: targetMeta.name,
+              poster: targetMeta.poster,
+              entries: plan.local,
+              onPlayLocal: playLocal,
+              serverCopies: plan.serverCopies,
+              onPlayServer: playServer,
+              onStream: openFallbackPicker,
+            });
+            return;
+          }
+          openFallbackPicker();
+        }, openFallbackPicker);
       };
       // Watch-together peers cannot access the host's private downloaded file.
       if (inRoom) {
@@ -228,7 +292,7 @@ export function useEpisodeNavigation(params: {
         else fallback();
       }, fallback);
     },
-    [openPicker, replacePlayerSrc, src, inRoom, isHost],
+    [openPicker, replacePlayerSrc, src, settings, inRoom, isHost],
   );
 
   return { adjacent, swappingEp: false, goToEpisode };

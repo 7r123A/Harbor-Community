@@ -1966,10 +1966,12 @@ html[data-harbor-phone-layout] [data-stream-check] button {
   min-width: 0;
 }
 /* A tool that does not apply to this video draws nothing. */
-[data-player-tool]:not(:has([data-player-tool-control] button)) {
+[data-player-tools-grid] [data-player-tool]:not(:has([data-player-tool-control] button)) {
   display: none;
 }
-[data-player-tool]:has([data-player-tool-control] button:disabled) [data-player-tool-label] {
+[data-player-tools-grid]
+  [data-player-tool]:has([data-player-tool-control] button:disabled)
+  [data-player-tool-label] {
   opacity: 0.45;
 }
 [data-player-tool-control] {
@@ -1980,7 +1982,8 @@ html[data-harbor-phone-layout] [data-stream-check] button {
   border-radius: 16px;
   background: var(--color-raised);
 }
-[data-phone-tools] [data-player-tools]
+[data-phone-tools]
+  [data-player-tools]
   [data-player-tool-control]
   button:not([data-player-tool-control] :is([data-tv-focus-scope], [data-tool-popup]) *) {
   flex-direction: row;

@@ -43,6 +43,7 @@ import {
   getPlaybackBuffered,
   subscribePlaybackClock,
   resolvePlaybackDownloadedFraction,
+  resolvePlaybackFullyCached,
   setPlaybackDownloaded,
   setPlaybackDownloadedFromP2p,
 } from "@/lib/player/playback-clock";
@@ -596,8 +597,11 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     } else if (!isLive && !isHls) {
       const dur = snap.durationSec || 0;
       const updateBuffer = () => {
+        const position = getPlaybackPosition();
+        const buffered = getPlaybackBuffered();
         setPlaybackDownloaded(
-          dur > 0 ? Math.min(1, (getPlaybackPosition() + getPlaybackBuffered()) / dur) : 0,
+          dur > 0 ? Math.min(1, (position + buffered) / dur) : 0,
+          resolvePlaybackFullyCached(position, buffered, dur),
         );
       };
       updateBuffer();

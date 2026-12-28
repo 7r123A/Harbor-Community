@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import {
   usePlaybackDownloadedFromP2pGated,
   usePlaybackDownloadedGated,
+  usePlaybackFullyCachedGated,
   usePlaybackSample,
 } from "@/lib/player/playback-clock";
 import { useSettings } from "@/lib/settings";
@@ -27,7 +28,7 @@ function CachedDot({ active }: { active: boolean }): ReactNode {
   const tooltipId = useId();
   const downloaded = usePlaybackDownloadedGated(active);
   const fromP2p = usePlaybackDownloadedFromP2pGated(active);
-  const cached = downloaded >= 0.999;
+  const cached = usePlaybackFullyCachedGated(active);
   const caching = fromP2p && !cached && downloaded > 0;
   if (!cached && !caching) return null;
   const dotClass = cached

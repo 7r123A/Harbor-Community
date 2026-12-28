@@ -40,23 +40,28 @@ function setup({ remote = 50, deferred = false } = {}) {
   let progress = entry(),
     reading = { mangaId: "manga" },
     account = "account",
-    confirmed = remote;
+    confirmed = remote,
+    remoteCompleted = false;
   const listeners = new Set(),
     events = [],
     reads = [],
+    seen = [],
     writes = [];
   let release;
   const check = async (_title, chapter, id, opts) => {
     reads.push(chapter);
+    seen.push({ chapter, completed: opts.completed === true });
     if (deferred)
       await new Promise((resolve) => {
         release = resolve;
       });
-    if (chapter <= confirmed) return { result: "noop", id, progress: confirmed };
+    if (chapter <= confirmed && (!opts.completed || remoteCompleted))
+      return { result: "noop", id, progress: confirmed };
     if (opts.signal.aborted || !opts.beforeWrite()) return { result: "cancelled", id };
     writes.push(chapter);
-    confirmed = chapter;
-    return { result: "synced", id, progress: chapter };
+    if (chapter > confirmed) confirmed = chapter;
+    if (opts.completed) remoteCompleted = true;
+    return { result: "synced", id, progress: confirmed };
   };
   const subscribe = (cb) => {
     listeners.add(cb);
@@ -92,6 +97,7 @@ function setup({ remote = 50, deferred = false } = {}) {
     m,
     events,
     reads,
+    seen,
     writes,
     start: () => m.startMangaTracking("fixture", deps),
     update: (n, extra) => {
@@ -138,6 +144,61 @@ test("fractional chapters never round up, unknown and up-next chapters never syn
   assert.equal(m.candidateChapter(entry("12", { upNext: true })), null);
   assert.equal(m.candidateChapter(entry("12", { totalPages: 0 })), null);
   assert.equal(m.candidateChapter(entry("12", { completed: true, totalPages: 0 })), 12);
+});
+test("only automatic publication completion is sent to trackers", () => {
+  const { m } = setup();
+  assert.equal(
+    m.isAutoCompletedTitle(entry("20", { completed: true, titleStatus: "completed" })),
+    true,
+  );
+  assert.equal(
+    m.isAutoCompletedTitle(
+      entry("20", { completed: true, titleStatus: "completed", manualTitleStatus: true }),
+    ),
+    false,
+  );
+  assert.equal(
+    m.isAutoCompletedTitle(entry("20", { completed: true, titleStatus: "caught-up" })),
+    false,
+  );
+  assert.equal(
+    m.isAutoCompletedTitle(entry("20", { completed: false, titleStatus: "completed" })),
+    false,
+  );
+});
+test("an auto-completed title still updates the tracker when progress is already confirmed", async () => {
+  const h = setup({ remote: 50 });
+  const stop = h.start();
+  try {
+    await delay();
+    assert.deepEqual(h.seen, [{ chapter: 20, completed: false }]);
+    h.update("20", { completed: true, titleStatus: "completed" });
+    await delay();
+    assert.deepEqual(h.seen.at(-1), { chapter: 20, completed: true });
+    assert.deepEqual(h.writes, [20]);
+    h.update("20", { completed: true, titleStatus: "completed", updatedAt: 2 });
+    await delay();
+    assert.equal(h.seen.length, 2);
+    assert.deepEqual(h.writes, [20]);
+  } finally {
+    stop();
+  }
+});
+test("caught-up and manual completion never force tracker completion", async () => {
+  const h = setup({ remote: 50 });
+  const stop = h.start();
+  try {
+    await delay();
+    h.update("20", { completed: true, titleStatus: "completed", manualTitleStatus: true });
+    await delay();
+    assert.equal(h.seen.length, 1);
+    h.update("51", { completed: true, titleStatus: "caught-up" });
+    await delay();
+    assert.deepEqual(h.seen.at(-1), { chapter: 51, completed: false });
+    assert.deepEqual(h.writes, [51]);
+  } finally {
+    stop();
+  }
 });
 test("pending progress read is canceled before a write when private reading starts", async () => {
   const h = setup({ remote: 0, deferred: true });
@@ -190,7 +251,9 @@ for (const tracker of ["anilist", "mal"]) {
             remote = v.progress;
             return { SaveMediaListEntry: { progress: remote } };
           }
-          return { Media: { chapters: 100, mediaListEntry: { progress: remote } } };
+          return {
+            Media: { chapters: 100, mediaListEntry: { progress: remote, status: "CURRENT" } },
+          };
         },
       },
       "@/lib/mal/client": {
@@ -200,7 +263,10 @@ for (const tracker of ["anilist", "mal"]) {
             remote = Number(opts.body.get("num_chapters_read"));
             return { num_chapters_read: remote };
           }
-          return { num_chapters: 100, my_list_status: { num_chapters_read: remote } };
+          return {
+            num_chapters: 100,
+            my_list_status: { num_chapters_read: remote, status: "reading" },
+          };
         },
       },
     });
@@ -223,5 +289,69 @@ for (const tracker of ["anilist", "mal"]) {
     assert.equal(next.result, "synced");
     assert.equal(announced, 1);
     assert.equal(writes, 1);
+  });
+
+  test(`${tracker} marks an extras-inflated title completed without lowering progress`, async () => {
+    const completed = tracker === "anilist" ? "COMPLETED" : "completed";
+    const reading = tracker === "anilist" ? "CURRENT" : "reading";
+    let remote = 100,
+      status = reading,
+      total = 102;
+    const writes = [];
+    const session = {
+      getSession: () => ({ userId: 1, userName: "fixture" }),
+      isAuthenticated: () => true,
+    };
+    const m = load(`src/lib/manga/tracking-${tracker}.ts`, {
+      "@/lib/anilist/session": session,
+      "@/lib/mal/session": session,
+      "@/lib/manga-match": { isConfidentTitleMatch: () => true },
+      "@/lib/manga/title": { stripColorTag: (x) => x },
+      "@/lib/anilist/client": {
+        anilistRequest: async (q, v) => {
+          if (q.includes("mutation")) {
+            writes.push({ progress: v.progress, status: v.status });
+            remote = v.progress;
+            status = v.status;
+            return { SaveMediaListEntry: { progress: remote } };
+          }
+          return { Media: { chapters: total, mediaListEntry: { progress: remote, status } } };
+        },
+      },
+      "@/lib/mal/client": {
+        malRequest: async (_path, opts) => {
+          if (opts?.method === "PATCH") {
+            const progress = Number(opts.body.get("num_chapters_read"));
+            const nextStatus = opts.body.get("status");
+            writes.push({ progress, status: nextStatus });
+            remote = progress;
+            status = nextStatus;
+            return { num_chapters_read: remote };
+          }
+          return {
+            num_chapters: total,
+            my_list_status: { num_chapters_read: remote, status },
+          };
+        },
+      },
+    });
+    const push = tracker === "anilist" ? m.pushAnilistManga : m.pushMalManga;
+    const opts = { completed: true, beforeWrite: () => true };
+    const first = await push("Fixture", 100, "42", opts);
+    assert.equal(first.result, "synced");
+    assert.equal(first.progress, 100);
+    assert.deepEqual(writes.at(-1), { progress: 100, status: completed });
+
+    const repeated = await push("Fixture", 100, "42", opts);
+    assert.equal(repeated.result, "noop");
+    assert.equal(repeated.progress, 100);
+    assert.equal(writes.length, 1);
+
+    remote = 101;
+    status = reading;
+    const ahead = await push("Fixture", 100, "42", opts);
+    assert.equal(ahead.result, "synced");
+    assert.equal(ahead.progress, 101);
+    assert.deepEqual(writes.at(-1), { progress: 101, status: completed });
   });
 }

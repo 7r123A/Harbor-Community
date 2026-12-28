@@ -89,27 +89,31 @@ export async function pushMalManga(
     }
     const cur = await malRequest<{
       num_chapters: number | null;
-      my_list_status: { num_chapters_read: number } | null;
+      my_list_status: { num_chapters_read: number; status?: string | null } | null;
     }>(`/manga/${mangaId}?fields=num_chapters,my_list_status`, { signal: options.signal });
     if (!cur) return { result: "error", id: null };
     const existing = cur?.my_list_status?.num_chapters_read ?? 0;
-    if (chapter <= existing) return { result: "noop", id: mangaId, progress: existing };
+    const alreadyCompleted = cur?.my_list_status?.status === "completed";
+    const progress = Math.max(existing, chapter);
+    if (chapter <= existing && (!options.completed || alreadyCompleted))
+      return { result: "noop", id: mangaId, progress: existing };
     if (options.signal?.aborted || options.beforeWrite?.() === false)
       return { result: "cancelled", id: mangaId };
     const total = cur?.num_chapters ?? 0;
-    const status = total > 0 && chapter >= total ? "completed" : "reading";
+    const status =
+      options.completed === true || (total > 0 && chapter >= total) ? "completed" : "reading";
     const body = new URLSearchParams();
     body.set("status", status);
-    body.set("num_chapters_read", String(chapter));
+    body.set("num_chapters_read", String(progress));
     const saved = await malRequest<{ num_chapters_read: number }>(
       `/manga/${mangaId}/my_list_status`,
       { method: "PATCH", body, signal: options.signal },
     );
-    const result = saved?.num_chapters_read === chapter ? "synced" : "error";
+    const result = saved?.num_chapters_read === progress ? "synced" : "error";
     return {
       result,
       id: result === "error" ? null : mangaId,
-      progress: result === "synced" ? chapter : undefined,
+      progress: result === "synced" ? progress : undefined,
     };
   } catch {
     return { result: "error", id: null };

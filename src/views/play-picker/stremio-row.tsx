@@ -1,5 +1,5 @@
 import { PlayedLastBadge } from "./played-last-badge";
-import { Check, Download } from "lucide-react";
+import { Check, Download, ExternalLink } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Play } from "@/components/icons/play-filled";
 import { AddonLogo } from "@/components/addon-logo";
@@ -13,6 +13,7 @@ import { bidiLines } from "@/lib/bidi";
 import { INTENT_PREWARM_DELAY_MS } from "@/lib/streams/p2p-prewarm";
 import type { ScoredStream } from "@/lib/streams/types";
 import { EditionChip } from "./edition-chip";
+import { opensPage } from "./modern/modern-rules";
 
 export function StremioRow({
   stream,
@@ -81,6 +82,7 @@ export function StremioRow({
   const badges = settings.showQualityBadge ? streamBadges(stream) : [];
   const dubSub = settings.showDubBadge ? sourceDubSub(stream, isAnime) : null;
   const link = resolveStreamLink(stream);
+  const page = opensPage(stream);
   const preparing = download && downloadState === "preparing";
   const queued = download && downloadState === "queued";
   const downloadLabel = preparing
@@ -141,18 +143,24 @@ export function StremioRow({
             if (!preparing && !queued) onPlay();
           }}
           aria-disabled={preparing || queued}
-          aria-label={download ? downloadLabel : t("Play")}
+          aria-label={page ? t("Open in browser") : download ? downloadLabel : t("Play")}
           className={
-            download
-              ? `source-download-button flex h-9 min-w-[116px] shrink-0 items-center justify-center gap-2.5 rounded-full border px-5 max-sm:h-12 max-sm:w-12 max-sm:min-w-0 max-sm:px-0 max-sm:[&>span:last-child]:sr-only text-[13px] font-medium tracking-tight transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.96] active:duration-100 aria-disabled:cursor-default aria-disabled:active:scale-100 motion-reduce:transition-none ${
-                  queued
-                    ? "border-accent/25 bg-accent-soft text-accent"
-                    : "border-ink/[0.06] bg-ink/[0.04] text-ink hover:scale-[1.02] hover:bg-ink/[0.07] aria-disabled:hover:scale-100"
+            page
+              ? `flex shrink-0 items-center justify-center rounded-full border border-ink/[0.06] bg-ink/[0.04] text-ink transition-[transform,background-color] duration-150 ease-out hover:bg-ink/[0.08] active:scale-[0.96] active:duration-100 max-sm:h-12 max-sm:w-12 max-sm:min-w-0 motion-reduce:transition-none ${
+                  download ? "h-9 min-w-[116px]" : "h-16 w-16"
                 }`
-              : "flex h-16 w-16 shrink-0 max-sm:h-12 max-sm:w-12 items-center justify-center rounded-full bg-accent text-canvas shadow-[0_2px_6px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[transform,box-shadow,background-color,color] duration-150 ease-out hover:shadow-[0_5px_14px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.18)] active:scale-[0.96] active:duration-100"
+              : download
+                ? `source-download-button flex h-9 min-w-[116px] shrink-0 items-center justify-center gap-2.5 rounded-full border px-5 max-sm:h-12 max-sm:w-12 max-sm:min-w-0 max-sm:px-0 max-sm:[&>span:last-child]:sr-only text-[13px] font-medium tracking-tight transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.96] active:duration-100 aria-disabled:cursor-default aria-disabled:active:scale-100 motion-reduce:transition-none ${
+                    queued
+                      ? "border-accent/25 bg-accent-soft text-accent"
+                      : "border-ink/[0.06] bg-ink/[0.04] text-ink hover:scale-[1.02] hover:bg-ink/[0.07] aria-disabled:hover:scale-100"
+                  }`
+                : "flex h-16 w-16 shrink-0 max-sm:h-12 max-sm:w-12 items-center justify-center rounded-full bg-accent text-canvas shadow-[0_2px_6px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[transform,box-shadow,background-color,color] duration-150 ease-out hover:shadow-[0_5px_14px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.18)] active:scale-[0.96] active:duration-100"
           }
         >
-          {preparing ? (
+          {page ? (
+            <ExternalLink size={download ? 16 : 24} strokeWidth={2.2} aria-hidden="true" />
+          ) : preparing ? (
             <>
               <TrailingDots />
               <span>{t("Preparing")}</span>

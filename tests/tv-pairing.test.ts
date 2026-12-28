@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { once } from "node:events";
 import test from "node:test";
 import WebSocket from "ws";
-import { nearbyDevices } from "../src/lib/devices/discovery.ts";
+import { nearbyDevices, pairedAnswered } from "../src/lib/devices/discovery.ts";
 import { deviceOptions } from "../src/lib/devices/network.ts";
 import { createTvPairing } from "../src/lib/devices/tv-pairing.ts";
 import { LanPairSession, pairedHarbor } from "../src/lib/lan-trust.ts";
@@ -107,6 +107,21 @@ test("a computer that types a TV's code trusts the TV instead of dialling it", a
   assert.ok(result.ok);
   assert.equal(pairedHarbor("tv"), null);
   assert.equal(hostTrustStore().peer("tv")?.tokenHash, await hashToken(result.peer.token));
+});
+
+test("a Harbor that is off does not hide one at the same address that can be paired", () => {
+  const row = { host: "192.168.1.9", port: 11471, name: "Office" };
+  const on = { ...row, id: "beta", commandable: true };
+  const off = { ...row, id: "stable", commandable: false };
+  const wanted = [{ id: "beta", host: "192.168.1.9", name: "Office" }];
+  assert.deepEqual(nearbyDevices([off, on], []), wanted);
+  assert.deepEqual(nearbyDevices([on, off], []), wanted);
+});
+
+test("a paired device that answered shows that nothing blocks the scan", () => {
+  assert.equal(pairedAnswered([null, { id: "pc" }], [{ peerId: "pc" }]), true);
+  assert.equal(pairedAnswered([{ id: "pc", isSelf: true }], [{ peerId: "pc" }]), false);
+  assert.equal(pairedAnswered([{ id: "other" }], [{ peerId: "pc" }]), false);
 });
 
 test("the device list offers a waiting TV and marks other devices that refuse control", () => {

@@ -224,17 +224,16 @@ test("adding a fully paired device for streaming only says that it lost the rest
   }
 });
 
-test("a typed address cannot replace a pairing made by hand elsewhere", async () => {
+test("a device paired by hand can be paired again at its new address", async () => {
   const h = host();
   server = { hello: hostHello, receive: h.receive };
   pairWith({ host: "192.168.1.99" });
   const session = new trust.LanPairSession({ ...target, id: "" }, ME);
   await session.open();
-  assert.deepEqual(await session.submit(h.pairing.current()!.code), {
-    ok: false,
-    code: "mismatch",
-  });
-  assert.equal(trust.pairedHarbor(HOST.id)?.token, TOKEN);
+  assert.equal((await session.submit("WRONG1")).ok, false);
+  assert.equal(trust.pairedHarbor(HOST.id)?.token, TOKEN, "nothing changes without the code");
+  assert.equal((await session.submit(h.pairing.current()!.code)).ok, true);
+  assert.equal(trust.pairedHarbor(HOST.id)?.host, target.host);
 });
 
 test("code pairing still works with a Harbor that has not been updated, from either side", async () => {

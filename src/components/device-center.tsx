@@ -39,7 +39,7 @@ import {
   readPreferences,
   type DevicePreferences,
 } from "@/lib/devices/preferences";
-import { nearbyDevices, type NearbyDevice } from "@/lib/devices/discovery";
+import { pairedAnswered, nearbyDevices, type NearbyDevice } from "@/lib/devices/discovery";
 import { showDevices } from "@/lib/devices/processing";
 import { useView } from "@/lib/view";
 import { isBigPictureActive, pushBigPicture } from "@/lib/big-picture";
@@ -334,13 +334,21 @@ export function PairDevice({
           </div>
           {devices.map((device) =>
             device.off ? (
-              <div key={device.host} className="flex min-h-12 items-center gap-3 px-4 py-3">
+              // A button, so a remote or gamepad can reach it. It only says what to do.
+              <button
+                data-bp-focusable
+                data-bp-chip
+                key={device.host}
+                type="button"
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-start"
+                onClick={() => setError(`${device.name}: ${t("devices.turnOnThere")}`)}
+              >
                 <MonitorPlay size={20} className="shrink-0 text-ink-muted" />
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{device.name}</p>
-                  <p className="text-sm text-ink-muted">{t("devices.turnOnThere")}</p>
-                </div>
-              </div>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{device.name}</span>
+                  <span className="block text-sm text-ink-muted">{t("devices.turnOnThere")}</span>
+                </span>
+              </button>
             ) : (
               <button
                 data-bp-focusable
@@ -373,9 +381,12 @@ export function PairDevice({
                   )}
             </p>
           )}
-          {canScan && !searching && !devices.some((device) => !device.off) && (
-            <p className="px-4 py-2 text-sm text-ink-muted">{t("devices.scanHint")}</p>
-          )}
+          {canScan &&
+            !searching &&
+            !devices.some((device) => !device.off) &&
+            !pairedAnswered(records, [...paired, ...trusted]) && (
+              <p className="px-4 py-2 text-sm text-ink-muted">{t("devices.scanHint")}</p>
+            )}
           <button
             data-bp-focusable
             data-bp-chip

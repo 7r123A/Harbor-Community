@@ -38,6 +38,24 @@ export function servingHost(page: Pick<Location, "hostname" | "port" | "protocol
     return host;
 }
 
+/** Two Harbors on one computer share the address, and the one that can be paired should take it. */
+function lastTheOff(records: unknown[]): unknown[] {
+  const off = (item: unknown) => {
+    const { commandable, tv } = (item ?? {}) as Record<string, unknown>;
+    return commandable === false && tv !== true;
+  };
+  return [...records.filter((item) => !off(item)), ...records.filter(off)];
+}
+
+/** A paired device that answered a scan shows that nothing here keeps the answers out. */
+export function pairedAnswered(records: unknown[], paired: Pick<PairedHarbor, "peerId">[]) {
+  const ids = new Set(paired.map((p) => p.peerId));
+  return records.some((item) => {
+    const { id, isSelf } = (item ?? {}) as Record<string, unknown>;
+    return !isSelf && typeof id === "string" && ids.has(id);
+  });
+}
+
 export function nearbyDevices(
   records: unknown[],
   paired: Pick<PairedHarbor, "peerId" | "host">[],
@@ -46,7 +64,7 @@ export function nearbyDevices(
   const ids = new Set(paired.map((p) => p.peerId));
   const hosts = new Set(paired.map((p) => p.host));
   const devices: NearbyDevice[] = [];
-  for (const item of records) {
+  for (const item of lastTheOff(records)) {
     if (!item || typeof item !== "object") continue;
     const { id, name, host, port, commandable, isSelf, tv } = item as Record<string, unknown>;
     if (

@@ -325,14 +325,9 @@ export class LanPairSession {
       if (!ack.ok) return { ok: false, code: ack.code || "refused" };
       const claimed = typeof ack.peer?.id === "string" ? ack.peer.id : "";
       const saved = pairedHarbor(claimed);
-      // The account pairs devices without knowing their address, so a typed one is news, not a conflict.
-      if (
-        this.target.id
-          ? claimed && claimed !== this.target.id
-          : !claimed ||
-            claimed.length > 128 ||
-            (saved && !saved.synced && saved.host !== this.target.host)
-      )
+      // A known device at another address has moved: the person typed that address and the code on
+      // its screen. A device from the scan must still be the one that was picked.
+      if (this.target.id ? claimed && claimed !== this.target.id : !claimed || claimed.length > 128)
         return { ok: false, code: "mismatch" };
       const token = pairTokenFromAck(ack, proposed);
       if (!validToken(token)) return { ok: false, code: "refused" };

@@ -175,7 +175,11 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
         (host as AppCompatActivity).addOnPictureInPictureModeChangedListener { info ->
             active?.pictureInPicture(info.isInPictureInPictureMode)
             web.visibility = if (info.isInPictureInPictureMode) View.INVISIBLE else View.VISIBLE
-            if (!info.isInPictureInPictureMode) web.requestApplyInsets()
+            if (!info.isInPictureInPictureMode) {
+                web.requestApplyInsets()
+                // Closing the small window pauses nothing again, so the lock has to go here.
+                if (!(host as AppCompatActivity).lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) findable(false)
+            }
         }
         paintBars(Color.rgb(16, 17, 18), false)
         // WebView versions without CSS safe area support draw under Android's buttons.
@@ -291,8 +295,10 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
     }
 
     override fun onPause(activity: AppCompatActivity) {
+        // A film in the small window is still in use, and so is the remote for it.
+        if (activity.isInPictureInPictureMode) return
         findable(false)
-        if (!activity.isInPictureInPictureMode) active?.background()
+        active?.background()
     }
     override fun onResume(activity: AppCompatActivity) {
         findable(true)

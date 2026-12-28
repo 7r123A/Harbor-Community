@@ -52,6 +52,8 @@ export function SpeedMenu({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [, refresh] = useState(0);
+  // Taken on opening and kept, so the rows do not move while the steps are pressed.
+  const [openedRate, setOpenedRate] = useState(rate);
   const wrap = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const { measure } = useMenuSide(wrap, 400);
@@ -90,10 +92,13 @@ export function SpeedMenu({
     const entries = new Map<number, boolean>();
     for (const s of CURATED_SPEEDS) entries.set(s, false);
     for (const s of settings.customPlaybackSpeeds) if (!entries.has(s)) entries.set(s, true);
+    if (![...entries.keys()].some((s) => Math.abs(s - openedRate) < 0.01)) {
+      entries.set(Number(openedRate.toFixed(2)), false);
+    }
     return [...entries.entries()]
       .map(([value, custom]) => ({ value, custom }))
       .sort((a, b) => a.value - b.value);
-  }, [settings.customPlaybackSpeeds]);
+  }, [settings.customPlaybackSpeeds, openedRate]);
 
   const sleepList = useMemo(() => {
     const minutes = new Map<number, boolean>();
@@ -177,7 +182,10 @@ export function SpeedMenu({
         <button
           ref={btnRef}
           onClick={() => {
-            if (!open) measure();
+            if (!open) {
+              measure();
+              setOpenedRate(rate);
+            }
             setOpen((o) => !o);
           }}
           aria-label={t("Speed and sleep timer")}
@@ -216,9 +224,10 @@ export function SpeedMenu({
           <PlayerMenuKeys onClose={() => setOpen(false)} />
           <div className={`grid ${sleep ? "grid-cols-2" : "grid-cols-1"}`}>
             <Section title={t("Speed")} hotkeys={["playerSpeedDown", "playerSpeedUp"]}>
-              <div className="mb-1 flex h-10 items-center justify-between rounded-lg bg-canvas/55 px-1">
+              <div className="mb-1 flex h-10 items-center justify-between rounded-lg bg-canvas/55 px-1 [@media(pointer:coarse)]:h-12">
                 <StepButton
                   label={t("Speed down")}
+                  atEnd={stepPlaybackRate(rate, -FINE_STEP) === rate}
                   onClick={() => onRate(stepPlaybackRate(rate, -FINE_STEP))}
                 >
                   <Minus size={15} strokeWidth={2.4} />
@@ -228,6 +237,7 @@ export function SpeedMenu({
                 </span>
                 <StepButton
                   label={t("Speed up")}
+                  atEnd={stepPlaybackRate(rate, FINE_STEP) === rate}
                   onClick={() => onRate(stepPlaybackRate(rate, FINE_STEP))}
                 >
                   <Plus size={15} strokeWidth={2.4} />
@@ -339,20 +349,24 @@ export function SpeedMenu({
   );
 }
 
+/** At the end of the range it does nothing but keeps the focus, which a disabled button would lose. */
 function StepButton({
   label,
+  atEnd,
   onClick,
   children,
 }: {
   label: string;
+  atEnd: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
   return (
     <button
-      onClick={onClick}
+      onClick={atEnd ? undefined : onClick}
       aria-label={label}
-      className="grid h-8 w-8 place-items-center rounded-md text-ink-muted transition-colors hover:bg-raised hover:text-ink"
+      aria-disabled={atEnd}
+      className="grid h-8 w-8 place-items-center rounded-md text-ink-muted transition-colors hover:bg-raised hover:text-ink aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
     >
       {children}
     </button>

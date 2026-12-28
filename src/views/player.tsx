@@ -1513,6 +1513,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     hasPrevEpisode: hasPrevEpisodeNow,
     hasNextEpisode: hasNextEpisodeNow,
     onVolumeFeedback: showVolumeFeedback,
+    onSpeedFeedback: showSpeedFeedback,
   });
 
   const {

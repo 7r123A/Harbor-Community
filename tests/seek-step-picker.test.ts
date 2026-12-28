@@ -112,8 +112,6 @@ test("the slow speed toggle goes to the slow speed and back to normal", () => {
   assert.equal(slowSpeedToggleRate(0.5, 0.5), 1);
   assert.equal(slowSpeedToggleRate(0.5004, 0.5), 1, "a rate within the tolerance counts as slow");
   assert.equal(slowSpeedToggleRate(0.51, 0.5), 0.5);
-  assert.equal(slowSpeedToggleRate(0.5, 0.5, 1.5), 1.5, "it goes back to the speed before");
-  assert.equal(slowSpeedToggleRate(0.5, 0.5, 0.5), 1, "never stuck at the slow speed");
 });
 
 test("speed down and up never move the rate the other way", () => {

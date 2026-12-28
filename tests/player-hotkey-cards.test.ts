@@ -3,7 +3,7 @@ import test from "node:test";
 import { hookHarness } from "./helpers/hook-harness.ts";
 import { jumpTargets } from "../src/lib/player/jump-marks.ts";
 import * as hotkeys from "../src/lib/hotkeys.ts";
-import { slowSpeedToggleRate } from "../src/lib/seek-step.ts";
+import { slowSpeedToggleRate, stepPlaybackRate } from "../src/lib/seek-step.ts";
 
 type Feedback = { icon: string; title: string; value: string };
 
@@ -53,7 +53,7 @@ function keyboard(
       "@/lib/player/hold-speed": { HOLD_SPEED_DELAY_MS: 300, holdSpeedRate: (r: number) => r * 2 },
       "@/lib/player/pause-trace": { tracePlayback() {} },
       "../player-utils": { round2: (n: number) => Math.round(n * 100) / 100 },
-      "@/lib/seek-step": { slowSpeedToggleRate, stepPlaybackRate: (r: number) => r },
+      "@/lib/seek-step": { slowSpeedToggleRate, stepPlaybackRate },
       "@/lib/sfx": { SFX: { volumeChange() {} } },
       "@/lib/together/chat-history-dismiss": { dismissChatHistory: () => false },
       "@/components/player/transport/transport-utils": { fmtTime: (s: number) => `${s}s` },
@@ -132,6 +132,39 @@ test("the slow speed key goes back to the speed before it and saves nothing for 
   keys.press("h");
   assert.equal(snap.rate, 1.5);
   assert.deepEqual(saved, []);
+});
+
+test("the speed keys fine tune the slow speed without saving it for the title", () => {
+  const saved: unknown[] = [];
+  const snap = { status: "playing", rate: 1.35, durationSec: 100 };
+  const setRate = (rate: number) => (snap.rate = rate);
+  const keys = keyboard(
+    {
+      metaId: "tt1",
+      snap,
+      bridgeRef: { current: { capabilities: () => ({ engine: "mpv" }), setRate } },
+    },
+    {
+      halfSpeedRate: 0.5,
+      speedUpStep: 0.05,
+      speedDownStep: 0.05,
+      hotkeys: { playerHalfSpeed: "h", playerSpeedUp: "u", playerSpeedDown: "j" },
+    },
+    undefined,
+    saved,
+  );
+  for (const key of ["h", "u", "u", "j"]) keys.press(key);
+  assert.equal(snap.rate, 0.55);
+  assert.deepEqual(saved, []);
+  keys.press("h");
+  assert.equal(snap.rate, 1.35, "the slow speed key still leaves it");
+  keys.press("u");
+  assert.deepEqual(saved, [["tt1", { rate: 1.4 }]], "normal steps are saved again");
+
+  keys.press("h");
+  snap.rate = 2; // Picked in the menu meanwhile.
+  keys.press("j");
+  assert.deepEqual(saved.at(-1), ["tt1", { rate: 1.95 }]);
 });
 
 test("hiding pause and resume pop-ups keeps playback and other feedback working", () => {

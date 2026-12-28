@@ -54,11 +54,10 @@ export function sanitizeHalfSpeedRate(value: unknown, fallback: number): number 
   return Math.round(value * 100) / 100;
 }
 
-/** The rate the Toggle slow speed shortcut switches to: from the slow speed back
- *  to `before` (the speed it was used at), otherwise to the slow speed. */
-export function slowSpeedToggleRate(rate: number, slow: number, before = 1): number {
-  if (Math.abs(rate - slow) >= 0.001) return slow;
-  return Math.abs(before - slow) < 0.001 ? 1 : before;
+/** The rate the Toggle slow speed shortcut switches to when the speed before is
+ *  not known: back to normal from the slow speed, otherwise to the slow speed. */
+export function slowSpeedToggleRate(rate: number, slow: number): number {
+  return Math.abs(rate - slow) < 0.001 ? 1 : slow;
 }
 
 // The range Speed down and Speed up step within; the top is also the highest custom speed preset.

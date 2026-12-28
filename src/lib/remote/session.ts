@@ -50,6 +50,8 @@ export type RemotePlaybackBinding = {
   hasNextEpisode?: boolean;
   /** Show the in-player volume HUD (same as wheel / hotkeys). */
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  /** Show the in-player speed HUD (same as the menu / hotkeys). */
+  onSpeedFeedback?: (rate: number) => void;
 };
 
 type StickyMedia = {
@@ -467,6 +469,7 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       if (!b?.bridge || !isPlaybackRate(command.speed)) return;
       b.bridge.setRate(command.speed);
       if (b.src) writePlayerPrefs(b.src.meta.id, { rate: command.speed });
+      b.onSpeedFeedback?.(command.speed);
       return;
     }
     case "setSleep": {

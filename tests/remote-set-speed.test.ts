@@ -8,6 +8,7 @@ const nothing = new Proxy({}, { get: (_, key) => (key === "__esModule" ? true : 
 test("a speed from the phone is used and saved only when the player allows it", async () => {
   const played: number[] = [];
   const saved: unknown[] = [];
+  const shown: number[] = [];
   const mocks: Record<string, unknown> = {
     "@/lib/seek-step": steps,
     "@/lib/player-prefs": {
@@ -25,6 +26,7 @@ test("a speed from the phone is used and saved only when the player allows it", 
     bridge: { setRate: (rate: number) => played.push(rate) },
     snap: { status: "playing" },
     src: { meta: { id: "tt1" } },
+    onSpeedFeedback: (rate: number) => shown.push(rate),
   });
   const send = (speed: unknown) => session.dispatchRemoteCommand({ action: "setSpeed", speed });
 
@@ -33,10 +35,12 @@ test("a speed from the phone is used and saved only when the player allows it", 
   }
   assert.deepEqual(played, []);
   assert.deepEqual(saved, []);
+  assert.deepEqual(shown, []);
 
   // 0.1 is the slowest custom speed, 4 the fastest.
   for (const good of [0.1, 1.5, 4]) await send(good);
   assert.deepEqual(played, [0.1, 1.5, 4]);
+  assert.deepEqual(shown, played, "the player shows the new speed");
   assert.deepEqual(saved, [
     ["tt1", { rate: 0.1 }],
     ["tt1", { rate: 1.5 }],

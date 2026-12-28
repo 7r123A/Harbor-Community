@@ -76,6 +76,11 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
                         invoke.resolve(JSObject().apply { put("text", PhoneLog.read()) })
                         return@runOnUiThread
                     }
+                    "link" -> {
+                        invoke.resolve(JSObject().apply { link?.let { put("url", it) } })
+                        link = null
+                        return@runOnUiThread
+                    }
                     "abi" -> {
                         // A TV may prefer arm64 while running Harbor in a 32-bit process.
                         val abi = when {
@@ -154,6 +159,21 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
         file.absolutePath
     }
 
+    /** The link that opened Harbor, until the page asks for it. */
+    private var link: String? = null
+
+    private fun keepLink(intent: Intent): Boolean {
+        // Opened again from the recent apps, Android repeats the link of last time.
+        if (intent.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        val url = intent.data?.takeIf { it.scheme == "harbor" || it.scheme == "stremio" } ?: return false
+        link = url.toString()
+        return true
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (keepLink(intent)) web.evaluateJavascript("window.dispatchEvent(new Event('harbor:android-link'))", null)
+    }
+
     override fun load(webView: WebView) {
         web = webView
         HarborMusicService.onControl = { active?.press(it) }
@@ -179,6 +199,11 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
             insets
         }
         webView.requestApplyInsets()
+        // A window that Android builds again still has the link it was first opened with.
+        val states = (host as AppCompatActivity).savedStateRegistry
+        if (states.consumeRestoredStateForKey("harbor.link") == null) keepLink(host.intent)
+        states.unregisterSavedStateProvider("harbor.link")
+        states.registerSavedStateProvider("harbor.link") { android.os.Bundle().apply { putBoolean("seen", true) } }
     }
 
     private fun paintBars(color: Int, light: Boolean) {

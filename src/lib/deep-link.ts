@@ -1,5 +1,6 @@
 import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
 import { focusWindow } from "@/lib/window";
+import { usesAndroidMpv } from "@/lib/platform";
 import { emitTogetherInvite, parseTogetherDeepLink } from "@/lib/together/invite";
 import { isMalCallback, receiveMalCallback } from "@/lib/mal/callback";
 import {
@@ -217,6 +218,27 @@ function saveLaunchSeen(map: Record<string, number>): void {
   }
 }
 
+/** Android's side says with this event that a link opened Harbor, and keeps it until it is asked. */
+const ANDROID_LINK_EVENT = "harbor:android-link";
+
+function listenAndroidLinks(handle: (urls: string[]) => void): () => void {
+  const take = async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const { url } = await invoke<{ url?: string }>("android_system", {
+      request: { action: "link" },
+    });
+    if (url) handle([url]);
+  };
+  const onLink = () => void take().catch(() => console.warn("Android link unavailable"));
+  window.addEventListener(ANDROID_LINK_EVENT, onLink);
+  // The link that started Harbor. After this turn, when the app listens for what it opens.
+  const first = setTimeout(onLink);
+  return () => {
+    clearTimeout(first);
+    window.removeEventListener(ANDROID_LINK_EVENT, onLink);
+  };
+}
+
 export async function startDeepLinkBridge(): Promise<() => void> {
   const isTauri =
     typeof window !== "undefined" && ("__TAURI__" in window || "__TAURI_INTERNALS__" in window);
@@ -349,7 +371,9 @@ export async function startDeepLinkBridge(): Promise<() => void> {
         if (fresh.length > 0) handle(fresh);
       }
     } catch {}
+    const stopAndroidLinks = usesAndroidMpv() ? listenAndroidLinks(handle) : () => {};
     return () => {
+      stopAndroidLinks();
       try {
         unlisten();
       } catch {}

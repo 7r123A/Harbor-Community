@@ -1425,3 +1425,46 @@ for (const line of [430, 760])
     );
     assert.deepEqual(seen, ["save", "no", "yes", "no", "save"]);
   });
+
+/** The player with "TV navigation in the player" off: nothing here owns the remote's keys. */
+function PlayerWithoutTvNavigation({ onLeave }: { onLeave: () => void }) {
+  useKeyboardNavigation({ enabled: false });
+  React.useEffect(() => {
+    const onLocalBack = (e: Event) => {
+      e.preventDefault();
+      onLeave();
+    };
+    window.addEventListener("harbor:local-back", onLocalBack);
+    return () => window.removeEventListener("harbor:local-back", onLocalBack);
+  }, [onLeave]);
+  return null;
+}
+
+test("Back from a remote leaves a player that has its TV navigation off", async () => {
+  let left = 0;
+  const onLeave = () => void left++;
+  root = createRoot(document.getElementById("root")!);
+  await act(async () => root!.render(<PlayerWithoutTvNavigation onLeave={onLeave} />));
+  act(() => dispatchTvNav("back"));
+  assert.equal(left, 1);
+});
+
+test("Back from a remote closes a window over such a player first", async () => {
+  let left = 0;
+  const onLeave = () => void left++;
+  root = createRoot(document.getElementById("root")!);
+  await act(async () =>
+    root!.render(
+      <>
+        <PlayerWithoutTvNavigation onLeave={onLeave} />
+        <Window />
+      </>,
+    ),
+  );
+  act(() => dispatchTvNav("back"));
+  assert.equal(document.querySelectorAll("#window").length, 0);
+  assert.equal(left, 0);
+  await settle();
+  act(() => dispatchTvNav("back"));
+  assert.equal(left, 1);
+});

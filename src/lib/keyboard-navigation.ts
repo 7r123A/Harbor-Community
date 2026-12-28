@@ -4,6 +4,8 @@ import { isTvBuild } from "@/lib/platform";
 import { SFX } from "@/lib/sfx";
 import { isModalOverlayOpen, modalOverlayClose } from "@/lib/modal-overlay";
 import { stableCardNavigationRect } from "@/lib/poster-backdrop-expansion";
+import { requestAppBack } from "./app-back";
+import { consumeBack, hasBackHandlers } from "./back-intercept";
 import { closeTopBackLayer, isRelayedEscape, topBackLayer } from "./back-layer";
 import { modalSelector, navigationSurfaces } from "./keyboard-navigation/surfaces";
 import { adjacentPoster } from "./keyboard-navigation/poster-grid";
@@ -2627,8 +2629,16 @@ export function dispatchTvNav(
   }
 
   if (action === "back") {
-    const handled = remoteBackFns.onBack?.() ?? false;
-    if (handled) return;
+    if (!remoteBackFns.onBack) {
+      // Nobody navigates by keys here, as in the player with its TV navigation off. Back still
+      // has to work, so it goes the way of the Back button on the screen.
+      const leave = () => {
+        if (!requestAppBack(hasBackHandlers(), consumeBack)) focusNavChrome();
+      };
+      if (!closeTopBackLayer(leave)) leave();
+      return;
+    }
+    if (remoteBackFns.onBack()) return;
     if (remoteBackFns.onBackToNav) remoteBackFns.onBackToNav();
     else focusNavChrome();
     return;

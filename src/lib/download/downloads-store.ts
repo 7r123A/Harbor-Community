@@ -832,6 +832,13 @@ export function useDownloads(): DownloadItem[] {
   );
 }
 
+const anyRunning = () => snapshot.some((d) => d.status === "downloading");
+
+/** Whether a download is running now. Unlike `useDownloads`, progress does not draw its user again. */
+export function useDownloading(): boolean {
+  return useSyncExternalStore(subscribeDownloads, anyRunning, anyRunning);
+}
+
 export function useActiveDownloadCount(): number {
   const all = useDownloads();
   return all.filter((d) => d.status === "downloading" || d.status === "paused").length;

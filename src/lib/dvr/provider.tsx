@@ -1,4 +1,5 @@
 import { usesAndroidMpv } from "@/lib/platform";
+import { useDownloading } from "@/lib/download/downloads-store";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { invoke } from "@tauri-apps/api/core";
@@ -26,19 +27,22 @@ export function DvrProvider({ children }: { children: ReactNode }) {
   const serving =
     settings.androidBackground && (settings.serveWebUi || settings.remoteControlEnabled);
   const recording = settings.androidBackground && sessions.length > 0;
+  // Someone asked for this download, so it goes on without "Run in the background" too.
+  const downloading = useDownloading();
   const text = [
     serving &&
       t(settings.remoteControlEnabled ? "Connect with other devices" : "Harbor in a browser"),
     recording && t("Recording"),
+    downloading && t("Downloading"),
   ]
     .filter(Boolean)
     .join(" · ");
   useEffect(() => {
     if (!usesAndroidMpv()) return;
     void invoke("android_system", {
-      request: { action: "background", serving, recording, text },
+      request: { action: "background", serving, recording, downloading, text },
     }).catch(() => console.warn("Android background service unavailable"));
-  }, [serving, recording, text]);
+  }, [serving, recording, downloading, text]);
   const [terminal, setTerminal] = useState<DvrSession[]>([]);
 
   useEffect(() => {

@@ -47,24 +47,31 @@ class HarborBackgroundService : Service() {
 
         fun sync(host: Activity, args: JSONObject) {
             val intent = Intent(host, HarborBackgroundService::class.java)
-            val serving = args.optBoolean("serving")
-            val recording = args.optBoolean("recording")
-            if (!serving && !recording) { host.stopService(intent); return }
-            check(host.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+            val downloading = args.optBoolean("downloading")
+            var serving = args.optBoolean("serving")
+            var recording = args.optBoolean("recording")
+            if (!serving && !recording && !downloading) { host.stopService(intent); return }
+            // A download also goes on without its notification. The others need one that people can see.
+            if (!host.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+                check(downloading)
+                serving = false
+                recording = false
+            }
             host.startForegroundService(intent.putExtra("serving", serving).putExtra("recording", recording)
-                .putExtra("text", args.getString("text")))
+                .putExtra("downloading", downloading).putExtra("text", args.getString("text")))
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val serving = intent?.getBooleanExtra("serving", false) == true
         val recording = intent?.getBooleanExtra("recording", false) == true
-        if (!serving && !recording) { stopSelf(startId); return START_NOT_STICKY }
+        val downloading = intent?.getBooleanExtra("downloading", false) == true
+        if (!serving && !recording && !downloading) { stopSelf(startId); return START_NOT_STICKY }
         val active = notification(this, true, intent?.getStringExtra("text").orEmpty(), "Harbor", null)
         if (Build.VERSION.SDK_INT >= 29) {
             var mask = 0
             if (serving) mask = mask or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            if (recording) mask = mask or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            if (recording || downloading) mask = mask or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             startForeground(ID, active, mask)
         } else startForeground(ID, active)
         if (serving && multicast == null) {

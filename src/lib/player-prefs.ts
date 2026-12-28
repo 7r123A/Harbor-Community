@@ -1,3 +1,5 @@
+import { tmdbFromImdbCached, tmdbImdbCached } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
+
 const STORAGE_KEY = "harbor.player.prefs.v1";
 const MAX_ENTRIES = 200;
 
@@ -64,22 +66,42 @@ function persistStore(): void {
   }
 }
 
+/** Each cache may know a pair the other one does not, so both are asked in both directions. */
+function sameTitle(a: string, b: string): boolean {
+  return (
+    a === b ||
+    tmdbImdbCached(a) === b ||
+    tmdbImdbCached(b) === a ||
+    tmdbFromImdbCached(a) === b ||
+    tmdbFromImdbCached(b) === a
+  );
+}
+
+/** The saved ids of this title, oldest first: it can open under its TMDB or its IMDb id. */
+function savedIds(store: Store, metaId: string): string[] {
+  return Object.keys(store)
+    .filter((id) => sameTitle(id, metaId))
+    .sort((a, b) => store[a].updatedAt - store[b].updatedAt);
+}
+
 export function readPlayerPrefs(metaId: string): PerShowPrefs | null {
   if (!metaId) return null;
   const store = loadStore();
-  return store[metaId] ?? null;
+  const ids = savedIds(store, metaId);
+  return ids.length ? Object.assign({}, ...ids.map((id) => store[id])) : null;
 }
 
 export function writePlayerPrefs(metaId: string, patch: Partial<PerShowPrefs>): void {
   if (!metaId) return;
   const store = loadStore();
-  const prev = store[metaId] ?? { updatedAt: 0 };
+  const prev = readPlayerPrefs(metaId);
   const mapped =
     typeof patch.subDelaySec === "number" && subDelayMapper
       ? { ...patch, subDelaySec: subDelayMapper(metaId, patch.subDelaySec) }
       : patch;
   const trackKind =
     typeof patch.subDelaySec === "number" ? subDelayTrackKindResolver?.(metaId) : null;
+  for (const id of savedIds(store, metaId)) delete store[id];
   store[metaId] = {
     ...prev,
     ...mapped,
@@ -92,6 +114,6 @@ export function writePlayerPrefs(metaId: string, patch: Partial<PerShowPrefs>): 
 export function clearPlayerPrefs(metaId: string): void {
   if (!metaId) return;
   const store = loadStore();
-  delete store[metaId];
+  for (const id of savedIds(store, metaId)) delete store[id];
   persistStore();
 }

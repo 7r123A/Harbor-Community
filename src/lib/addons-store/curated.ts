@@ -19,13 +19,6 @@ export type AddonTag =
   | "configurable"
   | "self-host";
 
-export type CuratedHero = {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  accent: string;
-};
-
 export type CuratedEntry = {
   id: string;
   transportUrl: string;
@@ -34,7 +27,6 @@ export type CuratedEntry = {
   curatorNote?: string;
   warnings?: string[];
   nsfw?: boolean;
-  hero?: CuratedHero;
   rails: string[];
   recommended?: number;
 };

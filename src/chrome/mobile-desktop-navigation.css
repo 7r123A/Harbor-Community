@@ -1847,6 +1847,22 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
     min-width: 0;
     justify-content: center;
   }
+  /* A label such as the speed goes below its icon, as next to it both leave the column. */
+  [data-phone-transport] > .grid > :last-child button.min-w-11:has(> span) {
+    width: 38px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0;
+  }
+  [data-phone-transport] > .grid > :last-child button.min-w-11 > span {
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+  [data-phone-transport] > .grid > :last-child button.min-w-11 > span > svg {
+    display: none;
+  }
 }
 
 html[data-harbor-phone-layout] [data-stream-check] {

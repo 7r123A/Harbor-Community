@@ -11,4 +11,11 @@ export default {
   "floatingPlayer.playbackSpeed": "Szybkość odtwarzania",
   "floatingPlayer.playerError": "Nie udało się zmienić odtwarzania. Spróbuj ponownie.",
   "floatingPlayer.chooseChapter": "Wybierz rozdział",
+  "playerTools.title": "Narzędzia odtwarzacza",
+  "playerTools.hint": "Przytrzymaj, aby przypiąć do paska",
+  "playerTools.cast": "Przesyłaj",
+  "playerTools.clip": "Zapisz klip",
+  "playerTools.mini": "Mini odtwarzacz",
+  "playerTools.links": "Linki strumienia",
+  "playerTools.draw": "Rysuj",
 };

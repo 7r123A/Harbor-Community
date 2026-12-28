@@ -113,6 +113,7 @@ export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConf
   }
   return {
     ...(partial.phoneLayout === true ? { phoneLayout: true } : {}),
+    ...(partial.phoneTools === true ? { phoneTools: true } : {}),
     controls: merged,
     customIcons,
     panels,

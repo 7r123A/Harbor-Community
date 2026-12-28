@@ -10,4 +10,11 @@ export default {
   "floatingPlayer.playbackSpeed": "Playback speed",
   "floatingPlayer.playerError": "Playback could not update. Try that control again.",
   "floatingPlayer.chooseChapter": "Choose a chapter",
+  "playerTools.title": "Player tools",
+  "playerTools.hint": "Hold to pin to the bar",
+  "playerTools.cast": "Cast",
+  "playerTools.clip": "Save clip",
+  "playerTools.mini": "Mini player",
+  "playerTools.links": "Stream links",
+  "playerTools.draw": "Draw",
 };

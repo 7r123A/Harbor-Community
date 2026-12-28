@@ -13,7 +13,9 @@ export type PlayerSlot =
   | "seek-trailing"
   | "bottom-left"
   | "bottom-center"
-  | "bottom-right";
+  | "bottom-right"
+  // The phone player's panel, opened from the last button of the bar.
+  | "tools";
 
 export type PlayerControlId =
   | "back"
@@ -181,6 +183,8 @@ export function isIconReplaceable(id: PlayerControlId): boolean {
 
 export type PlayerChromeConfig = {
   phoneLayout?: boolean;
+  /** The phone bar keeps its core buttons and the rest starts out in the tools panel. */
+  phoneTools?: boolean;
   controls: PlayerControlConfig[];
   customIcons?: CustomIconMap;
   panels?: Partial<Record<PanelId, PanelConfig>>;
@@ -382,7 +386,42 @@ export const CONTROL_META: Record<
 
 export type ThemeId = "default" | "stremio";
 
-const phoneTools: PlayerControlId[] = ["stats", "screenshot", "gif-record", "clip-record", "pip"];
+const phoneTopTools: PlayerControlId[] = [
+  "stats",
+  "screenshot",
+  "gif-record",
+  "clip-record",
+  "pip",
+];
+// What the phone bar shows without the panel. Everything else on it was pinned there.
+const phoneCore = new Set<PlayerControlId>([
+  "pick-another",
+  "home-server-quality",
+  "audio-menu",
+  "subtitle-menu",
+  "speed-menu",
+]);
+const phonePanelTools: PlayerControlId[] = [
+  "cast",
+  "volume",
+  "skip-toggle",
+  "shader-menu",
+  "pip",
+  "song-id",
+  "screenshot",
+  "clip-record",
+  "gif-record",
+  "stats",
+  "draw-toggle",
+  "edit-layout",
+  // Hidden until the layout editor shows them.
+  "aspect-menu",
+  "chapter-menu",
+  "ab-loop",
+  "screen-lock",
+  "reload-source",
+  "restart-server",
+];
 const desktopOnly = new Set<PlayerControlId>([
   "window-controls",
   "fullscreen",
@@ -392,21 +431,92 @@ const desktopOnly = new Set<PlayerControlId>([
   "anime4k-menu",
 ]);
 
-// Older phones imposed these positions on every render. Seed them once so
-// the editor and the player subsequently use the same saved slots.
-export function phonePlayerLayout(config: PlayerChromeConfig): PlayerChromeConfig {
-  if (config.phoneLayout) return config;
+// Older phones imposed these positions on every render. A layout someone changed keeps them.
+function barPhoneLayout(config: PlayerChromeConfig): PlayerChromeConfig {
   return {
     ...config,
     phoneLayout: true,
     controls: config.controls.map((c): PlayerControlConfig => {
       if (desktopOnly.has(c.id)) return { ...c, hidden: true };
-      const index = phoneTools.indexOf(c.id);
+      const index = phoneTopTools.indexOf(c.id);
       if (index >= 0) return { ...c, hidden: false, slot: "top-right", order: 100 + index * 10 };
       if (c.id === "shader-menu") return { ...c, hidden: false, slot: "bottom-right", order: 100 };
       if (c.id === "edit-layout") return { ...c, hidden: false };
       return c;
     }),
+  };
+}
+
+function sameControls(a: PlayerControlConfig[], b: PlayerControlConfig[]): boolean {
+  const byId = new Map(b.map((c) => [c.id, c]));
+  return (
+    a.length === b.length &&
+    a.every((c) => {
+      const o = byId.get(c.id);
+      return !!o && o.slot === c.slot && o.order === c.order && !!o.hidden === !!c.hidden;
+    })
+  );
+}
+
+/**
+ * The layout a phone uses. Saving anything, the time format for one, stores the whole layout, so an
+ * untouched one is known by its positions and also gets the tools panel.
+ */
+export function phonePlayerLayout(config: PlayerChromeConfig): PlayerChromeConfig {
+  if (config.phoneTools) return config;
+  const bar = config.phoneLayout ? config : barPhoneLayout(config);
+  if (!sameControls(bar.controls, barPhoneLayout(DEFAULT_DEFAULT_CONFIG).controls)) return bar;
+  return {
+    ...bar,
+    phoneTools: true,
+    controls: bar.controls.map((c): PlayerControlConfig => {
+      const index = phonePanelTools.indexOf(c.id);
+      return index < 0 ? c : { ...c, slot: "tools", order: 100 + index * 10 };
+    }),
+  };
+}
+
+export function hasPhoneTools(config: PlayerChromeConfig): boolean {
+  return !!config.phoneTools || config.controls.some((c) => c.slot === "tools" && !c.hidden);
+}
+
+/** The panel's tools. One that is pinned to the bar stays listed, so it can be unpinned there. */
+export function phoneToolList(
+  config: PlayerChromeConfig,
+): Array<{ id: PlayerControlId; pinned: boolean }> {
+  return config.controls
+    .filter(
+      (c) =>
+        !c.hidden &&
+        !desktopOnly.has(c.id) &&
+        (c.slot === "tools" || (c.slot === "bottom-right" && !phoneCore.has(c.id))),
+    )
+    .sort((a, b) => a.order - b.order)
+    .map((c) => ({ id: c.id, pinned: c.slot !== "tools" }));
+}
+
+export function togglePhoneToolPin(
+  config: PlayerChromeConfig,
+  id: PlayerControlId,
+): PlayerChromeConfig {
+  return {
+    ...config,
+    phoneTools: true,
+    controls: config.controls.map((c) =>
+      c.id === id ? { ...c, slot: c.slot === "tools" ? "bottom-right" : "tools" } : c,
+    ),
+  };
+}
+
+// Other screens have no panel, so a layout that came from a phone puts its tools back on the bar.
+function withoutPhoneTools(config: PlayerChromeConfig): PlayerChromeConfig {
+  if (!hasPhoneTools(config)) return config;
+  const { phoneTools: _phoneTools, ...rest } = config;
+  return {
+    ...rest,
+    controls: config.controls.map((c) =>
+      c.slot === "tools" ? { ...c, slot: CONTROL_META[c.id].defaultSlot } : c,
+    ),
   };
 }
 
@@ -417,7 +527,7 @@ export function phoneControlAvailable(id: PlayerControlId) {
 function forDevice(config: PlayerChromeConfig, theme: ThemeId) {
   return theme === "default" && isAndroid() && isMobilePhoneLayout()
     ? phonePlayerLayout(config)
-    : config;
+    : withoutPhoneTools(config);
 }
 
 export function baselineFor(theme: ThemeId): PlayerChromeConfig {

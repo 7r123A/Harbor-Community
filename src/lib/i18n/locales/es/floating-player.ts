@@ -12,4 +12,11 @@ export default {
   "floatingPlayer.playerError":
     "No se pudo actualizar la reproducción. Vuelve a probar ese control.",
   "floatingPlayer.chooseChapter": "Elegir capítulo",
+  "playerTools.title": "Herramientas del reproductor",
+  "playerTools.hint": "Mantén pulsado para fijar en la barra",
+  "playerTools.cast": "Enviar",
+  "playerTools.clip": "Guardar clip",
+  "playerTools.mini": "Minirreproductor",
+  "playerTools.links": "Enlaces",
+  "playerTools.draw": "Dibujar",
 };

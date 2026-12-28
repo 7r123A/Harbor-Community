@@ -10,4 +10,11 @@ export default {
   "floatingPlayer.playbackSpeed": "Tốc độ phát",
   "floatingPlayer.playerError": "Không thể cập nhật phát lại. Hãy thử thao tác đó lần nữa.",
   "floatingPlayer.chooseChapter": "Chọn chương",
+  "playerTools.title": "Công cụ trình phát",
+  "playerTools.hint": "Giữ để ghim vào thanh",
+  "playerTools.cast": "Truyền",
+  "playerTools.clip": "Lưu clip",
+  "playerTools.mini": "Trình phát mini",
+  "playerTools.links": "Liên kết luồng",
+  "playerTools.draw": "Vẽ",
 };

@@ -11,4 +11,11 @@ export default {
   "floatingPlayer.playbackSpeed": "Velocità di riproduzione",
   "floatingPlayer.playerError": "Impossibile aggiornare la riproduzione. Riprova il controllo.",
   "floatingPlayer.chooseChapter": "Scegli un capitolo",
+  "playerTools.title": "Strumenti del player",
+  "playerTools.hint": "Tieni premuto per fissare alla barra",
+  "playerTools.cast": "Trasmetti",
+  "playerTools.clip": "Salva clip",
+  "playerTools.mini": "Mini player",
+  "playerTools.links": "Link dello stream",
+  "playerTools.draw": "Disegna",
 };

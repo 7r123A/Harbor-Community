@@ -9,4 +9,11 @@ export default {
   "floatingPlayer.playbackSpeed": "سرعة التشغيل",
   "floatingPlayer.playerError": "تعذر تحديث التشغيل. حاول استخدام هذا التحكم مجددًا.",
   "floatingPlayer.chooseChapter": "اختر فصلًا",
+  "playerTools.title": "أدوات المشغل",
+  "playerTools.hint": "اضغط مطولًا للتثبيت في الشريط",
+  "playerTools.cast": "بث",
+  "playerTools.clip": "حفظ مقطع",
+  "playerTools.mini": "مشغل مصغر",
+  "playerTools.links": "روابط البث",
+  "playerTools.draw": "رسم",
 };

@@ -12,4 +12,11 @@ export default {
   "floatingPlayer.playerError":
     "Não foi possível atualizar a reprodução. Tente esse controle novamente.",
   "floatingPlayer.chooseChapter": "Escolher capítulo",
+  "playerTools.title": "Ferramentas do player",
+  "playerTools.hint": "Segure para fixar na barra",
+  "playerTools.cast": "Transmitir",
+  "playerTools.clip": "Salvar clipe",
+  "playerTools.mini": "Mini player",
+  "playerTools.links": "Links do stream",
+  "playerTools.draw": "Desenhar",
 };

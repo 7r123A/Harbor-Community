@@ -102,6 +102,8 @@ export type ControlContext = {
   mid: boolean;
   compact: boolean;
   tight: boolean;
+  /** Drawn in the phone's tools panel instead of on the bar. */
+  inPhoneTools?: boolean;
   active: boolean;
   isLiveChannel: boolean;
   showEpisodeNav: boolean;
@@ -372,6 +374,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
             capabilities={ctx.capabilities}
             style="slider"
             compact
+            detached={ctx.inPhoneTools}
           />
         );
       }

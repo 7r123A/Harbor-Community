@@ -6,7 +6,7 @@ import {
   type PlayerControlId,
   type PlayerSlot,
 } from "@/lib/player-chrome";
-import { SLOTS, visibleInSlot } from "./panel-utils";
+import { slotsFor, visibleInSlot } from "./panel-utils";
 
 export function moveControlSlot(
   config: PlayerChromeConfig,
@@ -15,10 +15,11 @@ export function moveControlSlot(
 ): PlayerChromeConfig {
   const current = config.controls.find((c) => c.id === id);
   if (!current) return config;
-  const cursor = SLOTS.indexOf(current.slot);
+  const slots = slotsFor(config);
+  const cursor = slots.indexOf(current.slot);
   if (cursor < 0) return config;
-  const nextIndex = (cursor + dir + SLOTS.length) % SLOTS.length;
-  const nextSlot: PlayerSlot = SLOTS[nextIndex];
+  const nextIndex = (cursor + dir + slots.length) % slots.length;
+  const nextSlot: PlayerSlot = slots[nextIndex];
   const trailingOrder = nextTrailingOrder(config, nextSlot);
   return {
     ...config,

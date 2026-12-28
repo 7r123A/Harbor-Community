@@ -9,4 +9,11 @@ export default {
   "floatingPlayer.playbackSpeed": "प्लेबैक गति",
   "floatingPlayer.playerError": "प्लेबैक अपडेट नहीं हो सका। उस नियंत्रण को फिर आज़माएँ।",
   "floatingPlayer.chooseChapter": "अध्याय चुनें",
+  "playerTools.title": "प्लेयर टूल",
+  "playerTools.hint": "बार पर पिन करने के लिए दबाए रखें",
+  "playerTools.cast": "कास्ट",
+  "playerTools.clip": "क्लिप सहेजें",
+  "playerTools.mini": "मिनी प्लेयर",
+  "playerTools.links": "स्ट्रीम लिंक",
+  "playerTools.draw": "ड्रॉ करें",
 };

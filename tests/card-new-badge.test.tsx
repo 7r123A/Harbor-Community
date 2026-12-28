@@ -78,3 +78,50 @@ test("the preview, Big Picture's cards and its Anime page say the same", async (
     }
   });
 });
+
+test("lists whose source sends the day pass it on", async (t) => {
+  today(t, "2026-12-28");
+  const january = { release_date: "2026-01-09", poster_path: "/a.jpg", title: "January", id: 1 };
+  const { hydrateTraktItems } = evaluateModule(
+    "src/lib/trakt/hydrate.ts",
+    quietImports({
+      "@/lib/providers/tmdb/tmdb-client": {
+        get: async (_key: string, path: string) =>
+          path.startsWith("tv/") ? { ...january, first_air_date: "2026-12-18" } : january,
+      },
+      "@/lib/providers/tmdb/tmdb-meta-mappers": {
+        poster: (path: string) => path,
+        back: () => undefined,
+        rating: () => undefined,
+        year: (day: string) => day.slice(0, 4),
+      },
+      "./to-meta": { traktItemToMeta: () => title({}) },
+    }),
+  );
+  const [movie, show] = await hydrateTraktItems(
+    [
+      { type: "movie", ids: { tmdb: 1 } },
+      { type: "show", ids: { tmdb: 2 } },
+    ],
+    "key",
+  );
+  assert.deepEqual([isNew(movie), isNew(show)], [false, true], "Trakt and Simkl");
+
+  const { hydrateLibraryMeta } = evaluateModule(
+    "src/views/library/hydrate-meta.ts",
+    quietImports({
+      "@/lib/settings/load": { loadStoredSettings: () => ({}) },
+      "@/lib/providers/tmdb/tmdb-images": { tmdbLocalizedPoster: async () => undefined },
+      "@/lib/safe-fetch": { safeFetch: async () => Response.json(january) },
+    }),
+  );
+  assert.equal(isNew(await hydrateLibraryMeta("tmdb:movie:1", "movie", "key")), false, "Library");
+
+  const attributes = { startDate: "2026-01-09", canonicalTitle: "January" };
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "7", attributes }] }),
+  );
+  const { kitsuSimilarByGenres } = await import("@/lib/providers/kitsu");
+  const [anime] = await kitsuSimilarByGenres(["action"], 1);
+  assert.equal(isNew(anime), false, "Kitsu");
+});

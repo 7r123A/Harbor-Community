@@ -57,7 +57,7 @@ export type Meta = {
   animeFormat?: string;
   releaseInfo?: string;
   releaseDate?: string;
-  /** The same day as add-ons send it, with a time behind it. */
+  /** The day as add-ons send it, with a time behind it, or as a list knows it. */
   released?: string;
   inTheaters?: boolean;
   imdbRating?: string;

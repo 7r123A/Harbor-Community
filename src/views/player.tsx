@@ -1468,6 +1468,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
         currentSnap.status === "error"
       ) {
         clearMediaControls();
+        setVideoWindowTitle(null);
         return;
       }
       const playingNow =

@@ -11,6 +11,7 @@ import { useBigPictureEntry } from "@/chrome/use-big-picture-entry";
 import { useContextMenu } from "@/lib/context-menu";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { Search } from "@/components/icons/search-icon";
 import { NotificationCenter } from "@/components/notification-center/notification-center";
 import { RecordingPill } from "@/chrome/recording-pill";
@@ -191,7 +192,7 @@ export function MidnightTopNav() {
 
   const themePreset =
     settings.theme.preset !== "custom" ? getThemeById(settings.theme.preset) : null;
-  const customMark = themePreset?.logo?.mark ?? null;
+  const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
 
   // Resolve navigation items
   const rawItems = useAvailableNavItems();
@@ -415,10 +416,19 @@ export function MidnightTopNav() {
               ) : (
                 <HarborMark bootDock className="h-7 w-7" />
               )}
-              {themePreset?.id === "crunch" && (
-                <span className="font-display text-[20px] font-bold leading-none text-ink">
-                  Harbor
-                </span>
+              {customWordmark ? (
+                <img
+                  src={customWordmark}
+                  alt=""
+                  draggable={false}
+                  className="h-7 w-auto max-w-[200px] object-contain"
+                />
+              ) : (
+                themePreset?.id === "crunch" && (
+                  <span className="font-display text-[20px] font-bold leading-none text-ink">
+                    Harbor
+                  </span>
+                )
               )}
             </button>
 

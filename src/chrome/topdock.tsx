@@ -7,6 +7,7 @@ import { NavHiddenTray, NavEditableItem, NavEditClose, useNavDrag } from "@/chro
 import { useNavEditMode } from "@/chrome/nav-edit-mode";
 import { Search } from "@/components/icons/search-icon";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { NotificationCenter } from "@/components/notification-center/notification-center";
 import { RecordingPill } from "@/chrome/recording-pill";
 import { TogetherButton } from "@/chrome/topbar";
@@ -43,7 +44,7 @@ export function TopDock() {
 
   const themePreset =
     settings.theme.preset !== "custom" ? getThemeById(settings.theme.preset) : null;
-  const customMark = themePreset?.logo?.mark ?? null;
+  const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
 
   const navigate = (item: NavItem) => {
     if (item.parentalKey && locked && hiddenTabs[item.parentalKey]) {
@@ -106,10 +107,19 @@ export function TopDock() {
             ) : (
               <HarborMark bootDock className="h-7 w-7" />
             )}
-            {themePreset?.id === "crunch" && (
-              <span className="font-display text-[22px] font-bold leading-none text-ink">
-                Harbor
-              </span>
+            {customWordmark ? (
+              <img
+                src={customWordmark}
+                alt=""
+                draggable={false}
+                className="h-7 w-auto object-contain"
+              />
+            ) : (
+              themePreset?.id === "crunch" && (
+                <span className="font-display text-[22px] font-bold leading-none text-ink">
+                  Harbor
+                </span>
+              )
             )}
           </button>
 

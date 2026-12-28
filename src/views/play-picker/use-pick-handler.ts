@@ -41,7 +41,7 @@ import {
   markPlaybackTrace,
 } from "@/lib/perf/playback-trace";
 import { registerStreamProxy, unregisterStreamProxy } from "@/lib/stream-proxy";
-import { opensPage } from "@/lib/streams/opens-page";
+import { openPage, opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import type { PlayInvite } from "@/lib/together/protocol";
 import { buildPlayInvite } from "@/lib/together/build-invite";
@@ -586,7 +586,7 @@ export function usePickHandler({
     abortResolve();
     autoPickRef.current = auto;
     if (opensPage(stream)) {
-      openUrl(stream.externalUrl);
+      if (!openPage(stream.externalUrl)) openUrl(stream.externalUrl);
       return;
     }
     if (streamMode === "p2p" && committed && stream.infoHash && engineP2pEligible(stream)) {

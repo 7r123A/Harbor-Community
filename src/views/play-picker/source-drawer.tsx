@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n";
 import { useDebridClients } from "@/lib/debrid/registry";
 import { useSettings } from "@/lib/settings";
 import { sortStreams } from "@/lib/streams/source-sort";
-import { opensPage } from "@/lib/streams/opens-page";
+import { opensPage, opensTitle } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import type { PlayEpisode } from "@/lib/view";
 import { EditionChip } from "./edition-chip";
@@ -300,7 +300,7 @@ function SourceRow({
             ) : opensPage(stream) ? (
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
                 <ExternalLink size={11} strokeWidth={2.2} />
-                {t("External")}
+                {opensTitle(stream) ? t("View details") : t("External")}
               </span>
             ) : !stream.url ? (
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-muted">

@@ -31,7 +31,7 @@ import { episodeLabel } from "@/lib/local-library/player-src";
 import { useSettings } from "@/lib/settings";
 import { formatBytes } from "@/lib/together/source-descriptor";
 import { SFX } from "@/lib/sfx";
-import { opensPage } from "@/lib/streams/opens-page";
+import { opensPage, pageLabel } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import type { PlayEpisode } from "@/lib/view";
 import {
@@ -299,7 +299,7 @@ export function BpStreamRow({
       }}
       aria-label={
         external
-          ? `${t("Open in browser")} ${headline}`
+          ? `${t(pageLabel(stream))} ${headline}`
           : `${download ? t("Download") : t("Play")} ${quality} ${headline}`
       }
       className={`${ROW} items-stretch text-ink ${

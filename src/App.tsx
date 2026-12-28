@@ -1803,6 +1803,8 @@ function Shell({ onReady }: { onReady?: () => void }) {
               openEBook(id);
               return;
             }
+            // Big Picture opens it itself (use-bp-title-links.ts).
+            if (document.querySelector("[data-bp-root]")) return;
             const hint = parseDeepLinkEpisode(videoId);
             openMeta(
               { id, type: type as MetaType, name: "" },

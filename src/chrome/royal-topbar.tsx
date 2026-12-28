@@ -7,6 +7,7 @@ import { NavHiddenTray, NavEditableItem, NavEditClose, useNavDrag } from "@/chro
 import { useNavEditMode } from "@/chrome/nav-edit-mode";
 import { Search } from "@/components/icons/search-icon";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { NotificationCenter } from "@/components/notification-center/notification-center";
 import { ParentalPinModal } from "@/components/parental-pin-modal";
 import { TogetherButton } from "@/chrome/topbar";
@@ -21,7 +22,6 @@ import {
   shouldHandleGlobalKeyboardEvent,
 } from "@/lib/hotkeys";
 import { useSettings } from "@/lib/settings";
-import { getThemeById } from "@/lib/theme";
 import { useParental } from "@/lib/parental";
 import { useView, type View } from "@/lib/view";
 import { close, minimize, toggleMaximize, useMaximized } from "@/lib/window";
@@ -47,9 +47,7 @@ export function RoyalTopbar() {
     openContextMenu(e, { kind: "nav" });
   };
 
-  const themePreset =
-    settings.theme.preset !== "custom" ? getThemeById(settings.theme.preset) : null;
-  const customMark = themePreset?.logo?.mark ?? null;
+  const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
 
   const items = applyNavCustomization(
     useAvailableNavItems(),
@@ -115,12 +113,21 @@ export function RoyalTopbar() {
               ) : (
                 <HarborMark bootDock className="h-7 w-7" />
               )}
-              <span
-                className="hidden text-[18px] font-medium uppercase leading-none tracking-[0.14em] text-ink lg:inline"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Harbor
-              </span>
+              {customWordmark ? (
+                <img
+                  src={customWordmark}
+                  alt=""
+                  draggable={false}
+                  className="hidden h-6 w-auto max-w-[220px] object-contain lg:block"
+                />
+              ) : (
+                <span
+                  className="hidden text-[18px] font-medium uppercase leading-none tracking-[0.14em] text-ink lg:inline"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Harbor
+                </span>
+              )}
             </button>
 
             <Filigree />

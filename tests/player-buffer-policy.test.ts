@@ -54,7 +54,7 @@ test("a fully downloaded local file is reported as cached immediately, not buffe
   const p2pBranchAt = source.indexOf("if (isP2pEngine) {");
   const localBranchAt = source.indexOf("} else if (isLocalActive) {");
   const genericBufferBranchAt = source.indexOf(
-    "(getPlaybackPosition() + getPlaybackBuffered()) / dur",
+    "resolvePlaybackFullyCached(position, buffered, dur)",
   );
 
   assert.ok(p2pBranchAt !== -1, "playback-downloaded effect's P2P branch is missing");

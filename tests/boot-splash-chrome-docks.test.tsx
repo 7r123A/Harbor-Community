@@ -18,6 +18,7 @@ const Nothing = () => null;
 const noop = () => {};
 const KID = { age: 7, curfewMinutes: null, parentPinHash: null };
 const LOGO = "data:image/png;base64,AA==";
+const WORDMARK = "data:image/png;base64,BB==";
 
 type Options = {
   android?: boolean;
@@ -30,7 +31,7 @@ function dependencies(options: Options): Record<string, unknown> {
   const settings = { ...DEFAULT, sidebarCollapsed: options.collapsed ?? false };
   const preset = {
     id: "test",
-    logo: options.customLogo ? { mark: LOGO, wordmark: LOGO } : undefined,
+    logo: options.customLogo ? { mark: LOGO, wordmark: WORDMARK } : undefined,
   };
   return {
     react: React,
@@ -88,7 +89,7 @@ function dependencies(options: Options): Record<string, unknown> {
     "@/lib/fullscreen-state": { toggleWindowFullscreen: noop },
     "@/lib/harbor-logo": {
       useHarborLogo: () =>
-        options.customLogo ? { mark: LOGO, wordmark: LOGO } : { mark: null, wordmark: null },
+        options.customLogo ? { mark: LOGO, wordmark: WORDMARK } : { mark: null, wordmark: null },
     },
     "@/lib/hotkeys": {
       effectiveBinding: () => null,
@@ -283,9 +284,29 @@ for (const [file, component] of MARK_ONLY) {
   });
 }
 
-// These six show a theme's own logo in place of the Harbor mark when the theme brings one.
-for (const [file, component] of MARK_ONLY.slice(0, 6)) {
+// Every built-in chrome shows the custom or theme logo in place of the Harbor mark.
+for (const [file, component] of MARK_ONLY) {
   test(`${component} never docks into a theme's own logo`, () => {
     assert.deepEqual(dockKinds(file, component, { customLogo: true }), []);
+  });
+
+  test(`${component} shows the custom logo mark`, () => {
+    const html = renderToStaticMarkup(
+      React.createElement(load(file, dependencies({ customLogo: true }))[component]),
+    );
+    assert.ok(html.includes(`src="${LOGO}"`));
+    assert.doesNotMatch(html, /data-boot-dock="mark"/);
+  });
+}
+
+// Horizontal and expanded sidebars also show the wordmark; icon-only rails keep the mark alone.
+for (const [file, component] of MARK_ONLY.filter(
+  ([file]) => file !== "src/chrome/stremio-rail.tsx",
+)) {
+  test(`${component} shows the custom wordmark`, () => {
+    const html = renderToStaticMarkup(
+      React.createElement(load(file, dependencies({ customLogo: true }))[component]),
+    );
+    assert.ok(html.includes(`src="${WORDMARK}"`));
   });
 }

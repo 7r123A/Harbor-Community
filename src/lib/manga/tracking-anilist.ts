@@ -24,7 +24,7 @@ const SEARCH = `query ($q: String) {
 const ENTRY = `query ($id: Int) {
   Media(id: $id, type: MANGA) {
     chapters
-    mediaListEntry { progress }
+    mediaListEntry { progress status }
   }
 }`;
 
@@ -135,28 +135,35 @@ export async function pushAnilistManga(
     const mediaId = Number(mediaIdStr);
     if (!Number.isFinite(mediaId)) return { result: "title-miss", id: null };
     const cur = await anilistRequest<{
-      Media: { chapters: number | null; mediaListEntry: { progress: number } | null } | null;
+      Media: {
+        chapters: number | null;
+        mediaListEntry: { progress: number; status?: string | null } | null;
+      } | null;
     }>(ENTRY, { id: mediaId }, undefined, false, options.signal);
     const media = cur?.Media;
     if (!media) return { result: "title-miss", id: null };
     const existing = media.mediaListEntry?.progress ?? 0;
-    if (chapter <= existing) return { result: "noop", id: mediaIdStr, progress: existing };
+    const alreadyCompleted = media.mediaListEntry?.status === "COMPLETED";
+    const progress = Math.max(existing, chapter);
+    if (chapter <= existing && (!options.completed || alreadyCompleted))
+      return { result: "noop", id: mediaIdStr, progress: existing };
     if (options.signal?.aborted || options.beforeWrite?.() === false)
       return { result: "cancelled", id: mediaIdStr };
     const total = media.chapters ?? 0;
-    const status = total > 0 && chapter >= total ? "COMPLETED" : "CURRENT";
+    const status =
+      options.completed === true || (total > 0 && chapter >= total) ? "COMPLETED" : "CURRENT";
     const saved = await anilistRequest<{ SaveMediaListEntry: { progress: number } | null }>(
       SAVE,
-      { mediaId, progress: chapter, status },
+      { mediaId, progress, status },
       undefined,
       false,
       options.signal,
     );
-    const result = saved?.SaveMediaListEntry?.progress === chapter ? "synced" : "error";
+    const result = saved?.SaveMediaListEntry?.progress === progress ? "synced" : "error";
     return {
       result,
       id: result === "error" ? null : mediaIdStr,
-      progress: result === "synced" ? chapter : undefined,
+      progress: result === "synced" ? progress : undefined,
     };
   } catch {
     return { result: "error", id: null };

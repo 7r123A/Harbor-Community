@@ -83,6 +83,7 @@ test("root Refresh and the original File menu reload the same window without nav
     "@/components/icons/harbor-mark": { HarborMark: empty },
     "@/components/parental-pin-modal": { ParentalPinModal: empty },
     "@/lib/i18n": { useT: () => identity },
+    "@/lib/harbor-logo": { useHarborLogo: () => ({ mark: null, wordmark: null }) },
     "@/lib/settings": { useSettings: () => ({ settings, update: empty }) },
     "@/lib/view": { useView: () => view },
     "@/lib/playback-history": {

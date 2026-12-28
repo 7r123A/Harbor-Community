@@ -27,6 +27,7 @@ import { useSidebarNavigation } from "@/chrome/context-page-navigation";
 import { AvatarImage } from "@/components/avatar-image";
 import { DmUnreadBadge } from "@/components/dm/dm-unread-badge";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { MobileTabBarSurface } from "@/components/mobile-tab-bar-surface";
 import { ParentalPinModal } from "@/components/parental-pin-modal";
 import { useAuth } from "@/lib/auth";
@@ -89,6 +90,7 @@ export function MobileDesktopNavigation({
   const { user } = useAuth();
   const { activeProfile } = useProfiles();
   const { settings, update } = useSettings();
+  const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
   const author = useSyncExternalStore(subscribeAuthor, currentAuthor);
   const dmUnread = useDmUnreadBadgeCount();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -269,8 +271,28 @@ export function MobileDesktopNavigation({
             <ArrowLeft size={20} className="dir-icon" />
           </button>
         )}
-        <HarborMark className="size-7 shrink-0 text-accent" />
-        <span className="truncate font-display text-[24px] font-medium tracking-tight">Harbor</span>
+        {customMark ? (
+          <img
+            src={customMark}
+            alt=""
+            draggable={false}
+            className="size-7 shrink-0 object-contain"
+          />
+        ) : (
+          <HarborMark className="size-7 shrink-0 text-accent" />
+        )}
+        {customWordmark ? (
+          <img
+            src={customWordmark}
+            alt=""
+            draggable={false}
+            className="h-7 w-auto max-w-[180px] object-contain"
+          />
+        ) : (
+          <span className="truncate font-display text-[24px] font-medium tracking-tight">
+            Harbor
+          </span>
+        )}
         {!kid && (
           <button
             type="button"

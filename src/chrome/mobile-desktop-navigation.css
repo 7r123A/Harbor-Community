@@ -1916,7 +1916,7 @@ html[data-harbor-phone-layout] [data-stream-check] button {
   display: none;
 }
 [data-phone-tools] > .grid > :last-child {
-  flex: 1;
+  flex: 1 0 100%;
   justify-content: flex-start;
   margin-inline: -6px;
 }
@@ -1980,7 +1980,7 @@ html[data-harbor-phone-layout] [data-stream-check] button {
   border-radius: 16px;
   background: var(--color-raised);
 }
-[data-player-tools]
+[data-phone-tools] [data-player-tools]
   [data-player-tool-control]
   button:not([data-player-tool-control] :is([data-tv-focus-scope], [data-tool-popup]) *) {
   flex-direction: row;

@@ -122,6 +122,12 @@ export function SpeedMenu({
     if (sleep.mode.kind === "end_next_episode") return t("+{n} ep", { n: sleep.mode.remaining });
     return null;
   })();
+  const sleepShort =
+    sleep?.mode.kind === "end_episode"
+      ? "|"
+      : sleep?.mode.kind === "end_next_episode"
+        ? `+${sleep.mode.remaining}`
+        : undefined;
 
   const addSpeed = (raw: number) => {
     const v = Math.round(raw * 100) / 100;
@@ -184,7 +190,10 @@ export function SpeedMenu({
             <Gauge size={22} strokeWidth={1.9} />
           )}
           {sleepActive && sleepLabel ? (
-            <span className="flex items-center gap-0.5 text-[11px] font-bold tabular-nums tracking-wider">
+            <span
+              data-short={sleepShort}
+              className="flex items-center gap-0.5 text-[11px] font-bold tabular-nums tracking-wider"
+            >
               <Clock size={11} strokeWidth={2.4} />
               {sleepLabel}
             </span>

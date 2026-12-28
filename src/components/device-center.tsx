@@ -14,6 +14,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { LanPairSession, pairFailureText, usePairedHarbors } from "@/lib/lan-trust";
+import { countdown, PAIR_HOST_TTL_MS } from "@/lib/lan-pair-host";
 import { hostTrustStore } from "@/lib/lan-trust-host";
 import { useTvField } from "@/lib/use-tv-field";
 import { WEB_PORT } from "@/lib/remote/protocol";
@@ -211,6 +212,9 @@ export function PairDevice({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [codeFrom, setCodeFrom] = useState("");
+  // Counted from here: the other device may have a different time of day.
+  const [codeEnds, setCodeEnds] = useState(0);
+  const [now, setNow] = useState(0);
   const field = useRef<HTMLInputElement>(null);
   const tvField = useTvField();
   // A TV pairs by connecting here, so this side only holds it as trusted.
@@ -242,6 +246,16 @@ export function PairDevice({
     if (manual || waiting) field.current?.focus();
   }, [manual, waiting]);
   useEffect(() => () => session.current?.close(), []);
+  useEffect(() => {
+    if (!waiting) return;
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, [waiting]);
+  useEffect(() => {
+    if (!waiting || busy || now < codeEnds) return;
+    reset();
+    setError(t(pairFailureText("expired")));
+  }, [waiting, busy, now, codeEnds, t]);
 
   function reset() {
     session.current?.close();
@@ -273,6 +287,8 @@ export function PairDevice({
         const opened = await s.open();
         if (!opened.ok) throw opened.code;
         setCodeFrom(target?.name || host);
+        setNow(Date.now());
+        setCodeEnds(Date.now() + PAIR_HOST_TTL_MS);
         setWaiting(true);
       } else {
         const res = await session.current.submit(code);
@@ -307,6 +323,11 @@ export function PairDevice({
       {waiting && (
         <p className="px-4 pt-3 text-sm text-ink-muted" role="status">
           {t("devices.codeShownOn", { name: codeFrom })}
+        </p>
+      )}
+      {waiting && (
+        <p className="px-4 pt-1 text-sm tabular-nums text-ink-muted" role="timer">
+          {t("Code expires in {left}", { left: countdown(codeEnds, now) })}
         </p>
       )}
       {!external && !manual && !waiting ? (

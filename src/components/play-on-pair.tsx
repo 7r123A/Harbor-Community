@@ -2,6 +2,7 @@ import { AlertCircle, Check, Loader2, Tv, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n";
+import { countdown } from "@/lib/lan-pair-host";
 import {
   LanPairSession,
   PAIR_CODE_LEN,
@@ -57,13 +58,6 @@ export function PlayOnPairHost() {
   const instance = usePairFlowTarget();
   if (!instance) return null;
   return <PairPanel key={instance.id} instance={instance} />;
-}
-
-function countdown(expiresAt: number, now: number): string {
-  const left = Math.max(0, Math.round((expiresAt - now) / 1000));
-  const mins = Math.floor(left / 60);
-  const secs = left % 60;
-  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
 function PairPanel({ instance }: { instance: HarborInstance }) {

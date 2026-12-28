@@ -192,13 +192,14 @@ function DeviceGrid({ active }: { active: boolean }) {
                             />
                           )}
                           {local
-                            ? t("devices.local")
+                            ? [t("devices.local"), card.address].filter(Boolean).join(" · ")
                             : connected
                               ? t("Connected")
                               : connectionsOff && !external && !card.dials
                                 ? t("devices.connectionsOff")
                                 : t(card.unpaired ? "devices.unpaired" : "Offline")}
                         </p>
+                        {card.hint && <p className="mt-1 text-sm text-ink-muted">{t(card.hint)}</p>}
                         {card.syncedAt !== undefined && (
                           <p className="mt-1 text-sm text-ink-subtle">
                             {confirm === id

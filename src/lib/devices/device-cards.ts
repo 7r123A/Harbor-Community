@@ -1,7 +1,10 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { forgetPairing, usePairedHarbors, type LanSelf } from "@/lib/lan-trust";
 import { hostTrustStore } from "@/lib/lan-trust-host";
 import { isMobileDevice, isTvDevice, osClass } from "@/lib/platform";
+import { useSettings } from "@/lib/settings";
+import { useOwnAddress } from "./own-address";
 import { noteRemoved, noteUnpaired } from "./unpaired";
 import { configureDevices, deviceIdentity, refusedBy, useDevices, type Options } from "./network";
 
@@ -26,6 +29,10 @@ export type DeviceCard = {
   syncedAt?: number;
   /** Address of a peer that lets this device edit its settings. */
   manageHost?: string;
+  /** Where other devices find this one, on its own card only. */
+  address?: string;
+  /** Text key: why the device may be out of reach. */
+  hint?: "devices.offlineHint" | "devices.selfBlocked";
 };
 
 /** Everything both device pages list, with this device first. */
@@ -35,6 +42,9 @@ export function useDeviceCards(): DeviceCard[] {
   const store = hostTrustStore();
   const trusted = useSyncExternalStore(store.subscribe, store.peers);
   const [self, setSelf] = useState<LanSelf>();
+  const { settings } = useSettings();
+  const own = useOwnAddress();
+  const connectionsOff = isTauri() && !settings.remoteControlEnabled;
   useEffect(() => {
     void deviceIdentity()
       .then(setSelf)
@@ -70,11 +80,25 @@ export function useDeviceCards(): DeviceCard[] {
     const outbound = paired.some((p) => p.peerId === id);
     const canConnect = outbound && !options.peers.includes(id);
     const roles = outbound && !canConnect;
+    const external = externalIds.has(id);
+    const connected = links.some(([l]) => l.id === id);
+    const unpaired = roles && refusedBy(id);
+    // Those cards already say what to do.
+    const explained =
+      connected || unpaired || canConnect || (connectionsOff && !external && !roles);
     return {
       ...card,
-      external: externalIds.has(id),
-      connected: links.some(([l]) => l.id === id),
-      unpaired: roles && refusedBy(id),
+      external,
+      connected,
+      unpaired,
+      ...(id ? {} : { address: own.address }),
+      hint: !id
+        ? own.blocked
+          ? ("devices.selfBlocked" as const)
+          : undefined
+        : explained
+          ? undefined
+          : ("devices.offlineHint" as const),
       processing,
       p2p,
       showProcessing: roles && (!!caps?.processor || processing),

@@ -64,6 +64,10 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "إقران أجهزتي تلقائيًا",
   "devices.unpaired": "لم يعد مقترنًا. انسَه ثم أقرنه مرة أخرى.",
   "devices.connectionsOff": "الاتصالات متوقفة",
+  "devices.offlineHint":
+    "افتح Harbor هناك وأبقِ الجهازين على الشبكة نفسها. قد يمنع الاتصالَ أيضًا جدارُ حماية أو VPN.",
+  "devices.selfBlocked":
+    "لا تستطيع الأجهزة الأخرى الوصول إلى هذا الجهاز. اسمح بالاتصالات الواردة لتطبيق Harbor في جدار الحماية أو تطبيق الأمان.",
   "devices.accountPaired": "تم الإقران عبر حساب Harbor الخاص بك",
   "devices.accountPairedOn": "تم الإقران عبر حساب Harbor الخاص بك في {date}",
   "devices.forgetHere": "نسيان على هذا الجهاز",

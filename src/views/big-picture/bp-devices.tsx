@@ -274,7 +274,7 @@ function DevicesPage() {
         name={name}
         status={
           !id
-            ? t("devices.local")
+            ? [t("devices.local"), card.address].filter(Boolean).join(" · ")
             : card.connected
               ? t("Connected")
               : connectionsOff && !card.external && !card.dials
@@ -283,6 +283,7 @@ function DevicesPage() {
         }
         on={!id || card.connected}
       >
+        {card.hint && <p className="mt-1 text-[0.85em] text-ink-muted">{t(card.hint)}</p>}
         {card.syncedAt !== undefined && (
           <p className="mt-1 text-[0.85em] text-ink-muted">
             {confirm === id

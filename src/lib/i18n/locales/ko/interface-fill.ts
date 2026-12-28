@@ -393,6 +393,7 @@ export default {
   "Turn off pre-download notifications": "미리 다운로드 알림 끄기",
   "Turn on pre-download notifications": "미리 다운로드 알림 켜기",
   "Toggle off and on to retry": "다시 시도하려면 껐다가 켜세요",
+  "{episode} is ready to watch": "{episode} 시청 준비 완료",
   "Download completed": "다운로드 완료",
   "Download queued · {pct}%": "다운로드 대기 중 · {pct}%",
   "Searching in the background": "백그라운드에서 검색 중",

@@ -391,6 +391,7 @@ export default {
   "Turn off pre-download notifications": "Tắt thông báo tải trước",
   "Turn on pre-download notifications": "Bật thông báo tải trước",
   "Toggle off and on to retry": "Tắt rồi bật lại để thử lại",
+  "{episode} is ready to watch": "{episode} đã sẵn sàng để xem",
   "Download completed": "Đã tải xuống xong",
   "Download queued · {pct}%": "Đang chờ tải xuống · {pct}%",
   "Searching in the background": "Đang tìm trong nền",

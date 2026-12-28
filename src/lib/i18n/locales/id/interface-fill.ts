@@ -396,6 +396,7 @@ export default {
   "Turn off pre-download notifications": "Nonaktifkan notifikasi unduhan awal",
   "Turn on pre-download notifications": "Aktifkan notifikasi unduhan awal",
   "Toggle off and on to retry": "Nonaktifkan lalu aktifkan lagi untuk mencoba ulang",
+  "{episode} is ready to watch": "{episode} siap ditonton",
   "Download completed": "Unduhan selesai",
   "Download queued · {pct}%": "Unduhan dalam antrean · {pct}%",
   "Searching in the background": "Mencari di latar belakang",

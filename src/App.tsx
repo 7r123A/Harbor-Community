@@ -147,6 +147,7 @@ import { authToken, currentAuthor } from "@/lib/theme-auth";
 import { startAddonListRepair } from "@/lib/account/late-addon-list";
 import { startSessionRefresh } from "@/lib/account/session-refresh-runner";
 import { useAutoDownloadRunner } from "@/lib/auto-download/runner";
+import { useReadyEpisodeNotices } from "@/lib/auto-download/ready";
 import { RemindersRunner } from "@/lib/reminders-runner";
 import { GameDownloadNotificationsRunner } from "@/lib/games/download-notifications-runner";
 import { GameSourceAlertsRunner } from "@/lib/games/source-alerts-runner";
@@ -865,6 +866,7 @@ function TogetherFloater() {
 
 function AutoDownloadRunner() {
   useAutoDownloadRunner();
+  useReadyEpisodeNotices();
   return null;
 }
 

@@ -404,6 +404,7 @@ export default {
   "Turn off pre-download notifications": "Disattiva notifiche di download anticipato",
   "Turn on pre-download notifications": "Attiva notifiche di download anticipato",
   "Toggle off and on to retry": "Disattiva e riattiva per riprovare",
+  "{episode} is ready to watch": "{episode} è pronto da guardare",
   "Download completed": "Download completato",
   "Download queued · {pct}%": "Download in coda · {pct}%",
   "Searching in the background": "Ricerca in background",

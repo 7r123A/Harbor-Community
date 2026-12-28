@@ -3026,6 +3026,7 @@ const uiFallback: Record<string, string> = {
   "Download {height}p": "Download {height}p",
   "Download {language} model": "Download {language} model",
   "Download a Moonshine language model?": "Download a Moonshine language model?",
+  "{episode} is ready to watch": "{episode} is ready to watch",
   "Download completed": "Download completed",
   "Download language model": "Download language model",
   "Download missing models": "Download missing models",

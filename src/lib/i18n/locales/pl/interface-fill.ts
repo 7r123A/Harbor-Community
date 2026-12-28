@@ -405,6 +405,7 @@ export default {
   "Turn off pre-download notifications": "Wyłącz powiadomienia o pobieraniu z wyprzedzeniem",
   "Turn on pre-download notifications": "Włącz powiadomienia o pobieraniu z wyprzedzeniem",
   "Toggle off and on to retry": "Wyłącz i włącz ponownie, aby spróbować jeszcze raz",
+  "{episode} is ready to watch": "{episode} jest gotowy do obejrzenia",
   "Download completed": "Pobieranie zakończone",
   "Download queued · {pct}%": "Pobieranie w kolejce · {pct}%",
   "Searching in the background": "Wyszukiwanie w tle",

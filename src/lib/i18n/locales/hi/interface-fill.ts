@@ -385,6 +385,7 @@ export default {
   "Turn off pre-download notifications": "प्री-डाउनलोड के नोटिफ़िकेशन बंद करें",
   "Turn on pre-download notifications": "प्री-डाउनलोड के नोटिफ़िकेशन चालू करें",
   "Toggle off and on to retry": "फिर कोशिश करने के लिए बंद करके चालू करें",
+  "{episode} is ready to watch": "{episode} देखने के लिए तैयार है",
   "Download completed": "डाउनलोड पूरा हुआ",
   "Download queued · {pct}%": "डाउनलोड क्यू में है · {pct}%",
   "Searching in the background": "बैकग्राउंड में खोज जारी है",

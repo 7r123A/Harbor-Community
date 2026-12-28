@@ -400,6 +400,7 @@ export default {
   "Turn off pre-download notifications": "先行ダウンロードの通知をオフにする",
   "Turn on pre-download notifications": "先行ダウンロードの通知をオンにする",
   "Toggle off and on to retry": "一度オフにしてからオンにすると再試行できます",
+  "{episode} is ready to watch": "{episode} を視聴できます",
   "Download completed": "ダウンロード完了",
   "Download queued · {pct}%": "ダウンロード待ち · {pct}%",
   "Searching in the background": "バックグラウンドで検索中",

@@ -399,6 +399,7 @@ export default {
   "Turn off pre-download notifications": "Desativar notificações de download antecipado",
   "Turn on pre-download notifications": "Ativar notificações de download antecipado",
   "Toggle off and on to retry": "Desative e reative para tentar novamente",
+  "{episode} is ready to watch": "{episode} está pronto para assistir",
   "Download completed": "Download concluído",
   "Download queued · {pct}%": "Download na fila · {pct}%",
   "Searching in the background": "Buscando em segundo plano",

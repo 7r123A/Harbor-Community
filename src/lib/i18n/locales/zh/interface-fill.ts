@@ -379,6 +379,7 @@ export default {
   "Turn off pre-download notifications": "关闭预下载通知",
   "Turn on pre-download notifications": "开启预下载通知",
   "Toggle off and on to retry": "关闭后重新开启即可重试",
+  "{episode} is ready to watch": "{episode} 可以观看了",
   "Download completed": "下载完成",
   "Download queued · {pct}%": "下载已排队 · {pct}%",
   "Searching in the background": "正在后台搜索",

@@ -399,6 +399,7 @@ export default {
   "Turn off pre-download notifications": "Отключить уведомления о предзагрузке",
   "Turn on pre-download notifications": "Включить уведомления о предзагрузке",
   "Toggle off and on to retry": "Чтобы повторить попытку, выключите и снова включите",
+  "{episode} is ready to watch": "{episode}: можно смотреть",
   "Download completed": "Загрузка завершена",
   "Download queued · {pct}%": "Загрузка в очереди · {pct}%",
   "Searching in the background": "Поиск в фоновом режиме",

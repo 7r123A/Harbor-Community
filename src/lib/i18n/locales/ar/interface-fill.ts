@@ -286,6 +286,7 @@ export default {
   "Turn off pre-download notifications": "إيقاف إشعارات التنزيل المسبق",
   "Turn on pre-download notifications": "تفعيل إشعارات التنزيل المسبق",
   "Toggle off and on to retry": "أوقف الخيار ثم فعّله لإعادة المحاولة",
+  "{episode} is ready to watch": "{episode} جاهزة للمشاهدة",
   "Download completed": "اكتمل التنزيل",
   "Download queued · {pct}%": "التنزيل في قائمة الانتظار · {pct}%",
   "Searching in the background": "جارٍ البحث في الخلفية",

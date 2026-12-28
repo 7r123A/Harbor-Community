@@ -391,6 +391,7 @@ export default {
   "Turn off pre-download notifications": "Önceden indirme bildirimlerini kapat",
   "Turn on pre-download notifications": "Önceden indirme bildirimlerini aç",
   "Toggle off and on to retry": "Yeniden denemek için kapatıp açın",
+  "{episode} is ready to watch": "{episode} izlenmeye hazır",
   "Download completed": "İndirme tamamlandı",
   "Download queued · {pct}%": "İndirme kuyruğa alındı · %{pct}",
   "Searching in the background": "Arka planda aranıyor",

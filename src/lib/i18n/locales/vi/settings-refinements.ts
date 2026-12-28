@@ -844,6 +844,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Điều khiển này chưa được ghép nối. Hãy quét lại mã QR trong phần cài đặt Harbor trên máy tính.",
   "Pair {name} with this Harbor?": "Ghép nối {name} với Harbor này?",
+  "Open Harbor to see the code.": "Mở Harbor để xem mã.",
   "Type this code on that computer. Only pair computers you trust.":
     "Nhập mã này trên máy tính đó. Chỉ ghép nối các máy tính bạn tin tưởng.",
   "Another computer": "Máy tính khác",

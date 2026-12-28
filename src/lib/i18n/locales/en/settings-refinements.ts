@@ -843,6 +843,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.",
   "Pair {name} with this Harbor?": "Pair {name} with this Harbor?",
+  "Open Harbor to see the code.": "Open Harbor to see the code.",
   "Type this code on that computer. Only pair computers you trust.":
     "Type this code on that computer. Only pair computers you trust.",
   "Another computer": "Another computer",

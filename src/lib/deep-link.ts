@@ -13,6 +13,8 @@ const EVENT = "harbor:deeplink-install";
 const OPEN_EVENT = "harbor:deeplink-open";
 const OPEN_LIST_EVENT = "harbor:deeplink-open-list";
 const PROFILE_EDIT_EVENT = "harbor:deeplink-profile-edit";
+/** For a notification that only has to bring Harbor to the front. */
+export const SHOW_HARBOR_LINK = "harbor://show";
 
 type DeepLinkDetail = { rawUrl: string };
 type DeepLinkOpen = { type: string; id: string; videoId?: string };
@@ -281,10 +283,8 @@ export async function startDeepLinkBridge(): Promise<() => void> {
         const u = e.payload;
         if (typeof u !== "string" || !u) return;
         const open = parseHarborOpen(u);
-        if (open) {
-          emitDeepLinkOpen(open);
-          void focusWindow();
-        }
+        if (open) emitDeepLinkOpen(open);
+        if (open || u === SHOW_HARBOR_LINK) void focusWindow();
       }),
     );
     let lastCap = "";

@@ -1,6 +1,7 @@
 import { KeyRound, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { announcePairing } from "@/lib/devices/pairing-notice";
 import { useT } from "@/lib/i18n";
 import { hostPairing } from "@/lib/remote/play-on-route";
 import { platformLabel } from "./play-on-lan";
@@ -13,10 +14,22 @@ function countdown(expiresAt: number, now: number): string {
 
 /** Shows the code another computer must type to pair with this Harbor, while a pairing is open. */
 export function PlayOnHostPairDialog() {
+  const t = useT();
   const pairing = hostPairing();
   const pending = useSyncExternalStore(pairing.subscribe, pairing.current, () => null);
   const [now, setNow] = useState(() => Date.now());
   const panelRef = useRef<HTMLDivElement>(null);
+  const announced = useRef<typeof pending>(null);
+
+  useEffect(() => {
+    if (!pending || announced.current === pending) return;
+    announced.current = pending;
+    const name = pending.peer.name || t("Another computer");
+    void announcePairing(
+      t("Pair {name} with this Harbor?", { name }),
+      t("Open Harbor to see the code."),
+    );
+  }, [pending, t]);
 
   useEffect(() => {
     if (!pending) return;

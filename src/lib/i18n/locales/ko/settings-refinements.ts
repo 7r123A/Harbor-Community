@@ -838,6 +838,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "이 리모컨은 페어링되지 않았습니다. 컴퓨터의 Harbor 설정에서 QR 코드를 다시 스캔하세요.",
   "Pair {name} with this Harbor?": "{name}을(를) 이 Harbor와 페어링할까요?",
+  "Open Harbor to see the code.": "Harbor를 열어 코드를 확인하세요.",
   "Type this code on that computer. Only pair computers you trust.":
     "해당 컴퓨터에 이 코드를 입력하세요. 신뢰하는 컴퓨터만 페어링하세요.",
   "Another computer": "다른 컴퓨터",

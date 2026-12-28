@@ -209,7 +209,8 @@ test("a panel owns Back and disarms the stage shortcut until it closes", (t) => 
     {
       ...mocks,
       "@/components/icons/adskip-icon": {},
-      "@/lib/gamepad/store": { useGamepads: () => [] },
+      "@/lib/gamepad/layout": {},
+      "@/lib/gamepad/use-pad-buttons": { usePadButtons: () => null },
       "./bp-up-next": {
         bpSurfaceVars: () => ({}),
         useBpStageRing() {},

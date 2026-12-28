@@ -691,7 +691,6 @@ const playback: Record<string, string> = {
   "When on, a connected controller moves focus around Harbor and drives the player. Turn it off to ignore all controllers.":
     "开启后，已连接的控制器可在 Harbor 中移动焦点并控制播放器。关闭后将忽略所有控制器。",
   "In the player": "在播放器中",
-  "Play or pause": "播放或暂停",
   "Seek back or forward": "快退或快进",
   "Volume up or down": "调高或调低音量",
   "Exit player": "退出播放器",

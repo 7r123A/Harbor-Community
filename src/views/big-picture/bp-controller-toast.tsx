@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNewPad } from "@/lib/gamepad/use-new-pad";
 import { useBpT } from "./bp-i18n";
 
 type Kind = "dualsense" | "xbox" | "generic";
@@ -98,26 +99,24 @@ function label(kind: Kind, t: (s: string) => string): string {
 }
 
 // A pad connecting is a moment, not a state, so this slides a card up from the
-// floor, holds it, and drops it. It listens to the browser's own connect event
-// rather than the app's gamepad store, so it fires even when controller-as-input
-// is switched off in settings, and reads DualSense and Xbox alike off gamepad.id.
+// floor, holds it, and drops it. It reads the app's gamepad store and never the
+// browser's own connect event: that one also fires for pads Harbor does not read,
+// which announced "Ready to play" over a controller that did nothing. On Android it
+// does worse. A single listener for it makes the WebView keep every controller key
+// for itself, so even the arrow presses Android sends for the D-pad never arrive.
 export function BpControllerToast() {
   const t = useBpT();
   const seqRef = useRef(0);
   const [pad, setPad] = useState<{ kind: Kind; key: number } | null>(null);
   const [shown, setShown] = useState(false);
 
-  // Chromium withholds gamepadconnected until the pad sends its first input, a
-  // privacy gate no path here can skip, so a freshly plugged pad announces on its
-  // first press rather than the instant it is seated.
-  useEffect(() => {
-    const onConnect = (e: GamepadEvent) => {
-      seqRef.current += 1;
-      setPad({ kind: classify(e.gamepad.id), key: seqRef.current });
-    };
-    window.addEventListener("gamepadconnected", onConnect);
-    return () => window.removeEventListener("gamepadconnected", onConnect);
-  }, []);
+  // Chromium withholds a pad until it sends its first input, a privacy gate no path
+  // here can skip, so a pad read by the page announces on its first press rather than
+  // the instant it is seated.
+  useNewPad((fresh) => {
+    seqRef.current += 1;
+    setPad({ kind: classify(fresh.name), key: seqRef.current });
+  });
 
   // In, hold, out, unmount, restarted whenever a newer pad supersedes this one.
   // Under reduced motion the token sheet flattens the transition to a cut, so the

@@ -26,7 +26,6 @@ const controllers: Record<string, string> = {
   Select: "تحديد",
   "B / Circle": "B / دائرة",
   Back: "رجوع",
-  "Play or pause": "تشغيل أو إيقاف مؤقت",
   "X / Square": "X / مربع",
   "Y / Triangle": "Y / مثلث",
   Subtitles: "الترجمة",

@@ -1,34 +1,49 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useSubTabs } from "./sub-tabs";
 import { fillStyle, SliderReset } from "@/components/slider";
 import { DEFAULT } from "@/lib/settings/defaults";
 import { Gamepad2 } from "./icons";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import {
+  confirmButton,
+  detectLayout,
+  padName,
+  type ControllerConfirm,
+  type Layout,
+} from "@/lib/gamepad/layout";
 import { useGamepads } from "@/lib/gamepad/store";
-import { ROW_DESC, Section, ToggleRow } from "./shared";
+import { isAndroid } from "@/lib/platform";
+import { ROW_DESC, Section, Segmented, ToggleRow } from "./shared";
 import { SettingGroup, SettingRow } from "./kit";
 import { ButtonGlyph, type GlyphKind } from "./controllers-panel/button-glyphs";
 import { ControllerPreview } from "./controllers-panel/controller-preview";
 import { CursorSection } from "./controllers-panel/cursor-section";
 
-type MapRow = { glyph: GlyphKind; action: string };
+/** "confirm" and "back" are the two face buttons the user can swap. */
+type MapRow = { glyph: GlyphKind | "confirm" | "back"; action: string };
 
 const BROWSE_MAP: MapRow[] = [
   { glyph: "dpad", action: "Move focus" },
-  { glyph: "south", action: "Select" },
-  { glyph: "east", action: "Back" },
+  { glyph: "confirm", action: "Select" },
+  { glyph: "back", action: "Back" },
   { glyph: "center", action: "Home" },
 ];
 
+const BIG_PICTURE_MAP: MapRow[] = [
+  { glyph: "north", action: "Quick panel" },
+  { glyph: "west", action: "Jump to the top bar" },
+  { glyph: "bumpers", action: "Switch tab" },
+];
+
 const PLAYER_MAP: MapRow[] = [
-  { glyph: "south", action: "Play or pause" },
+  { glyph: "confirm", action: "Play or pause, hold to speed up" },
   { glyph: "west", action: "Subtitles" },
   { glyph: "north", action: "Stats overlay" },
   { glyph: "bumpers", action: "Previous or next episode" },
   { glyph: "triggers", action: "Seek back or forward" },
   { glyph: "dpadVertical", action: "Volume up or down" },
-  { glyph: "east", action: "Exit player" },
+  { glyph: "back", action: "Exit player" },
 ];
 
 type Tab = "setup" | "mapping";
@@ -67,7 +82,8 @@ export function ControllersPanel() {
               value={enabled}
               onChange={(v) => update({ controllerSupportEnabled: v })}
             />
-            {enabled && (
+            {/* Android hands a controller to the app on screen and to no other. */}
+            {enabled && !isAndroid() && (
               <ToggleRow
                 label={t("Keep controlling Harbor in the background")}
                 sub={t(
@@ -104,7 +120,7 @@ export function ControllersPanel() {
               gamepads.map((pad) => (
                 <SettingRow
                   key={pad.id}
-                  label={pad.name}
+                  label={padName(pad.name)}
                   icon={<Gamepad2 size={20} strokeWidth={1.9} />}
                 >
                   <span className="flex items-center gap-2 text-[15.5px] leading-[22px] text-ink-muted">
@@ -122,10 +138,27 @@ export function ControllersPanel() {
           <Section
             title={t("Button map")}
             subtitle={t(
-              "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.",
+              "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.",
             )}
           >
+            <SettingRow
+              label={t("Confirm button")}
+              desc={t(
+                "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.",
+              )}
+            >
+              <Segmented
+                value={settings.controllerConfirm}
+                options={[
+                  { value: "auto" as ControllerConfirm, label: t("Automatic") },
+                  { value: "south" as ControllerConfirm, label: t("Bottom") },
+                  { value: "east" as ControllerConfirm, label: t("Right") },
+                ]}
+                onChange={(v) => update({ controllerConfirm: v })}
+              />
+            </SettingRow>
             <MapGroup heading={t("Browsing")} rows={BROWSE_MAP} />
+            <MapGroup heading={t("Big Picture")} rows={BIG_PICTURE_MAP} />
             <MapGroup heading={t("In the player")} rows={PLAYER_MAP} />
           </Section>
 
@@ -179,14 +212,26 @@ export function ControllersPanel() {
 
 function MapGroup({ heading, rows }: { heading: string; rows: MapRow[] }) {
   const t = useT();
+  const { settings } = useSettings();
+  const connected = detectLayout(useGamepads().map((pad) => pad.name));
+  const layouts: Layout[] = connected ? [connected] : ["xbox", "ps"];
+  const kindOn = (glyph: MapRow["glyph"], layout: Layout): GlyphKind => {
+    if (glyph !== "confirm" && glyph !== "back") return glyph;
+    const confirm = confirmButton(settings.controllerConfirm, layout);
+    if (glyph === "confirm") return confirm;
+    return confirm === "south" ? "east" : "south";
+  };
   return (
     <SettingGroup label={heading}>
       {rows.map((row) => (
         <SettingRow key={row.glyph + row.action} label={t(row.action)}>
           <span className="flex shrink-0 items-center gap-2.5 text-ink">
-            <ButtonGlyph kind={row.glyph} pad="xbox" />
-            <span className="h-5 w-px shrink-0 bg-edge-soft" />
-            <ButtonGlyph kind={row.glyph} pad="ps" />
+            {layouts.map((layout, i) => (
+              <Fragment key={layout}>
+                {i > 0 && <span className="h-5 w-px shrink-0 bg-edge-soft" />}
+                <ButtonGlyph kind={kindOn(row.glyph, layout)} pad={layout} />
+              </Fragment>
+            ))}
           </span>
         </SettingRow>
       ))}

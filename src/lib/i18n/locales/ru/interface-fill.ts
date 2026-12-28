@@ -2453,8 +2453,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "Ограничивает число оценок на постере. Лишние оценки в конце списка скрываются. Включено: {n}.",
   "Saturation and brightness": "Насыщенность и яркость",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "Назначение кнопок в разных ситуациях. Сначала показаны значки Xbox, затем PlayStation. Раскладку изменить нельзя.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "Что делает каждая кнопка. Подключённый контроллер показывает свои кнопки, иначе сначала Xbox, затем PlayStation.",
+  "Confirm button": "Кнопка подтверждения",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "Кнопка выбора. Другая возвращает назад. В автоматическом режиме на контроллерах Nintendo это A справа, а на всех остальных нижняя кнопка.",
+  "Jump to the top bar": "Перейти к верхней панели",
+  "Play or pause, hold to speed up": "Воспроизведение или пауза, удерживайте для ускорения",
   "Press Esc to stop.": "Нажмите Esc для остановки.",
   "On the pad, hold {button} to stop.": "Для остановки удерживайте {button} на контроллере.",
   "Show cursor": "Показывать курсор",

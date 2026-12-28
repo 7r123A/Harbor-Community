@@ -1,13 +1,11 @@
 import { dispatchTvNav } from "@/lib/keyboard-navigation";
 import type { RemoteNavKey } from "./protocol";
 
-export function pressBigPictureKey(code: string): void {
+export function pressBigPictureKey(code: string, repeat = false): void {
   const target = document.activeElement ?? window;
-  for (const type of ["keydown", "keyup"]) {
-    target.dispatchEvent(
-      new KeyboardEvent(type, { key: code, code, bubbles: true, cancelable: true }),
-    );
-  }
+  const init = { key: code, code, bubbles: true, cancelable: true };
+  target.dispatchEvent(new KeyboardEvent("keydown", { ...init, repeat }));
+  target.dispatchEvent(new KeyboardEvent("keyup", init));
 }
 
 /** Phone touchpad → host library focus (select/back are imperative; arrows reuse key nav). */

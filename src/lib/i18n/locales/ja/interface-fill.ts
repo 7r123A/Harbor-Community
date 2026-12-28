@@ -2348,8 +2348,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "ポスターに表示する評価バッジの数を制限します。上限を超えた分は末尾から非表示になります。現在{n}件が有効です。",
   "Saturation and brightness": "彩度と明るさ",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "場面ごとのボタンの割り当てです。Xbox、PlayStationの順にボタン記号を表示します。配置は固定で変更できません。",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "各ボタンの役割です。接続中のコントローラーがあればそのボタンを表示し、なければ Xbox、PlayStation の順に表示します。",
+  "Confirm button": "決定ボタン",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "選択に使うボタンです。もう一方は戻るになります。自動では、Nintendo のコントローラーは右側の A、それ以外は下のボタンになります。",
+  "Jump to the top bar": "上部バーへ移動",
+  "Play or pause, hold to speed up": "再生または一時停止、長押しで早送り再生",
   "Press Esc to stop.": "Escで停止します。",
   "On the pad, hold {button} to stop.": "コントローラーでは{button}を長押しして停止します。",
   "Show cursor": "カーソルを表示",

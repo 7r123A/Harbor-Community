@@ -3,13 +3,18 @@ import type { GpButton } from "@/lib/gamepad/protocol";
 import { liveAxes, subscribeLive, useLiveButtons } from "@/lib/gamepad/live";
 import { useT } from "@/lib/i18n";
 import { DUALSENSE_ART, XBOX_ART, type PadArt, type PadPart } from "./pad-art";
+import { buttonLabel } from "@/lib/gamepad/layout";
 import { detectLayout, type Layout } from "./controller-shape";
 import { useLatchedButtons } from "./use-latched-buttons";
 
 export { detectLayout };
 export type { Layout };
 
-const ART: Record<Layout, PadArt> = { xbox: XBOX_ART, ps: DUALSENSE_ART };
+// A Switch pad has its sticks and D-pad where Xbox has them. Only the prints on it differ.
+const ART: Record<Layout, PadArt> = { xbox: XBOX_ART, ps: DUALSENSE_ART, nintendo: XBOX_ART };
+
+const FACE_R = 44;
+const GUIDE_R = 53;
 
 const BUTTON: Record<string, GpButton> = {
   faceN: "north",
@@ -57,11 +62,13 @@ function travelOf(art: PadArt, k: "stickL" | "stickR"): number {
 const TRIGGER_LABEL: Record<Layout, [string, string]> = {
   xbox: ["LT", "RT"],
   ps: ["L2", "R2"],
+  nintendo: ["ZL", "ZR"],
 };
 
 const SHOULDER_X: Record<Layout, [number, number]> = {
   xbox: [282, 751],
   ps: [227, 797],
+  nintendo: [282, 751],
 };
 
 const PS_BUMPER: Array<[number, number]> = [
@@ -131,6 +138,49 @@ function buildSequence(art: PadArt): Slot[] {
     }
   });
   return seq;
+}
+
+/** What Nintendo prints on the pad, over the Xbox letters and logo of the shared drawing. */
+function NintendoPrints({ down }: { down: (b: GpButton) => boolean }) {
+  const at = XBOX_ART.centers;
+  return (
+    <>
+      <circle
+        cx={at.guide![0]}
+        cy={at.guide![1]}
+        r={GUIDE_R}
+        fill={down("guide") ? "var(--color-accent)" : "#2c2c2b"}
+        style={{ transition: "fill 110ms ease-in-out" }}
+      />
+      {(["faceN", "faceE", "faceS", "faceW"] as const).map((face) => {
+        const [cx, cy] = at[face]!;
+        const button = BUTTON[face]!;
+        const on = down(button);
+        return (
+          <g key={face}>
+            <circle
+              cx={cx}
+              cy={cy}
+              r={FACE_R}
+              fill={on ? "var(--color-accent)" : "#343332"}
+              style={{ transition: "fill 110ms ease-in-out" }}
+            />
+            <text
+              x={cx}
+              y={cy + 2}
+              dominantBaseline="central"
+              textAnchor="middle"
+              fontSize={52}
+              fontWeight={700}
+              fill="#e9e9e7"
+            >
+              {buttonLabel(button, "nintendo")}
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
 }
 
 export function ControllerSvg({ layout, compact }: { layout: Layout; compact?: boolean }) {
@@ -248,7 +298,7 @@ export function ControllerSvg({ layout, compact }: { layout: Layout; compact?: b
             <path d={art.bodyClip} />
           </clipPath>
         )}
-        {layout === "xbox" && cross && (
+        {layout !== "ps" && cross && (
           <clipPath id="xbox-dpad">
             <path d={cross} />
           </clipPath>
@@ -311,7 +361,9 @@ export function ControllerSvg({ layout, compact }: { layout: Layout; compact?: b
         );
       })}
 
-      {layout === "xbox" &&
+      {layout === "nintendo" && <NintendoPrints down={down} />}
+
+      {layout !== "ps" &&
         dpad &&
         cross &&
         DPAD_ARMS.filter(({ b }) => down(b)).map(({ b, box }) => {

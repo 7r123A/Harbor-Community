@@ -15,7 +15,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useGamepads } from "@/lib/gamepad/store";
+import { buttonLabel } from "@/lib/gamepad/layout";
+import { usePadButtons } from "@/lib/gamepad/use-pad-buttons";
 import { useParental, type HiddenTabs, type LockableTab } from "@/lib/parental";
 import { useSettings } from "@/lib/settings";
 import {
@@ -308,7 +309,7 @@ function BpShoulderHint({ label }: { label: string }) {
 export function BpTopBar({ active, onMore }: { active: BigPictureTabKind; onMore: () => void }) {
   const t = useBpT();
   const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
-  const usingPad = useGamepads().length > 0;
+  const pad = usePadButtons();
   const gate = useBpTabGate();
   const tabs = useMemo(() => visibleTabs(gate), [gate]);
   // Settings leaves the strip for the far right, but it stays in the same track
@@ -423,7 +424,7 @@ export function BpTopBar({ active, onMore }: { active: BigPictureTabKind; onMore
         data-bp-row
         className="pointer-events-auto relative col-start-2 flex min-w-0 items-center gap-[clamp(8px,0.9vw,16px)]"
       >
-        {usingPad && <BpShoulderHint label="L1" />}
+        {pad && <BpShoulderHint label={buttonLabel("lb", pad.layout)} />}
         <div ref={trackRef} data-bp-scroll-x className={TAB_TRACK}>
           {buttons}
           {/* The profile joins Settings in the same track for the same reason
@@ -464,7 +465,7 @@ export function BpTopBar({ active, onMore }: { active: BigPictureTabKind; onMore
             )}
           </span>
         </div>
-        {usingPad && <BpShoulderHint label="R1" />}
+        {pad && <BpShoulderHint label={buttonLabel("rb", pad.layout)} />}
         <BpTabHint hint={hint} />
       </nav>
 

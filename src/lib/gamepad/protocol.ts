@@ -17,6 +17,8 @@ export type GpButton =
   | "dleft"
   | "dright";
 
+export type FaceButton = Extract<GpButton, "south" | "east" | "north" | "west">;
+
 export type GpAxis = "lx" | "ly" | "rx" | "ry";
 
 export type GamepadInfo = { id: number; name: string };

@@ -26,7 +26,6 @@ const controllers: Record<string, string> = {
   Select: "Selecionar",
   "B / Circle": "B / Círculo",
   Back: "Voltar",
-  "Play or pause": "Reproduzir ou pausar",
   "X / Square": "X / Quadrado",
   "Y / Triangle": "Y / Triângulo",
   Subtitles: "Legendas",

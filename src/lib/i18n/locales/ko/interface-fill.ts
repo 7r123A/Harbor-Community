@@ -2439,8 +2439,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "포스터에 표시할 평점 배지 수를 제한합니다. 한도를 넘으면 뒤쪽 배지부터 숨깁니다. 현재 {n}개가 켜져 있습니다.",
   "Saturation and brightness": "채도 및 밝기",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "상황별 버튼 기능입니다. Xbox 기호가 먼저, PlayStation 기호가 그다음에 표시됩니다. 배치는 고정되어 변경할 수 없습니다.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "각 버튼의 기능입니다. 연결된 컨트롤러가 있으면 해당 버튼을 표시하고, 없으면 Xbox, PlayStation 순으로 표시합니다.",
+  "Confirm button": "확인 버튼",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "선택하는 버튼입니다. 다른 버튼은 뒤로 가기입니다. 자동은 Nintendo 컨트롤러에서는 오른쪽 A를, 그 외에는 아래쪽 버튼을 사용합니다.",
+  "Jump to the top bar": "상단 바로 이동",
+  "Play or pause, hold to speed up": "재생 또는 일시정지, 길게 누르면 빠르게 재생",
   "Press Esc to stop.": "중지하려면 Esc를 누르세요.",
   "On the pad, hold {button} to stop.": "게임패드에서는 {button} 버튼을 길게 눌러 중지하세요.",
   "Show cursor": "커서 표시",

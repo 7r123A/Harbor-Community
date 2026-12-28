@@ -9768,6 +9768,23 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Confirm button",
+    section: "controllers",
+    tab: "mapping",
+    anchorTitle: "Button map",
+    keywords: [
+      "confirm button",
+      "select button",
+      "swap a and b",
+      "swap buttons",
+      "nintendo layout",
+      "nintendo switch",
+      "pro controller",
+      "a button on the right",
+      "back button",
+    ],
+  },
+  {
     label: "Test controller",
     section: "controllers",
     tab: "setup",

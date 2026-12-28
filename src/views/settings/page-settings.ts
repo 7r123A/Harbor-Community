@@ -319,6 +319,7 @@ export const PAGE_SETTINGS: Partial<Record<SectionId, ReadonlyArray<keyof Settin
     "controllerCursorHideMs",
     "controllerKeyboardSize",
     "controllerRepeatMs",
+    "controllerConfirm",
     "controllerInitialDelayMs",
   ],
   theme: [

@@ -1,5 +1,6 @@
-import { useGamepads } from "@/lib/gamepad/store";
-import { detectLayout } from "@/lib/gamepad/layout";
+import { buttonLabel } from "@/lib/gamepad/layout";
+import type { FaceButton } from "@/lib/gamepad/protocol";
+import { usePadButtons, type PadButtons } from "@/lib/gamepad/use-pad-buttons";
 import { ButtonGlyph, type GlyphKind } from "@/components/gamepad-button-glyph";
 import { isAndroid, isWebTvBuild } from "@/lib/platform";
 import { BP_NAV_JUMP } from "./bp-logic";
@@ -20,34 +21,45 @@ export type BpAction =
   | "actions"
   | "advance";
 
-// Every other value in these three maps is a hardware key name, which is why
-// they are not translated. The gesture hints stay pure glyphs for the same
-// reason: the word "Hold" belongs in the label, where useBpT can reach it.
-const PAD_GLYPH: Partial<Record<BpAction, string>> = {
-  select: "A",
-  toggle: "A",
-  type: "A",
-  back: "B",
-  exit: "B",
-  search: "Y",
-  quick: "Y",
-  phone: "Y",
-  tabs: "LB / RB",
-  actions: "▼",
-  advance: "▼",
-};
+// Which button does it, where it sits on the pad. Select and Back move with the pad's maker and
+// the user's choice, so their names have to be looked up and never written down here.
+function padButton(action: BpAction, pad: PadButtons): FaceButton | null {
+  switch (action) {
+    case "select":
+    case "toggle":
+    case "type":
+      return pad.select;
+    case "back":
+    case "exit":
+      return pad.back;
+    case "search":
+    case "quick":
+    case "phone":
+      return "north";
+    case "nav":
+      return "west";
+    default:
+      return null;
+  }
+}
 
-const PS_GLYPH: Partial<Record<BpAction, { kind: GlyphKind; label: string }>> = {
-  select: { kind: "south", label: "×" },
-  toggle: { kind: "south", label: "×" },
-  type: { kind: "south", label: "×" },
-  back: { kind: "east", label: "○" },
-  exit: { kind: "east", label: "○" },
-  search: { kind: "north", label: "△" },
-  quick: { kind: "north", label: "△" },
-  phone: { kind: "north", label: "△" },
-  tabs: { kind: "bumpers", label: "L1 / R1" },
-};
+// Hardware key names, here and in the two maps below, which is why they are not translated. The
+// gesture hints stay pure glyphs for the same reason: the word "Hold" belongs in the label, where
+// useBpT can reach it.
+function padGlyph(
+  action: BpAction,
+  pad: PadButtons,
+): { text: string; art?: GlyphKind } | undefined {
+  const ps = pad.layout === "ps";
+  if (action === "tabs") {
+    const text = `${buttonLabel("lb", pad.layout)} / ${buttonLabel("rb", pad.layout)}`;
+    return { text, art: ps ? "bumpers" : undefined };
+  }
+  if (action === "actions" || action === "advance") return { text: "▼" };
+  const button = padButton(action, pad);
+  if (!button) return undefined;
+  return { text: buttonLabel(button, pad.layout), art: ps ? button : undefined };
+}
 
 // A hint with no entry here is dropped on a remote without a pad, so anything
 // that describes a remote gesture has to be listed or it is invisible on the
@@ -114,9 +126,7 @@ export function BpHintBar({
   jump?: boolean;
 }) {
   const label = useActionLabels();
-  const pads = useGamepads();
-  const usingPad = pads.length > 0;
-  const layout = detectLayout(pads.map((pad) => pad.name));
+  const pad = usePadButtons();
   const onTv = isAndroid() || isWebTvBuild();
 
   // First because the bar is right aligned: a narrow window sheds the leftmost
@@ -127,17 +137,12 @@ export function BpHintBar({
 
   // A connected pad does not mean an absent keyboard, so an action the pad has
   // no button for still shows the key that does work rather than vanishing.
-  const usable = onTv && !usingPad ? shown.filter((a) => a in REMOTE_GLYPH) : shown;
+  const usable = onTv && !pad ? shown.filter((a) => a in REMOTE_GLYPH) : shown;
 
   const hints = usable.map((a) => {
-    const preferred = usingPad ? PAD_GLYPH[a] : onTv ? REMOTE_GLYPH[a] : undefined;
-    const glyph = preferred ?? KEY_GLYPH[a];
-    return {
-      action: a,
-      glyph,
-      wide: glyph.length > 1,
-      art: layout === "ps" ? PS_GLYPH[a] : undefined,
-    };
+    const onPad = pad ? padGlyph(a, pad) : undefined;
+    const glyph = onPad?.text ?? (onTv && !pad ? REMOTE_GLYPH[a] : undefined) ?? KEY_GLYPH[a];
+    return { action: a, glyph, wide: glyph.length > 1, art: onPad?.art };
   });
 
   return (
@@ -160,9 +165,9 @@ export function BpHintBar({
         {hints.map((h) => (
           <span key={h.action} className="relative flex items-center gap-2.5">
             {h.art ? (
-              <span data-bp-hint-chip role="img" aria-label={h.art.label}>
+              <span data-bp-hint-chip role="img" aria-label={h.glyph}>
                 <ButtonGlyph
-                  kind={h.art.kind}
+                  kind={h.art}
                   pad="ps"
                   imageClassName="h-[clamp(28px,3.2vh,36px)] w-[clamp(28px,3.2vh,36px)]"
                 />

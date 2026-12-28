@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Gamepad2, Square } from "../icons";
 import { useT } from "@/lib/i18n";
 import { setGamepadCapture, useGamepadCapture } from "@/lib/gamepad/capture";
+import { buttonLabel } from "@/lib/gamepad/layout";
 import { useLiveButtons } from "@/lib/gamepad/live";
 import { useGamepads } from "@/lib/gamepad/store";
 import { isBackKey } from "@/lib/keyboard-navigation/geometry";
@@ -72,6 +73,7 @@ export function ControllerPreview({ enabled }: { enabled: boolean }) {
             options={[
               { value: "xbox" as Layout, label: "Xbox" },
               { value: "ps" as Layout, label: "PlayStation" },
+              { value: "nintendo" as Layout, label: "Nintendo" },
             ]}
             onChange={(v) => setPinned(v)}
           />
@@ -98,7 +100,7 @@ export function ControllerPreview({ enabled }: { enabled: boolean }) {
         {testing && (
           <p className="mx-auto text-center text-[13.5px] leading-[20px] text-accent">
             {`${t("Press Esc to stop.")} ${t("On the pad, hold {button} to stop.", {
-              button: layout === "ps" ? "Circle" : "B",
+              button: layout === "ps" ? "Circle" : buttonLabel("east", layout),
             })}`}
           </p>
         )}

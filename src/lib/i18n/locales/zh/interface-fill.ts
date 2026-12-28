@@ -2315,8 +2315,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "限制海报上显示的评分标签数量。超出上限的标签会从末尾依次隐藏。当前已开启 {n} 个。",
   "Saturation and brightness": "饱和度和亮度",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "各场景下的按键对应关系。先列出 Xbox 图标，再列出 PlayStation 图标。布局固定，无法更改。",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "每个按键的作用。已连接的手柄会显示它自己的按键，否则先显示 Xbox，再显示 PlayStation。",
+  "Confirm button": "确认键",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "用于选择的按键，另一个用于返回。自动模式下，Nintendo 手柄使用右侧的 A，其他手柄使用下方的按键。",
+  "Jump to the top bar": "跳到顶部栏",
+  "Play or pause, hold to speed up": "播放或暂停，按住可加速",
   "Press Esc to stop.": "按 Esc 停止。",
   "On the pad, hold {button} to stop.": "长按手柄上的 {button} 停止。",
   "Show cursor": "显示光标",

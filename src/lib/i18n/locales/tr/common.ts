@@ -164,7 +164,6 @@ const common: Record<string, string> = {
   "Pick a profile to continue.": "Devam etmek için bir profil seçin.",
   "Pick up where you left off": "Kaldığınız yerden devam edin",
   "Play Episode": "Bölümü Oynat",
-  "Play or pause": "Oynat veya duraklat",
   Playlists: "Oynatma Listeleri",
   "Previous Episode": "Önceki bölüm",
   "Previous episode": "Önceki bölüm",

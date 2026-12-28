@@ -1,5 +1,6 @@
 import type { CalendarPosterSize } from "@/lib/calendar";
 import type { ControllerCursorId } from "@/lib/gamepad/cursor";
+import type { ControllerConfirm } from "@/lib/gamepad/layout";
 import type { ThemeSettings } from "@/lib/theme";
 import type { CustomList } from "@/lib/lists/types";
 import type { SourceRow } from "@/lib/custom-sources";
@@ -244,6 +245,7 @@ export type Settings = {
   controllerCursorHideMs: number;
   controllerKeyboardSize: number;
   controllerRepeatMs: number;
+  controllerConfirm: ControllerConfirm;
   controllerInitialDelayMs: number;
   trailerQuality: "auto" | "360p" | "720p" | "1080p" | "best";
   autoplayTrailerQuality: Settings["trailerQuality"];

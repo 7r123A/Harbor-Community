@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronsRight, FastForward, Undo2, X } from "lucide-react";
 import { AdSkipIcon } from "@/components/icons/adskip-icon";
-import { useGamepads } from "@/lib/gamepad/store";
+import { buttonLabel } from "@/lib/gamepad/layout";
+import { usePadButtons } from "@/lib/gamepad/use-pad-buttons";
 import { SFX } from "@/lib/sfx";
 import type { SkipSegment } from "@/lib/skip-intro";
 import type { SpoilerMask } from "@/lib/spoilers";
@@ -73,7 +74,7 @@ export function BpSkipPill({
   onDismissUndo?: () => void;
 }) {
   const t = useBpT();
-  const pads = useGamepads();
+  const pad = usePadButtons();
   const shell = useBpPlayerOptional();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [mounted, setMounted] = useState<SkipSegment | null>(segment);
@@ -260,7 +261,7 @@ export function BpSkipPill({
               hidden shell during playback, so this cap is the only place the
               viewer is told which button fires the pill. */}
           <span className="hidden items-center justify-center rounded-[var(--bp-r-xs)] border border-current px-[clamp(7px,0.6vw,12px)] py-[2px] text-[clamp(10.5px,1.35vh,15px)] font-bold uppercase tracking-[0.12em] opacity-70 group-data-[bp-focus=true]:flex">
-            {pads.length > 0 ? "A" : t("Enter")}
+            {pad ? buttonLabel(pad.select, pad.layout) : t("Enter")}
           </span>
           {/* Flush to the button's bottom edge, inside its border and clipped by
               the rounded corners, so the line reads as part of the box. --bp-touch

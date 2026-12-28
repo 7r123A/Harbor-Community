@@ -19,6 +19,18 @@ Before publishing an update, test both a clean install and an upgrade on Android
 
 Phone and TV use [discord_social_rpc](https://crates.io/crates/discord_social_rpc) with Harbor's rustls stack. No Social SDK download or client secret is required. New links request `openid sdk.social_layer_presence`, the smallest set Discord documents for presence, using the public client and PKCE. A browser must be available to handle sign-in. Register `discord-1560796168663859263:/authorize/callback`. The refresh token is encrypted with Android Keystore. Existing authorizations retain their original grants until revoked in Discord and linked again. A failed link shows the step that failed (approval, sign-in, storage or gateway; `gateway -1` means Discord rejected the token, `-2` that it could not be reached). Test linking with a live account before release.
 
+## Controllers
+
+gilrs has no Android backend, so on Android the page reads every controller itself through the browser's Gamepad API (`src/lib/gamepad/web-source.ts`). Once a page asks for pads, the WebView keeps their D-pad and buttons from arriving as ordinary keys, so a pad that Harbor does not read does nothing at all. A handheld with an Xbox and a Nintendo controller mode reports a different pad in each and swaps them while the app runs.
+
+When changing controller input, check on a device or on an emulator with a pad made by `adb shell uinput`:
+
+- Both modes of a handheld, and changing the mode while a direction is held.
+- D-pad, left stick, select, back, X, Y, shoulders and Start, in Big Picture and in Standard.
+- That the button marked A selects on a Nintendo pad, and that Confirm button in Settings → Controllers overrides it.
+
+The WebView shows a pad to the page only after its first press since the app started, and that press is spent on it. On a handheld with two screens Android sends the pad to the screen in use: tap Harbor's first.
+
 ## Remote
 
 Enable sharing on the host in Settings → Remotes. On the phone choose More → Remote and scan the phone remote QR code or paste the LAN link. This session uses the existing authenticated WebSocket protocol on port 11471. The phone keeps the target in memory until you disconnect, change profiles or close the app. Back returns to browsing. Play sends the title and episode to the paired host, which resolves its own streams. Local files and downloads stay on the phone. Test on trusted Wi-Fi. Pairing uses unencrypted WebSockets on the local network, so `scripts/android-phone-project.mjs` permits cleartext traffic in release builds too. Test pairing on a release APK, since debug builds always permit it.

@@ -3,9 +3,11 @@ import { createPortal } from "react-dom";
 import { GamepadCursor } from "@/components/gamepad-cursor";
 import { tvHover } from "@/lib/keyboard-navigation";
 import { useGamepadCapture } from "@/lib/gamepad/capture";
-import { useLiveGamepad } from "@/lib/gamepad/live";
+import { confirmButton, detectLayout } from "@/lib/gamepad/layout";
+import { liveAxes, subscribeLive, useLiveButtons } from "@/lib/gamepad/live";
+import { gamepadPointerActive, setGamepadPointer } from "@/lib/gamepad/pointer";
 import { useGamepads } from "@/lib/gamepad/store";
-import { useGamepad } from "@/lib/gamepad/use-gamepad";
+import { CLOSE_CONTROLLER_KEYBOARD, useGamepad } from "@/lib/gamepad/use-gamepad";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 
@@ -31,12 +33,10 @@ const isTextField = (el: unknown): el is TextField =>
 
 export function GamepadRunner() {
   useGamepad();
-  const live = useLiveGamepad();
+  const buttons = useLiveButtons();
   const { settings } = useSettings();
   const cursor = useRef<HTMLDivElement>(null);
   const position = useRef({ x: innerWidth / 2, y: innerHeight / 2 });
-  const axes = useRef(live.axes);
-  const active = useRef(false);
   const cursorEnabled = useRef(settings.controllerCursorEnabled);
   cursorEnabled.current = settings.controllerCursorEnabled;
   const cursorHideMs = useRef(settings.controllerCursorHideMs);
@@ -50,14 +50,21 @@ export function GamepadRunner() {
   const captured = useGamepadCapture();
   const capturedRef = useRef(captured);
   capturedRef.current = captured;
-  axes.current = live.axes;
+  const padConnected = pads.length > 0;
+  const confirm = confirmButton(
+    settings.controllerConfirm,
+    detectLayout(pads.map((pad) => pad.name)),
+  );
+  const select = !!buttons[confirm];
 
   // Mirroring every :hover rule means walking every rule in every stylesheet. These styles
   // only do anything once a pad is driving hover, and re-running the walk per inserted
-  // <style> made it quadratic while the app was still loading its sheets.
-  const padConnected = pads.length > 0;
+  // <style> made it quadratic while the app was still loading its sheets. A handheld's own pad
+  // is always connected, so being there is not enough: the pointer has to be in use.
+  const [pointerUsed, setPointerUsed] = useState(false);
+  const mirrorHover = padConnected && pointerUsed;
   useEffect(() => {
-    if (!padConnected) return;
+    if (!mirrorHover) return;
     const style = document.createElement("style");
     style.setAttribute("data-gamepad-hover-styles", "");
     document.head.appendChild(style);
@@ -86,14 +93,23 @@ export function GamepadRunner() {
       observer.disconnect();
       style.remove();
     };
-  }, [padConnected]);
+  }, [mirrorHover]);
+
+  const putAway = useRef(() => {
+    setGamepadPointer(false);
+    lastActivity.current = 0;
+    cursor.current?.style.setProperty("opacity", "0");
+    for (const el of hoverPath.current) el.removeAttribute("data-gamepad-hover");
+    hoverPath.current = [];
+    hovered.current = null;
+  }).current;
+  const leaveHover = useRef(() => {
+    putAway();
+    tvHover(null);
+  }).current;
 
   useEffect(() => {
-    if (pads.length === 0) {
-      active.current = false;
-      cursor.current?.style.setProperty("opacity", "0");
-      return;
-    }
+    if (!padConnected) return;
     let frame = 0;
     let previous = performance.now();
     let refreshHover = false;
@@ -101,20 +117,25 @@ export function GamepadRunner() {
       refreshHover = true;
     };
     window.addEventListener("blur", refresh);
+    const deadzone = settings.controllerDeadzone;
+    const pushed = () => {
+      const { ly, rx, ry } = liveAxes();
+      return [ly, rx, ry].some((value) => Math.abs(value) >= deadzone);
+    };
     const tick = (now: number) => {
+      frame = 0;
       const dt = Math.min((now - previous) / 1000, 0.05);
       previous = now;
       if (capturedRef.current) {
         cursor.current?.style.setProperty("opacity", "0");
-        frame = requestAnimationFrame(tick);
         return;
       }
-      const { ly, rx, ry } = axes.current;
-      const deadzone = settings.controllerDeadzone;
+      const { ly, rx, ry } = liveAxes();
       const x = Math.abs(rx) < deadzone ? 0 : rx;
       const y = Math.abs(ry) < deadzone ? 0 : ry;
       if (cursorEnabled.current && (x || y)) {
-        active.current = true;
+        setGamepadPointer(true);
+        setPointerUsed(true);
         lastActivity.current = now;
         position.current.x = Math.max(
           0,
@@ -175,11 +196,15 @@ export function GamepadRunner() {
           tvHover((hovered.current = target));
         }
       }
+      // Once it has faded, Select belongs to the highlight again and not to a spot nobody sees.
+      if (gamepadPointerActive() && now - lastActivity.current >= cursorHideMs.current)
+        leaveHover();
+      // A direction ended it, and the highlight that direction moved has to stay.
+      else if (!gamepadPointerActive() && hoverPath.current.length > 0) putAway();
       cursor.current?.style.setProperty(
         "opacity",
         cursorEnabled.current &&
-          active.current &&
-          now - lastActivity.current < cursorHideMs.current &&
+          gamepadPointerActive() &&
           !(
             document.documentElement.hasAttribute("data-player-chrome-mounted") &&
             !document.documentElement.hasAttribute("data-player-chrome-visible")
@@ -191,7 +216,8 @@ export function GamepadRunner() {
         "transform",
         `translate(${position.current.x}px,${position.current.y}px) translate(-50%,-50%)`,
       );
-      if (Math.abs(ly) >= deadzone) {
+      // Big Picture scrolls to its highlight, which the same stick moves.
+      if (Math.abs(ly) >= deadzone && document.documentElement.dataset.bigPicture !== "true") {
         let el = document.elementFromPoint(
           position.current.x,
           position.current.y,
@@ -205,28 +231,34 @@ export function GamepadRunner() {
           el = el.parentElement;
         (el ?? document.scrollingElement)?.scrollBy({ top: ly * 600 * dt });
       }
+      if (gamepadPointerActive() || pushed()) frame = requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      if (frame || !pushed()) return;
+      previous = performance.now();
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    wake();
+    const unsubscribe = subscribeLive(wake);
     return () => {
+      unsubscribe();
       cancelAnimationFrame(frame);
       window.removeEventListener("blur", refresh);
+      leaveHover();
     };
-  }, [pads.length, settings.controllerDeadzone, settings.controllerCursorSpeed]);
+  }, [
+    padConnected,
+    settings.controllerDeadzone,
+    settings.controllerCursorSpeed,
+    leaveHover,
+    putAway,
+  ]);
 
   // Yield the pointer to the mouse/keyboard. Only real user input counts: the
   // runner dispatches synthetic events itself, filtered via `isTrusted`.
   useEffect(() => {
     const hide = (e: Event) => {
-      if (!e.isTrusted) return;
-      if (!active.current) return;
-      active.current = false;
-      lastActivity.current = 0;
-      cursor.current?.style.setProperty("opacity", "0");
-      for (const el of hoverPath.current) el.removeAttribute("data-gamepad-hover");
-      hoverPath.current = [];
-      hovered.current = null;
-      tvHover(null);
+      if (e.isTrusted && gamepadPointerActive()) leaveHover();
     };
     window.addEventListener("mousemove", hide, true);
     window.addEventListener("mousedown", hide, true);
@@ -242,13 +274,13 @@ export function GamepadRunner() {
       window.removeEventListener("wheel", hide, true);
       window.removeEventListener("touchstart", hide, true);
     };
-  }, []);
+  }, [leaveHover]);
 
   useEffect(() => {
-    if (captured || !live.buttons.south) return;
+    if (captured || !select) return;
     const selectedField =
       document.activeElement === controllerField.current ? controllerField.current : null;
-    if (!active.current && !selectedField) return;
+    if (!gamepadPointerActive() && !selectedField) return;
     if (
       keyboard &&
       document.activeElement instanceof HTMLButtonElement &&
@@ -257,7 +289,9 @@ export function GamepadRunner() {
       document.activeElement.click();
       return;
     }
-    const target = document.elementFromPoint(position.current.x, position.current.y);
+    const target = gamepadPointerActive()
+      ? document.elementFromPoint(position.current.x, position.current.y)
+      : null;
     const field = isTextField(target) ? target : selectedField;
     if (field) {
       // A page-owned keyboard must not stack with the generic controller one.
@@ -303,15 +337,15 @@ export function GamepadRunner() {
       "button,a,input,select,textarea,[role='button'],[tabindex]",
     );
     (clickable ?? (target instanceof HTMLElement ? target : null))?.click();
-  }, [live.buttons.south, captured]);
+  }, [select, captured]);
 
   useEffect(() => {
-    if (!captured && live.buttons.west && keyboard) typeInto(keyboard, "Backspace");
-  }, [live.buttons.west, keyboard, captured]);
+    if (!captured && buttons.west && keyboard) typeInto(keyboard, "Backspace");
+  }, [buttons.west, keyboard, captured]);
 
   useEffect(() => {
-    if (!captured && live.buttons.north && keyboard) typeInto(keyboard, " ");
-  }, [live.buttons.north, keyboard, captured]);
+    if (!captured && buttons.north && keyboard) typeInto(keyboard, " ");
+  }, [buttons.north, keyboard, captured]);
 
   useEffect(() => {
     if (!keyboard) return;
@@ -321,41 +355,37 @@ export function GamepadRunner() {
     const observer = new MutationObserver(() => {
       if (!keyboard.isConnected) setKeyboard(null);
     });
+    const back = () => {
+      setKeyboard(null);
+      keyboard.focus({ preventScroll: true });
+    };
     window.addEventListener("keydown", close);
+    window.addEventListener(CLOSE_CONTROLLER_KEYBOARD, back);
     observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       window.removeEventListener("keydown", close);
+      window.removeEventListener(CLOSE_CONTROLLER_KEYBOARD, back);
       observer.disconnect();
     };
   }, [keyboard]);
 
   useEffect(() => {
-    if (pads.length > 0) return;
-    active.current = false;
-    cursor.current?.style.setProperty("opacity", "0");
-    for (const el of hoverPath.current) el.removeAttribute("data-gamepad-hover");
-    hoverPath.current = [];
-    hovered.current = null;
-    tvHover(null);
-  }, [pads]);
-
-  useEffect(() => {
-    const select = (e: Event) => {
+    const note = (e: Event) => {
       controllerField.current = isTextField(e.target) ? e.target : null;
     };
-    document.addEventListener("harbor-controller-focus", select);
-    return () => document.removeEventListener("harbor-controller-focus", select);
+    document.addEventListener("harbor-controller-focus", note);
+    return () => document.removeEventListener("harbor-controller-focus", note);
   }, []);
 
   useEffect(() => {
     if (
       !captured &&
-      live.buttons.west &&
+      buttons.west &&
       !keyboard &&
       document.documentElement.hasAttribute("data-player-chrome-mounted")
     )
       document.querySelector<HTMLElement>("[data-player-subtitles]")?.click();
-  }, [live.buttons.west, keyboard, captured]);
+  }, [buttons.west, keyboard, captured]);
 
   return createPortal(
     <>

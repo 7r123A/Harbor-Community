@@ -605,7 +605,6 @@ const catalog07: Record<string, string> = {
   "Play movie": "영화 재생",
   "Play now": "지금 재생",
   "Play on": "다음에서 재생",
-  "Play or pause": "재생 또는 일시 정지",
   "Play to where the ad starts and add it, then play to the end and tap Now. You can also type the times. Add more than one if there are several.":
     "광고가 시작되는 지점까지 재생해 추가한 다음, 끝까지 재생하고 '지금'을 탭하세요. 시간을 직접 입력할 수도 있습니다. 광고가 여러 개라면 모두 추가하세요.",
   "Play tonight": "오늘 밤 재생",

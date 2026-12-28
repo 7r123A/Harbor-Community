@@ -36,6 +36,7 @@ import {
   sanitizeControllerCursorImage,
   sanitizeControllerCursorSize,
 } from "@/lib/gamepad/cursor";
+import { sanitizeControllerConfirm } from "@/lib/gamepad/layout";
 
 const RETIRED_GEMINI = new Set([
   "gemini-2.0-flash",
@@ -616,6 +617,7 @@ export function parseStoredSettings(raw: string | null): {
           ? parsed.controllerCursorEnabled
           : DEFAULT.controllerCursorEnabled,
       controllerCursorHideMs: sanitizeControllerCursorHideMs(parsed.controllerCursorHideMs),
+      controllerConfirm: sanitizeControllerConfirm(parsed.controllerConfirm),
       fullscreenClockFormat: sanitizeFullscreenClockFormat(parsed.fullscreenClockFormat),
       fullscreenClockStyle: sanitizeFullscreenClockStyle(parsed.fullscreenClockStyle),
       fullscreenClockShowSeconds:

@@ -2,8 +2,11 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { REMOTE_WS_PATH, WEB_PORT } from "@/lib/remote/protocol";
 import { useSettings } from "@/lib/settings";
+import { lanAddress } from "./discovery";
 
 const ANSWER_MS = 4000;
+/** How soon a warning goes away after the firewall lets Harbor through. */
+const BLOCKED_AGAIN_MS = 15_000;
 /** The server starts just after "Connect with other devices" is turned on. */
 const SERVER_START_MS = 1500;
 
@@ -40,17 +43,39 @@ export function useOwnAddress(): { address?: string; blocked: boolean } {
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {
     if (!open) return;
-    let active = true;
-    const timer = window.setTimeout(async () => {
+    let latest = 0;
+    let again = 0;
+
+    const readAddress = async () => {
       const own = await invoke<string | null>("lan_ip").catch(() => null);
-      if (!active || !own) return;
+      // A VPN can answer with an address that the other device refuses to pair with.
+      return own && lanAddress(own) ? own : undefined;
+    };
+    const look = async () => {
+      const mine = ++latest;
+      window.clearTimeout(again);
+      const own = await readAddress();
+      if (mine !== latest) return;
       setAddress(own);
-      const stopped = (await answers("127.0.0.1")) && !(await answers(own));
-      if (active) setBlocked(stopped);
-    }, SERVER_START_MS);
+      const stopped = !!own && (await answers("127.0.0.1")) && !(await answers(own));
+      if (mine !== latest) return;
+      setBlocked(stopped);
+      if (stopped) again = window.setTimeout(() => void look(), BLOCKED_AGAIN_MS);
+    };
+    const lookNow = () => void look();
+
+    const first = ++latest;
+    void readAddress().then((own) => {
+      if (first === latest) setAddress(own);
+    });
+    again = window.setTimeout(lookNow, SERVER_START_MS);
+    window.addEventListener("focus", lookNow);
+    window.addEventListener("online", lookNow);
     return () => {
-      active = false;
-      window.clearTimeout(timer);
+      latest = -1;
+      window.clearTimeout(again);
+      window.removeEventListener("focus", lookNow);
+      window.removeEventListener("online", lookNow);
       setAddress(undefined);
       setBlocked(false);
     };

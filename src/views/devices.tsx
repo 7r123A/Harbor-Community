@@ -12,7 +12,12 @@ import {
 import { Dropdown } from "@/components/dropdown";
 import { DeviceToggle, PairDevice } from "@/components/device-center";
 import { supportsAccountPairing } from "@/lib/devices/account-pairing";
-import { connectDevice, forgetDevice, useDeviceCards } from "@/lib/devices/device-cards";
+import {
+  connectDevice,
+  forgetDevice,
+  showOfflineHint,
+  useDeviceCards,
+} from "@/lib/devices/device-cards";
 import { setDeviceRole, configureDevices, useDevices } from "@/lib/devices/network";
 import { useT } from "@/lib/i18n";
 import { isTvDevice } from "@/lib/platform";
@@ -107,6 +112,11 @@ function DeviceGrid({ active }: { active: boolean }) {
             <PairDevice onAdded={() => setAdding(false)} />
           </div>
         )}
+        {showOfflineHint(cards) && (
+          <p className="mb-5 text-sm text-ink-muted">
+            {t("Offline")}: {t("devices.offlineHint")}
+          </p>
+        )}
         {[false, true].map((external) => (
           <section key={String(external)}>
             {external && (
@@ -199,7 +209,9 @@ function DeviceGrid({ active }: { active: boolean }) {
                                 ? t("devices.connectionsOff")
                                 : t(card.unpaired ? "devices.unpaired" : "Offline")}
                         </p>
-                        {card.hint && <p className="mt-1 text-sm text-ink-muted">{t(card.hint)}</p>}
+                        {card.blocked && (
+                          <p className="mt-1 text-sm text-ink-muted">{t("devices.selfBlocked")}</p>
+                        )}
                         {card.syncedAt !== undefined && (
                           <p className="mt-1 text-sm text-ink-subtle">
                             {confirm === id

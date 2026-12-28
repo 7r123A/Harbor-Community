@@ -4,7 +4,8 @@ import * as React from "react";
 import { act, renderElement } from "./helpers/picker-dom.tsx";
 
 const { PairDevice } = await import("@/components/device-center");
-const { useDeviceCards } = await import("@/lib/devices/device-cards");
+const { showOfflineHint, useDeviceCards } = await import("@/lib/devices/device-cards");
+const { PlayOnPairHost, closePairFlow, openPairFlow } = await import("@/components/play-on-pair");
 const { useSettings } = await import("@/lib/settings");
 const { rememberPairing } = await import("@/lib/lan-trust");
 const { PAIR_HOST_TTL_MS } = await import("@/lib/lan-pair-host");
@@ -12,6 +13,7 @@ const { PAIR_HOST_TTL_MS } = await import("@/lib/lan-pair-host");
 const OWN = "192.168.1.20";
 let reachable = (_host: string) => true;
 let hostClock = 0;
+let lanIp = OWN;
 
 /** The other end of every connection: answers a pairing like Harbor does, or stays silent. */
 class FakeSocket {
@@ -32,7 +34,11 @@ class FakeSocket {
             id: frame.id,
             ok: frame.step === "begin",
             ...(frame.step === "begin"
-              ? { expiresAt: hostClock + PAIR_HOST_TTL_MS, len: 6, streamingOnly: frame.streamingOnly }
+              ? {
+                  expiresAt: hostClock + PAIR_HOST_TTL_MS,
+                  len: 6,
+                  streamingOnly: frame.streamingOnly,
+                }
               : { code: "badCode" }),
           };
     queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(reply) }));
@@ -54,7 +60,7 @@ function insideHarbor() {
     __TAURI_INTERNALS__: {
       transformCallback: () => 1,
       unregisterCallback() {},
-      invoke: async (command: string) => (command === "lan_ip" ? OWN : null),
+      invoke: async (command: string) => (command === "lan_ip" ? lanIp : null),
     },
   });
 }
@@ -71,14 +77,19 @@ const settle = async (rounds = 20) => {
   for (let i = 0; i < rounds; i++) await act(() => new Promise((done) => setImmediate(done)));
 };
 
+let seen: ReturnType<typeof useDeviceCards> = [];
+
 /** Making the pairing keys takes real time, which the mocked timers do not count. */
 const until = async (ready: () => unknown) => {
   for (let i = 0; i < 2000 && !ready(); i++) await settle(1);
 };
 
-async function cards(t: TestContext, connections: boolean) {
+async function cards(
+  t: TestContext,
+  connections: boolean,
+  meanwhile?: (now: () => typeof seen, wait: (seconds: number) => Promise<void>) => Promise<void>,
+) {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
-  let seen: ReturnType<typeof useDeviceCards> = [];
   let turn: (on: boolean) => void = () => {};
   function Cards() {
     const { update } = useSettings();
@@ -94,11 +105,15 @@ async function cards(t: TestContext, connections: boolean) {
   insideHarbor();
   await act(() => show());
   await act(() => turn(connections));
-  for (let i = 0; i < 8; i++) {
+  const wait = async (seconds: number) => {
+    for (let i = 0; i < seconds; i++) {
+      await settle();
+      await act(() => t.mock.timers.tick(1000));
+    }
     await settle();
-    await act(() => t.mock.timers.tick(1000));
-  }
-  await settle();
+  };
+  await wait(8);
+  await meanwhile?.(() => seen, wait);
   await view.unmount();
   Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
   Reflect.deleteProperty(globalThis, "isTauri");
@@ -109,24 +124,48 @@ test("this device shows the address to type on the other one", async (t) => {
   reachable = () => true;
   const [own] = await cards(t, true);
   assert.equal(own.address, OWN);
-  assert.equal(own.hint, undefined);
+  assert.equal(own.blocked, false);
 });
 
 test("no address while nothing can connect here", async (t) => {
   reachable = () => true;
   const [own] = await cards(t, false);
   assert.equal(own.address, undefined);
-  assert.equal(own.hint, undefined);
+  assert.equal(own.blocked, false);
 });
 
 test("a firewall is named when Harbor answers here but not on its own address", async (t) => {
   reachable = (host) => host === "127.0.0.1";
-  assert.equal((await cards(t, true))[0].hint, "devices.selfBlocked");
+  assert.equal((await cards(t, true))[0].blocked, true);
 });
 
 test("a Harbor that does not answer at all is not blamed on a firewall", async (t) => {
   reachable = () => false;
-  assert.equal((await cards(t, true))[0].hint, undefined);
+  assert.equal((await cards(t, true))[0].blocked, false);
+});
+
+test("the warning goes away by itself, and coming back shows a new address", async (t) => {
+  reachable = (host) => host === "127.0.0.1";
+  await cards(t, true, async (now, wait) => {
+    assert.equal(now()[0].blocked, true);
+    reachable = () => true;
+    await wait(20);
+    assert.equal(now()[0].blocked, false);
+    lanIp = "192.168.7.7";
+    await act(() => void window.dispatchEvent(new window.Event("focus")));
+    await wait(1);
+    assert.equal(now()[0].address, "192.168.7.7");
+  });
+  lanIp = OWN;
+});
+
+test("an address that the other device refuses is not shown", async (t) => {
+  reachable = (host) => host === "127.0.0.1";
+  lanIp = "100.101.102.103";
+  const [own] = await cards(t, true);
+  lanIp = OWN;
+  assert.equal(own.address, undefined);
+  assert.equal(own.blocked, false);
 });
 
 test("an offline device says what to check", async (t) => {
@@ -143,13 +182,16 @@ test("an offline device says what to check", async (t) => {
   const pc = (await cards(t, true)).find((card) => card.id === "pc");
   // Not chosen to connect to yet: its card offers Connect instead.
   assert.equal(pc?.canConnect, true);
-  assert.equal(pc?.hint, undefined);
+  assert.equal(pc?.unexplained, false);
   const { configureDevices } = await import("@/lib/devices/network");
   configureDevices({ peers: ["pc"] });
   t.mock.timers.reset();
-  const chosen = (await cards(t, true)).find((card) => card.id === "pc");
-  assert.equal(chosen?.connected, false);
-  assert.equal(chosen?.hint, "devices.offlineHint");
+  const chosen = await cards(t, true);
+  assert.equal(chosen.find((card) => card.id === "pc")?.connected, false);
+  assert.equal(showOfflineHint(chosen), true);
+  t.mock.timers.reset();
+  reachable = (host) => host === "127.0.0.1";
+  assert.equal(showOfflineHint(await cards(t, true)), false, "the cause is on this device");
 });
 
 test("the code field counts down and closes when the code is over, whatever the other clock says", async (t) => {
@@ -185,7 +227,32 @@ test("the code field counts down and closes when the code is over, whatever the 
     assert.equal(timer(), undefined);
     assert.ok(document.querySelector('[role="alert"]'));
     assert.equal(field()?.autocomplete, "off", "back at the address, not at a dead code field");
+    assert.equal(field()?.value, "192.168.1.30", "one tap asks for a new code");
   } finally {
     await view.unmount();
   }
 });
+
+for (const hours of [-1, 0, 1])
+  test(`the Play on panel counts from here with the other clock ${hours} h off`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: 1_000_000_000_000 });
+    reachable = () => true;
+    hostClock = Date.now() + hours * 60 * 60 * 1000;
+    const view = await renderElement(<PlayOnPairHost />);
+    const text = () => document.body.textContent ?? "";
+    try {
+      await act(() =>
+        openPairFlow({ id: "pc", name: "PC", host: "192.168.1.30", port: 11471 } as Parameters<
+          typeof openPairFlow
+        >[0]),
+      );
+      await until(() => /expire/.test(text()));
+      assert.match(text(), /Code expires in 2:00/);
+      await act(() => t.mock.timers.tick(PAIR_HOST_TTL_MS));
+      await settle();
+      assert.doesNotMatch(text(), /Code expires in/);
+    } finally {
+      await act(() => closePairFlow());
+      await view.unmount();
+    }
+  });

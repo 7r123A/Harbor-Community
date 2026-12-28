@@ -253,17 +253,20 @@ export function PairDevice({
   }, [waiting]);
   useEffect(() => {
     if (!waiting || busy || now < codeEnds) return;
-    reset();
+    reset(true);
     setError(t(pairFailureText("expired")));
   }, [waiting, busy, now, codeEnds, t]);
 
-  function reset() {
+  /** A typed address can stay, so asking the same device for a new code is one tap. */
+  function reset(keepAddress = false) {
     session.current?.close();
     session.current = null;
     setWaiting(false);
     setCode("");
-    setManual(false);
-    setAddress("");
+    if (!keepAddress) {
+      setManual(false);
+      setAddress("");
+    }
     setError("");
   }
 
@@ -303,7 +306,7 @@ export function PairDevice({
     } catch (reason) {
       // The other side keeps its code up after a miss, so leave the field open to retype it.
       if (reason === "badCode") setCode("");
-      else reset();
+      else reset(true);
       setError(t(typeof reason === "string" ? pairFailureText(reason) : "Connection failed"));
     } finally {
       setBusy(false);

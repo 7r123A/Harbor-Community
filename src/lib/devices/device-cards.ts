@@ -31,9 +31,19 @@ export type DeviceCard = {
   manageHost?: string;
   /** Where other devices find this one, on its own card only. */
   address?: string;
-  /** Text key: why the device may be out of reach. */
-  hint?: "devices.offlineHint" | "devices.selfBlocked";
+  /** On this device's own card only: something here keeps other devices out. */
+  blocked?: boolean;
+  /** Offline for a reason its card does not name. */
+  unexplained?: boolean;
 };
+
+/**
+ * Whether the page says once what to check for offline devices. While this device keeps others out,
+ * its own card names the cause.
+ */
+export function showOfflineHint(cards: DeviceCard[]): boolean {
+  return cards.some((card) => card.unexplained) && !cards.some((card) => card.blocked);
+}
 
 /** Everything both device pages list, with this device first. */
 export function useDeviceCards(): DeviceCard[] {
@@ -44,6 +54,8 @@ export function useDeviceCards(): DeviceCard[] {
   const [self, setSelf] = useState<LanSelf>();
   const { settings } = useSettings();
   const own = useOwnAddress();
+  // A device that connected to this one has no host here, and proves that others get in.
+  const reached = links.some(([link]) => !link.host);
   const connectionsOff = isTauri() && !settings.remoteControlEnabled;
   useEffect(() => {
     void deviceIdentity()
@@ -91,14 +103,9 @@ export function useDeviceCards(): DeviceCard[] {
       external,
       connected,
       unpaired,
-      ...(id ? {} : { address: own.address }),
-      hint: !id
-        ? own.blocked
-          ? ("devices.selfBlocked" as const)
-          : undefined
-        : explained
-          ? undefined
-          : ("devices.offlineHint" as const),
+      ...(id
+        ? { unexplained: !explained }
+        : { address: own.address, blocked: own.blocked && !reached }),
       processing,
       p2p,
       showProcessing: roles && (!!caps?.processor || processing),

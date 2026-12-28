@@ -20,6 +20,7 @@ import {
   downloadsSnapshot,
   enqueueDownload,
 } from "@/lib/download/downloads-store";
+import { trackTransfer } from "./active-transfers";
 import { seasonPackFileMatchesEpisode, streamForSeasonPackEpisode } from "./season-pack";
 
 const MAX_CONCURRENT = 2;
@@ -169,7 +170,7 @@ async function downloadPackViaEngine(
   return result;
 }
 
-export async function downloadSeasonFromPack({
+async function runSeasonFromPack({
   meta,
   episodes,
   stream,
@@ -244,7 +245,7 @@ export async function downloadSeasonFromPack({
   return result;
 }
 
-export async function downloadSeasonPerEpisode({
+async function runSeasonPerEpisode({
   meta,
   episodes,
   addons,
@@ -304,3 +305,12 @@ export async function downloadSeasonPerEpisode({
   );
   return result;
 }
+
+type FromPack = Parameters<typeof runSeasonFromPack>[0];
+type PerEpisode = Parameters<typeof runSeasonPerEpisode>[0];
+
+// The whole season counts as one download, also while the next episode still looks for a source.
+export const downloadSeasonFromPack = (request: FromPack) =>
+  trackTransfer(runSeasonFromPack(request));
+export const downloadSeasonPerEpisode = (request: PerEpisode) =>
+  trackTransfer(runSeasonPerEpisode(request));

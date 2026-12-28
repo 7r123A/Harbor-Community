@@ -4,6 +4,7 @@ import { musicPlaybackSourceAllowed, musicSourceAllowed } from "./source-consent
 import { appDataDir, audioDir, join } from "@tauri-apps/api/path";
 import { exists, mkdir, remove } from "@tauri-apps/plugin-fs";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { trackTransfer } from "@/lib/download/active-transfers";
 import { startDownload, type DownloadHandle } from "@/lib/download/video-download";
 import { readMusicPreference, writeMusicPreference } from "./preferences";
 import type { MusicTrack, MusicSourceCandidate } from "./types";
@@ -255,7 +256,7 @@ export async function downloadMusic(track: MusicTrack, withFilters = false): Pro
     }
   })();
   jobs.set(id, job);
-  await job;
+  await trackTransfer(job);
 }
 export async function deleteMusicDownload(id: string): Promise<void> {
   canceled.add(id);

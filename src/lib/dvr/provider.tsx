@@ -1,10 +1,19 @@
 import { usesAndroidMpv } from "@/lib/platform";
+import { subscribeTransfers, transfersRunning } from "@/lib/download/active-transfers";
 import { useDownloading } from "@/lib/download/downloads-store";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { DvrSession, DvrStartArgs } from "./types";
 
 const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -28,21 +37,29 @@ export function DvrProvider({ children }: { children: ReactNode }) {
     settings.androidBackground && (settings.serveWebUi || settings.remoteControlEnabled);
   const recording = settings.androidBackground && sessions.length > 0;
   // Someone asked for this download, so it goes on without "Run in the background" too.
-  const downloading = useDownloading();
-  const text = [
-    serving &&
-      t(settings.remoteControlEnabled ? "Connect with other devices" : "Harbor in a browser"),
-    recording && t("Recording"),
-    downloading && t("Downloading"),
-  ]
+  const transfers = useSyncExternalStore(subscribeTransfers, transfersRunning, transfersRunning);
+  const downloading = useDownloading() || transfers;
+  const servingText = serving
+    ? t(settings.remoteControlEnabled ? "Connect with other devices" : "Harbor in a browser")
+    : "";
+  const text = [servingText, recording && t("Recording"), downloading && t("Downloading")]
     .filter(Boolean)
     .join(" · ");
   useEffect(() => {
     if (!usesAndroidMpv()) return;
-    void invoke("android_system", {
-      request: { action: "background", serving, recording, downloading, text },
-    }).catch(() => console.warn("Android background service unavailable"));
-  }, [serving, recording, downloading, text]);
+    const sync = () =>
+      void invoke("android_system", {
+        request: { action: "background", serving, recording, downloading, text, servingText },
+      }).catch(() => console.warn("Android background service unavailable"));
+    sync();
+    if (!serving && !recording && !downloading) return;
+    // Android can end the service by itself after some hours, and allows it again once Harbor is open.
+    const onReturn = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
+  }, [serving, recording, downloading, text, servingText]);
   const [terminal, setTerminal] = useState<DvrSession[]>([]);
 
   useEffect(() => {

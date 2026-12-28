@@ -7,15 +7,38 @@ import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicInteger
 
+/** What the app is busy with, and with it the kind of service Android has to know about. */
+data class BackgroundWork(val serving: Boolean, val recording: Boolean, val downloading: Boolean) {
+    val none get() = !serving && !recording && !downloading
+    /** A download also goes on without its notification. The others need one that people can see. */
+    fun allowed(visible: Boolean) = if (visible) this else BackgroundWork(false, false, downloading)
+    val types: Int get() =
+        (if (serving) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0) or
+            (if (recording || downloading) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
+}
+
 class HarborBackgroundService : Service() {
     private var multicast: WifiManager.MulticastLock? = null
+    private var awake: PowerManager.WakeLock? = null
+    private var wifiAwake: WifiManager.WifiLock? = null
+    private var work = BackgroundWork(false, false, false)
+    private var servingText = ""
 
     companion object {
         private const val ID = 11471
+        private const val STOP_DELAY_MS = 1000L
+        private val main = Handler(Looper.getMainLooper())
+        /** The service while it is in the foreground. */
+        private var running: HarborBackgroundService? = null
+        /** Asked to start, but Android has not started it yet. Stopping it now would crash the app. */
+        private var starting = false
         // Seeded from the clock: a restarted process must not reuse an earlier alert's id and replace it.
         private val sequence = AtomicInteger(ID + 1 + (System.currentTimeMillis() / 1000 and 0x3FFFFFFF).toInt())
         private fun notification(context: Context, ongoing: Boolean, text: String, title: String, link: String?): Notification {
@@ -46,46 +69,105 @@ class HarborBackgroundService : Service() {
         }
 
         fun sync(host: Activity, args: JSONObject) {
-            val intent = Intent(host, HarborBackgroundService::class.java)
-            val downloading = args.optBoolean("downloading")
-            var serving = args.optBoolean("serving")
-            var recording = args.optBoolean("recording")
-            if (!serving && !recording && !downloading) { host.stopService(intent); return }
-            // A download also goes on without its notification. The others need one that people can see.
-            if (!host.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
-                check(downloading)
-                serving = false
-                recording = false
+            val context = host.applicationContext
+            val asked = BackgroundWork(args.optBoolean("serving"), args.optBoolean("recording"), args.optBoolean("downloading"))
+            val visible = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+            val work = asked.allowed(visible)
+            main.removeCallbacksAndMessages(null)
+            if (work.none) {
+                stopSoon(context)
+                check(asked.none)
+                return
             }
-            host.startForegroundService(intent.putExtra("serving", serving).putExtra("recording", recording)
-                .putExtra("downloading", downloading).putExtra("text", args.getString("text")))
+            val text = args.getString("text")
+            val servingText = args.optString("servingText")
+            // Android may refuse a start from the background, but not a change of what already runs.
+            running?.let { it.show(work, text, servingText); return }
+            context.startForegroundService(Intent(context, HarborBackgroundService::class.java)
+                .putExtra("serving", work.serving).putExtra("recording", work.recording)
+                .putExtra("downloading", work.downloading).putExtra("text", text).putExtra("servingText", servingText))
+            starting = true
+        }
+
+        /** Waits a moment, which also carries the service over the gap between two downloads. */
+        private fun stopSoon(context: Context) {
+            main.postDelayed({
+                if (starting) stopSoon(context)
+                else context.stopService(Intent(context, HarborBackgroundService::class.java))
+            }, STOP_DELAY_MS)
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val serving = intent?.getBooleanExtra("serving", false) == true
-        val recording = intent?.getBooleanExtra("recording", false) == true
-        val downloading = intent?.getBooleanExtra("downloading", false) == true
-        if (!serving && !recording && !downloading) { stopSelf(startId); return START_NOT_STICKY }
-        val active = notification(this, true, intent?.getStringExtra("text").orEmpty(), "Harbor", null)
-        if (Build.VERSION.SDK_INT >= 29) {
-            var mask = 0
-            if (serving) mask = mask or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            if (recording || downloading) mask = mask or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            startForeground(ID, active, mask)
-        } else startForeground(ID, active)
-        if (serving && multicast == null) {
-            val wifi = applicationContext.getSystemService(WifiManager::class.java)
-            multicast = wifi?.createMulticastLock("Harbor:LAN")?.apply { acquire() }
-        } else if (!serving) releaseLock()
+        starting = false
+        val asked = BackgroundWork(intent?.getBooleanExtra("serving", false) == true,
+            intent?.getBooleanExtra("recording", false) == true, intent?.getBooleanExtra("downloading", false) == true)
+        if (asked.none) { stopSelf(startId); return START_NOT_STICKY }
+        running = this
+        show(asked, intent?.getStringExtra("text").orEmpty(), intent?.getStringExtra("servingText").orEmpty())
         return START_NOT_STICKY
     }
 
-    override fun onTimeout(startId: Int, fgsType: Int) { stopSelf() }
-    private fun releaseLock() {
-        multicast?.let { if (it.isHeld) it.release() }
-        multicast = null
+    private fun show(next: BackgroundWork, text: String, servingText: String) {
+        this.servingText = servingText
+        val active = notification(this, true, text, "Harbor", null)
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, active, next.types) else startForeground(ID, active)
+        } catch (refused: IllegalStateException) {
+            // Android allows downloads six hours a day in the background, remote access has no limit.
+            if (next.serving && next.types != ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) keepServing() else end()
+            return
+        }
+        work = next
+        holdMulticast(next.serving)
+        holdAwake(next.downloading)
     }
-    override fun onDestroy() { releaseLock(); super.onDestroy() }
+
+    private fun keepServing() = show(BackgroundWork(true, false, false), servingText, servingText)
+
+    /** Leaves [running] at once, so work that comes back meanwhile starts a new service. */
+    private fun end() {
+        if (running === this) running = null
+        stopSelf()
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) { if (work.serving) keepServing() else end() }
+
+    private fun holdMulticast(on: Boolean) {
+        if (on && multicast == null) {
+            val wifi = applicationContext.getSystemService(WifiManager::class.java)
+            multicast = wifi?.createMulticastLock("Harbor:LAN")?.apply { acquire() }
+        } else if (!on) {
+            multicast?.let { if (it.isHeld) it.release() }
+            multicast = null
+        }
+    }
+
+    private fun holdAwake(on: Boolean) {
+        if (on && awake == null) {
+            awake = getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Harbor:download").apply { setReferenceCounted(false) }
+            @Suppress("DEPRECATION")
+            wifiAwake = applicationContext.getSystemService(WifiManager::class.java)
+                ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Harbor:download")
+                ?.apply { setReferenceCounted(false); acquire() }
+        }
+        if (on) {
+            // As long as Android lets a download run. Taken again on every change.
+            awake?.acquire(6 * 60 * 60_000L)
+        } else {
+            awake?.let { if (it.isHeld) it.release() }
+            wifiAwake?.let { if (it.isHeld) it.release() }
+            awake = null
+            wifiAwake = null
+        }
+    }
+
+    override fun onDestroy() {
+        if (running === this) running = null
+        holdMulticast(false)
+        holdAwake(false)
+        super.onDestroy()
+    }
     override fun onBind(intent: Intent?): IBinder? = null
 }

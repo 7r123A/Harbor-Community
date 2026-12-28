@@ -4,6 +4,7 @@ import * as React from "react";
 import { act, FILM, renderElement } from "./helpers/picker-dom.tsx";
 
 const { DvrProvider } = await import("@/lib/dvr/provider");
+const { trackTransfer } = await import("@/lib/download/active-transfers");
 const { cancelDownload, enqueueDownload, pauseDownload, resumeDownload } =
   await import("@/lib/download/downloads-store");
 
@@ -93,6 +94,15 @@ test("a running download keeps the phone's background service, a paused one does
     await act(() => resumeDownload(second));
     assert.equal(now()?.downloading, true);
     await act(() => cancelDownload(second));
+    assert.equal(now()?.downloading, false);
+
+    let end = () => {};
+    await act(() => void trackTransfer(new Promise<void>((done) => (end = done))));
+    assert.equal(now()?.downloading, true, "an album, or a season that looks for a source");
+    const before = asked.length;
+    await act(() => void document.dispatchEvent(new window.Event("visibilitychange")));
+    assert.equal(asked.length, before + 1, "Android may have ended the service meanwhile");
+    await act(async () => end());
     assert.equal(now()?.downloading, false);
     assert.equal(draws, 1, "the app below is not drawn again for a download");
   } finally {

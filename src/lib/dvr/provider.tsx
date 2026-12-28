@@ -1,5 +1,12 @@
 import { usesAndroidMpv } from "@/lib/platform";
 import { subscribeTransfers, transfersRunning } from "@/lib/download/active-transfers";
+import {
+  DOWNLOAD_CONTROL,
+  pausedNotice,
+  pressDownloadControl,
+  runningNotice,
+  subscribeNotice,
+} from "@/lib/download/download-notice";
 import { useDownloading } from "@/lib/download/downloads-store";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
@@ -29,13 +36,13 @@ type DvrContextValue = {
 
 const DvrContext = createContext<DvrContextValue | null>(null);
 
-export function DvrProvider({ children }: { children: ReactNode }) {
-  const [sessions, setSessions] = useState<DvrSession[]>([]);
+/** On its own, so a download's progress draws nothing else again. */
+function AndroidBackground({ recordings }: { recordings: boolean }) {
   const { settings } = useSettings();
   const t = useT();
   const serving =
     settings.androidBackground && (settings.serveWebUi || settings.remoteControlEnabled);
-  const recording = settings.androidBackground && sessions.length > 0;
+  const recording = settings.androidBackground && recordings;
   // Someone asked for this download, so it goes on without "Run in the background" too.
   const transfers = useSyncExternalStore(subscribeTransfers, transfersRunning, transfersRunning);
   const downloading = useDownloading() || transfers;
@@ -45,11 +52,29 @@ export function DvrProvider({ children }: { children: ReactNode }) {
   const text = [servingText, recording && t("Recording"), downloading && t("Downloading")]
     .filter(Boolean)
     .join(" · ");
+  // As text, so the same notice again asks Android for nothing.
+  const readNotices = () => JSON.stringify({ download: runningNotice(t), paused: pausedNotice(t) });
+  const notices = useSyncExternalStore(subscribeNotice, readNotices, readNotices);
+  useEffect(() => {
+    if (!usesAndroidMpv()) return;
+    const onPress = (event: Event) =>
+      void pressDownloadControl((event as CustomEvent<unknown>).detail);
+    window.addEventListener(DOWNLOAD_CONTROL, onPress);
+    return () => window.removeEventListener(DOWNLOAD_CONTROL, onPress);
+  }, []);
   useEffect(() => {
     if (!usesAndroidMpv()) return;
     const sync = () =>
       void invoke("android_system", {
-        request: { action: "background", serving, recording, downloading, text, servingText },
+        request: {
+          action: "background",
+          serving,
+          recording,
+          downloading,
+          text,
+          servingText,
+          ...JSON.parse(notices),
+        },
       }).catch(() => console.warn("Android background service unavailable"));
     sync();
     if (!serving && !recording && !downloading) return;
@@ -59,7 +84,12 @@ export function DvrProvider({ children }: { children: ReactNode }) {
     };
     document.addEventListener("visibilitychange", onReturn);
     return () => document.removeEventListener("visibilitychange", onReturn);
-  }, [serving, recording, downloading, text, servingText]);
+  }, [serving, recording, downloading, text, servingText, notices]);
+  return null;
+}
+
+export function DvrProvider({ children }: { children: ReactNode }) {
+  const [sessions, setSessions] = useState<DvrSession[]>([]);
   const [terminal, setTerminal] = useState<DvrSession[]>([]);
 
   useEffect(() => {
@@ -130,6 +160,7 @@ export function DvrProvider({ children }: { children: ReactNode }) {
 
   return (
     <DvrContext.Provider value={{ sessions: all, start, stop, reveal, defaultDir, dismiss }}>
+      <AndroidBackground recordings={sessions.length > 0} />
       {children}
     </DvrContext.Provider>
   );

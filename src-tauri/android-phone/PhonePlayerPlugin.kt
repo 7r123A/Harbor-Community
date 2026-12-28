@@ -112,7 +112,10 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
                             if (data.has("left")) listOf(android.graphics.Rect(px("left"), px("top"), px("right"), px("bottom")))
                             else emptyList())
                     }
-                    "background" -> HarborBackgroundService.sync(host, data)
+                    "background" -> HarborBackgroundService.sync(host, data) { pressed ->
+                        web.evaluateJavascript("window.dispatchEvent(new CustomEvent('harbor:download-control',{detail:" +
+                            JSONObject.quote(pressed) + "}))", null)
+                    }
                     "alarms" -> HarborAlarm.refresh(host, data)
                     "notify" -> HarborBackgroundService.alert(host, data)
                     "stremio" -> {

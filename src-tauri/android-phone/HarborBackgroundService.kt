@@ -33,7 +33,11 @@ class HarborBackgroundService : Service() {
 
     companion object {
         private const val ID = 11471
+        private const val PAUSED_ID = 11470
+        private const val CONTROL = "app.harbor.download."
         private const val STOP_DELAY_MS = 1000L
+        /** Hands a pressed button of the download notification to the page. */
+        private var onControl: ((String) -> Unit)? = null
         private val main = Handler(Looper.getMainLooper())
         /** The service while it is in the foreground. */
         private var running: HarborBackgroundService? = null
@@ -41,7 +45,8 @@ class HarborBackgroundService : Service() {
         private var starting = false
         // Seeded from the clock: a restarted process must not reuse an earlier alert's id and replace it.
         private val sequence = AtomicInteger(ID + 1 + (System.currentTimeMillis() / 1000 and 0x3FFFFFFF).toInt())
-        private fun notification(context: Context, ongoing: Boolean, text: String, title: String, link: String?): Notification {
+        private fun notification(context: Context, ongoing: Boolean, text: String, title: String, link: String?,
+            download: JSONObject? = null): Notification {
             val channel = if (ongoing) "harbor.background" else "harbor.alerts"
             val manager = context.getSystemService(NotificationManager::class.java)
             val importance = if (ongoing) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT
@@ -53,12 +58,36 @@ class HarborBackgroundService : Service() {
                     data = Uri.parse(link)
                 }
             }
-            val pending = PendingIntent.getActivity(context, sequence.incrementAndGet(), intent,
+            // Progress comes often: it reuses one intent, only an alert needs its own.
+            val pending = PendingIntent.getActivity(context, if (ongoing) ID else sequence.incrementAndGet(), intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             return Notification.Builder(context, channel)
                 .setContentTitle(title).setContentText(text)
                 .setSmallIcon(R.drawable.harbor_status)
-                .setContentIntent(pending).setOngoing(ongoing).setAutoCancel(!ongoing).build()
+                .setContentIntent(pending).setOngoing(ongoing).setAutoCancel(!ongoing)
+                .apply { download?.let { addDownload(context, it) } }.build()
+        }
+
+        private fun Notification.Builder.addDownload(context: Context, download: JSONObject) {
+            setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_PROGRESS)
+            setProgress(100, download.optInt("progress"), download.isNull("progress"))
+            val actions = download.getJSONArray("actions")
+            for (i in 0 until actions.length()) {
+                val action = actions.getJSONObject(i)
+                val press = PendingIntent.getService(context, 0,
+                    Intent(context, HarborBackgroundService::class.java).setAction(CONTROL + action.getString("id")),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                addAction(Notification.Action.Builder(null, action.getString("label"), press).build())
+            }
+        }
+
+        /** Paused downloads need no service. This one can be swiped away. */
+        private fun showPaused(context: Context, paused: JSONObject?) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (paused == null) { manager.cancel(PAUSED_ID); return }
+            val shown = notification(context, true, paused.getString("text"), paused.getString("title"), null, paused)
+            shown.flags = shown.flags and Notification.FLAG_ONGOING_EVENT.inv()
+            manager.notify(PAUSED_ID, shown)
         }
 
         fun alert(host: Context, args: JSONObject) {
@@ -68,8 +97,11 @@ class HarborBackgroundService : Service() {
                 args.getString("title"), args.optString("deepLink")))
         }
 
-        fun sync(host: Activity, args: JSONObject) {
+        fun sync(host: Activity, args: JSONObject, control: (String) -> Unit) {
             val context = host.applicationContext
+            onControl = control
+            showPaused(context, args.optJSONObject("paused"))
+            val download = args.optJSONObject("download")
             val asked = BackgroundWork(args.optBoolean("serving"), args.optBoolean("recording"), args.optBoolean("downloading"))
             val visible = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
             val work = asked.allowed(visible)
@@ -82,10 +114,11 @@ class HarborBackgroundService : Service() {
             val text = args.getString("text")
             val servingText = args.optString("servingText")
             // Android may refuse a start from the background, but not a change of what already runs.
-            running?.let { it.show(work, text, servingText); return }
+            running?.let { it.show(work, text, servingText, download); return }
             context.startForegroundService(Intent(context, HarborBackgroundService::class.java)
                 .putExtra("serving", work.serving).putExtra("recording", work.recording)
-                .putExtra("downloading", work.downloading).putExtra("text", text).putExtra("servingText", servingText))
+                .putExtra("downloading", work.downloading).putExtra("text", text).putExtra("servingText", servingText)
+                .putExtra("download", download?.toString()))
             starting = true
         }
 
@@ -99,18 +132,30 @@ class HarborBackgroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        intent?.action?.takeIf { it.startsWith(CONTROL) }?.let { pressed ->
+            val control = onControl
+            // Without the page there is nothing left to resume from here: Harbor lists it when it opens.
+            if (control == null) showPaused(this, null) else control(pressed.removePrefix(CONTROL))
+            if (running !== this && !starting) stopSelf(startId)
+            return START_NOT_STICKY
+        }
         starting = false
         val asked = BackgroundWork(intent?.getBooleanExtra("serving", false) == true,
             intent?.getBooleanExtra("recording", false) == true, intent?.getBooleanExtra("downloading", false) == true)
         if (asked.none) { stopSelf(startId); return START_NOT_STICKY }
         running = this
-        show(asked, intent?.getStringExtra("text").orEmpty(), intent?.getStringExtra("servingText").orEmpty())
+        show(asked, intent?.getStringExtra("text").orEmpty(), intent?.getStringExtra("servingText").orEmpty(),
+            intent?.getStringExtra("download")?.let(::JSONObject))
         return START_NOT_STICKY
     }
 
-    private fun show(next: BackgroundWork, text: String, servingText: String) {
+    private fun show(next: BackgroundWork, text: String, servingText: String, download: JSONObject?) {
         this.servingText = servingText
-        val active = notification(this, true, text, "Harbor", null)
+        val active = if (download == null) notification(this, true, text, "Harbor", null)
+            // Remote access and a recording stay named next to the download.
+            else notification(this, true, if (next.serving || next.recording) "$text · ${download.getString("title")}"
+                else download.getString("text"), if (next.serving || next.recording) "Harbor" else download.getString("title"),
+                null, download)
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(ID, active, next.types) else startForeground(ID, active)
         } catch (refused: IllegalStateException) {
@@ -123,7 +168,7 @@ class HarborBackgroundService : Service() {
         holdAwake(next.downloading)
     }
 
-    private fun keepServing() = show(BackgroundWork(true, false, false), servingText, servingText)
+    private fun keepServing() = show(BackgroundWork(true, false, false), servingText, servingText, null)
 
     /** Leaves [running] at once, so work that comes back meanwhile starts a new service. */
     private fun end() {

@@ -310,7 +310,21 @@ type FromPack = Parameters<typeof runSeasonFromPack>[0];
 type PerEpisode = Parameters<typeof runSeasonPerEpisode>[0];
 
 // The whole season counts as one download, also while the next episode still looks for a source.
-export const downloadSeasonFromPack = (request: FromPack) =>
-  trackTransfer(runSeasonFromPack(request));
+export const downloadSeasonFromPack = (request: FromPack) => tracked(request, runSeasonFromPack);
 export const downloadSeasonPerEpisode = (request: PerEpisode) =>
-  trackTransfer(runSeasonPerEpisode(request));
+  tracked(request, runSeasonPerEpisode);
+
+/** Also stops from Android's notification, where the picker that started it may be gone. */
+function tracked<R extends { signal: AbortSignal }>(
+  request: R,
+  run: (request: R) => Promise<SeasonDownloadResult>,
+): Promise<SeasonDownloadResult> {
+  const own = new AbortController();
+  const stop = () => own.abort();
+  if (request.signal.aborted) stop();
+  request.signal.addEventListener("abort", stop, { once: true });
+  const job = run({ ...request, signal: own.signal }).finally(() =>
+    request.signal.removeEventListener("abort", stop),
+  );
+  return trackTransfer(job, stop);
+}

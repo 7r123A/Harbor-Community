@@ -5,7 +5,7 @@ import { evaluateModule } from "./helpers/module-dom";
 
 const { SpeedMenu } = evaluateModule("src/components/player/transport/speed-menu.tsx", {
   "lucide-react": Object.fromEntries(
-    ["Clock", "Gauge", "Pin", "Plus", "Settings2", "X"].map((name) => [name, () => null]),
+    ["Clock", "Gauge", "Minus", "Pin", "Plus", "Settings2", "X"].map((name) => [name, () => null]),
   ),
   "@/views/player/hooks/use-sleep-timer": { SLEEP_PRESETS: [] },
   "@/lib/settings": {
@@ -22,6 +22,7 @@ const { SpeedMenu } = evaluateModule("src/components/player/transport/speed-menu
   "./tooltip": { Tooltip: ({ children }: { children: React.ReactNode }) => children },
   "./hotkey-label": { KeyChips: () => null },
   "@/lib/player/overlay-dismiss": { watchMenuDismiss: () => () => {} },
+  "@/lib/player-prefs": { readPlayerPrefs: () => ({}), writePlayerPrefs: () => {} },
   "@/lib/seek-step": { PLAYBACK_RATE_MAX: 4, stepPlaybackRate: (rate: number) => rate },
 });
 

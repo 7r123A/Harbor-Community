@@ -77,6 +77,39 @@ function newId(): string {
   return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+// A version without the phone's tools panel draws nothing for a slot it does not know, and layouts
+// reach those through the account and exported files. Outside the app a tool therefore keeps the
+// place it had on the bar, with a mark that it belongs in the panel.
+type StoredControl = PlayerControlConfig & { inTools?: boolean };
+const TOP_TOOLS: readonly PlayerControlId[] = [
+  "stats",
+  "screenshot",
+  "gif-record",
+  "clip-record",
+  "pip",
+];
+
+export function portableConfig(config: PlayerChromeConfig): PlayerChromeConfig {
+  if (!config.controls.some((c) => c.slot === "tools")) return config;
+  return {
+    ...config,
+    controls: config.controls.map((c): StoredControl =>
+      c.slot === "tools"
+        ? {
+            ...c,
+            slot: TOP_TOOLS.includes(c.id) ? "top-right" : CONTROL_META[c.id].defaultSlot,
+            inTools: true,
+          }
+        : c,
+    ),
+  };
+}
+
+function fromPortable(control: StoredControl): PlayerControlConfig {
+  const { inTools, ...rest } = control;
+  return inTools === true ? { ...rest, slot: "tools" } : rest;
+}
+
 export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConfig {
   const baseline = baselineFor(theme);
   if (!input || typeof input !== "object") return baseline;
@@ -85,7 +118,7 @@ export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConf
     (c): c is PlayerControlConfig => !!c && typeof c.id === "string" && c.id in CONTROL_META,
   );
   const present = new Set(incoming.map((c) => c.id));
-  const merged: PlayerControlConfig[] = [...incoming];
+  const merged: PlayerControlConfig[] = incoming.map(fromPortable);
   for (const base of baseline.controls) {
     if (!present.has(base.id)) merged.push(base);
   }
@@ -213,7 +246,8 @@ function setItemPlain(key: string, value: string): boolean {
 function writeDb(db: ProfileDb, rescue = true): SaveResult {
   let json: string;
   try {
-    json = JSON.stringify(packIcons(db));
+    const profiles = db.profiles.map((p) => ({ ...p, config: portableConfig(p.config) }));
+    json = JSON.stringify(packIcons({ ...db, profiles }));
   } catch {
     return { ok: false, error: t("Could not serialize profile (a value may be circular).") };
   }
@@ -402,7 +436,7 @@ export function exportProfileJson(profileId: string): string | null {
   const p = db.profiles.find((x) => x.id === profileId);
   if (!p) return null;
   return JSON.stringify(
-    { harborProfileVersion: 1, name: p.name, themeId: p.themeId, config: p.config },
+    { harborProfileVersion: 1, name: p.name, themeId: p.themeId, config: portableConfig(p.config) },
     null,
     2,
   );

@@ -13,7 +13,13 @@ import {
   type PlayerChromeConfig,
   type PlayerControlId,
 } from "../src/lib/player-chrome.ts";
-import { sanitizeConfig } from "../src/lib/player-chrome-profiles.ts";
+import {
+  PROFILE_DB_KEY,
+  exportProfileJson,
+  getActiveProfile,
+  sanitizeConfig,
+} from "../src/lib/player-chrome-profiles.ts";
+import { applyPlatformLayout, readPlatformLayout } from "../src/lib/layout-sync/platform-layout.ts";
 import { moveControlSlot } from "../src/views/settings/player-layout-panel/config-helpers.ts";
 
 const dom = new JSDOM("<!doctype html><div id='root'></div>", {
@@ -125,6 +131,25 @@ test("a phone layout opened on a computer shows its tools on the bar", () => {
   assert.ok(!hasPhoneTools(desktop));
   assert.equal(slotOf(desktop, "volume"), "bottom-left");
   assert.equal(slotOf(desktop, "cast"), "bottom-right");
+  localStorage.clear();
+});
+
+test("older versions, which get the layout from storage, the account or a file, still see every tool", () => {
+  const phone = phonePlayerLayout(DEFAULT_DEFAULT_CONFIG);
+  writePlayerChromeConfig("default", phone);
+  const active = getActiveProfile("default")!;
+  const synced = readPlatformLayout();
+  for (const text of [
+    localStorage.getItem(PROFILE_DB_KEY)!,
+    JSON.stringify(synced),
+    exportProfileJson(active.id)!,
+  ])
+    assert.ok(!text.includes('"slot":"tools"') && !text.includes('"slot": "tools"'));
+  assert.deepEqual(phoneToolList(active.config), phoneToolList(phone));
+
+  localStorage.clear();
+  applyPlatformLayout({ "player.default": synced["player.default"] });
+  assert.deepEqual(phoneToolList(getActiveProfile("default")!.config), phoneToolList(phone));
   localStorage.clear();
 });
 

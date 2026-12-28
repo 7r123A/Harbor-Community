@@ -3,10 +3,13 @@ import test from "node:test";
 import { act, renderElement } from "./helpers/picker-dom.tsx";
 
 const { useReadyEpisodeNotices } = await import("@/lib/auto-download/ready");
-const { enqueueDownload } = await import("@/lib/download/downloads-store");
+const { closingWorkDone } = await import("@/lib/auto-download/closing-work");
+const { downloadsSnapshot, enqueueDownload } = await import("@/lib/download/downloads-store");
 const SHOW = { id: "tt0000002", type: "series", name: "A show" } as const;
 const sent: { title: string; body: string; deepLink: string }[] = [];
 const finish = new Map<string, () => void>();
+
+const finished = () => downloadsSnapshot().every((item) => item.status === "done");
 
 function Watcher() {
   useReadyEpisodeNotices();
@@ -58,7 +61,9 @@ test("an episode Harbor downloaded by itself says when it can be watched", async
     assert.deepEqual(sent, [], "nothing is finished yet");
 
     finish.forEach((done) => done());
-    for (let i = 0; i < 100 && sent.length === 0; i += 1) await settle();
+    for (let i = 0; i < 100 && !finished(); i += 1) await act(() => new Promise(setImmediate));
+    await act(() => closingWorkDone());
+    assert.equal(sent.length, 1, "a Harbor that closes by itself waits for the notification");
     await settle();
     assert.equal(finish.size, 2);
     assert.deepEqual(

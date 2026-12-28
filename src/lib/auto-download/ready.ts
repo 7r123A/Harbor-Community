@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { finishBeforeClosing } from "@/lib/auto-download/closing-work";
 import { shareDeepLink } from "@/lib/deep-link";
 import {
   downloadsSnapshot,
@@ -25,21 +26,20 @@ export function useReadyEpisodeNotices(): void {
   const t = useT();
   const translate = useRef(t);
   translate.current = t;
-  useEffect(
-    () =>
-      watchReadyEpisodes(async (item) => {
-        const { hasDesktopNotifyPermission, sendDesktopNotification } =
-          await import("@/lib/calendar");
-        if (!(await hasDesktopNotifyPermission())) return;
-        await sendDesktopNotification(
-          item.title,
-          translate.current("{episode} is ready to watch", {
-            episode: `S${item.season}E${item.episode}`,
-          }),
-          shareDeepLink("series", item.metaId),
-          item.poster ?? undefined,
-        );
-      }),
-    [],
-  );
+  useEffect(() => {
+    const announce = async (item: DownloadItem) => {
+      const { hasDesktopNotifyPermission, sendDesktopNotification } =
+        await import("@/lib/calendar");
+      if (!(await hasDesktopNotifyPermission())) return;
+      await sendDesktopNotification(
+        item.title,
+        translate.current("{episode} is ready to watch", {
+          episode: `S${item.season}E${item.episode}`,
+        }),
+        shareDeepLink("series", item.metaId),
+        item.poster ?? undefined,
+      );
+    };
+    return watchReadyEpisodes((item) => finishBeforeClosing(announce(item)));
+  }, []);
 }

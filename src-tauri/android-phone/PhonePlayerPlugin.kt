@@ -308,6 +308,8 @@ private class Playback(
     private val released = java.util.concurrent.CountDownLatch(1)
     // sub-add/audio-add download the file before returning, so they never run on the UI thread.
     private val trackLoader = java.util.concurrent.Executors.newFixedThreadPool(4)
+    // Harbor keeps up to four background loads going, so a pick would wait until a slow one ends.
+    private val pickLoader = java.util.concurrent.Executors.newCachedThreadPool()
     // The newest choice wins, not the download that happens to finish last. UI thread only.
     private var subtitlePick = 0
     private var audioPick = 0
@@ -318,9 +320,10 @@ private class Playback(
         done: (Boolean) -> Unit = {}) {
         val audio = action == "audio-add"
         val pick = if (!select) 0 else if (audio) ++audioPick else ++subtitlePick
-        trackLoader.execute {
+        val loader = if (select) pickLoader else trackLoader
+        loader.execute {
             val id = runCatching {
-                if (trackLoader.isShutdown) return@runCatching null
+                if (loader.isShutdown) return@runCatching null
                 mpv.command(arrayOf(action, path, "auto", title, lang))
                 // One file can add several streams and ids count per type: take the first of this type.
                 val type = if (audio) "audio" else "sub"
@@ -329,7 +332,8 @@ private class Playback(
                         mpv.getPropertyString("track-list/$it/external-filename") == path
                 }?.let { mpv.getPropertyString("track-list/$it/id") }
             }.onFailure { android.util.Log.w("PhonePlayer", "$action failed", it) }.getOrNull()
-            if (id == null) android.util.Log.w("PhonePlayer", "$action added no track")
+            // Closing the player also ends its loads, which is no failure.
+            if (id == null && !loader.isShutdown) android.util.Log.w("PhonePlayer", "$action added no track")
             host.runOnUiThread {
                 // Show the newest pick that has loaded; a newer one that fails leaves it in place.
                 if (id != null && select && !closed && pick > if (audio) audioShown else subtitleShown) {
@@ -902,12 +906,13 @@ private class Playback(
         audio.abandonAudioFocusRequest(focus)
         mpv.removeLogObserver(PhoneLog)
         mpv.removeObserver(this)
-        trackLoader.shutdown()
+        val loaders = listOf(trackLoader, pickLoader)
+        loaders.forEach { it.shutdown() }
         Thread {
             try {
                 // Stopping aborts a download still in flight; destroy only after every loader returns.
-                if (!trackLoader.isTerminated) runCatching { mpv.command(arrayOf("stop")) }
-                trackLoader.awaitTermination(Long.MAX_VALUE, java.util.concurrent.TimeUnit.NANOSECONDS)
+                if (loaders.any { !it.isTerminated }) runCatching { mpv.command(arrayOf("stop")) }
+                loaders.forEach { it.awaitTermination(Long.MAX_VALUE, java.util.concurrent.TimeUnit.NANOSECONDS) }
                 mpv.destroy()
                 trackFiles.forEach { it.close() }
                 file?.close()

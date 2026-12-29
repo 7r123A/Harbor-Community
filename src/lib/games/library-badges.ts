@@ -153,7 +153,9 @@ export function quickGameBadge(game: QuickGame): LibraryBadgeInfo | null {
       state: game.install.state === "missing" ? "unavailable" : game.ready ? "ready" : "setup",
     });
   if (game.source === "retro")
-    return libraryBadge({ state: game.local.available ? "ready" : "unavailable" });
+    return libraryBadge({
+      state: !game.local.available ? "unavailable" : game.ready ? "ready" : "setup",
+    });
   if (game.source === "custom") return libraryBadge({ state: game.ready ? "ready" : "setup" });
   return libraryBadge({ state: "notInstalled" });
 }

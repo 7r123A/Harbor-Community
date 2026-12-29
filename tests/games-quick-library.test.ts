@@ -13,6 +13,8 @@ import {
 } from "../src/lib/games/library-preferences.ts";
 import { emptyLaunchConfig, matchingCustomGames } from "../src/lib/games/custom-library.ts";
 import type { EmulationStore } from "../src/lib/games/emulation.ts";
+import { quickGameBadge } from "../src/lib/games/library-badges.ts";
+import { sidebarStatus } from "../src/lib/games/sidebar-status.ts";
 import {
   addCollectionGame,
   createPersonalCollection,
@@ -283,6 +285,8 @@ test("filters combine source, favorites, readiness and query across actual libra
     preferences,
   );
   assert.equal(missing[0].ready, false);
+  assert.equal(quickGameBadge(missing[0])?.badge, "unavailable");
+  assert.equal(sidebarStatus(missing[0]).key, "games.badge.unavailable");
 });
 
 test("IGDB saved favorites have their own validated identity", () => {
@@ -308,18 +312,25 @@ test("FDS keeps external-emulator readiness while supported cartridges can use t
     system: 18,
     games: folder.games.map((game) => ({ ...game, system: 18, format: "FDS" })),
   }));
-  assert.equal(quickLibrary([], [], retro, [], preferences)[0].ready, true);
-  assert.equal(quickLibrary([], [], { ...retro, folders }, [], preferences)[0].ready, false);
-  assert.equal(
-    quickLibrary(
-      [],
-      [],
-      { ...retro, folders, profiles: { 18: { kind: "retroarch", path: "W:/retroarch.exe" } } },
-      [],
-      preferences,
-    )[0].ready,
-    true,
+  const [cartridge] = quickLibrary([], [], retro, [], preferences);
+  assert.equal(cartridge.ready, true);
+  assert.equal(quickGameBadge(cartridge), null);
+
+  const [unconfigured] = quickLibrary([], [], { ...retro, folders }, [], preferences);
+  assert.equal(unconfigured.ready, false);
+  assert.equal(quickGameBadge(unconfigured)?.badge, "needsSetup");
+  assert.equal(sidebarStatus(unconfigured).key, "games.badge.needsSetup");
+
+  const [configured] = quickLibrary(
+    [],
+    [],
+    { ...retro, folders, profiles: { 18: { kind: "retroarch", path: "W:/retroarch.exe" } } },
+    [],
+    preferences,
   );
+  assert.equal(configured.ready, true);
+  assert.equal(quickGameBadge(configured), null);
+  assert.equal(sidebarStatus(configured).key, "games.sidebar.playerReady");
 });
 
 test("launcher games keep exact native identity and require an installed matching client", () => {

@@ -152,7 +152,10 @@ import nytTv from "./de/nyt-tv";
 
 import gameAchievements from "./de/game-achievements";
 
+import homeServerErrors from "./de/home-server-errors";
+
 const de: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Weitere Sammlungen laden",
   "collections.feed.error": "Sammlungen konnten nicht geladen werden. Versuche es erneut.",
   "Show content ratings?": "Inhaltsbewertungen anzeigen?",

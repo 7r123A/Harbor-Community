@@ -10,6 +10,7 @@ import {
   groupMediaServerTitles,
   matchingServerEpisodes,
   matchingServerItems,
+  mediaServerIdentityFor,
 } from "../src/lib/media-server/selectors.ts";
 import type { MediaServerItem } from "../src/lib/media-server/types.ts";
 import {
@@ -17,7 +18,12 @@ import {
   qualityPreset,
   versionFitsQuality,
 } from "../src/lib/media-server/quality.ts";
-import { decidePlaybackSource } from "../src/lib/media-server/playback-policy.ts";
+import {
+  decideHomeServerAuto,
+  decideHomeServerContinuity,
+  decidePlaybackSource,
+  homeServerContinuityPreferenceAllows,
+} from "../src/lib/media-server/playback-policy.ts";
 
 test("media identity prefers external IDs and isolates episodes", () => {
   assert.equal(identityMatches({ tmdbId: 42 }, { tmdbId: 42 }), true);
@@ -27,6 +33,23 @@ test("media identity prefers external IDs and isolates episodes", () => {
     false,
   );
   assert.equal(identityMatches({ tmdbId: 42 }, { tmdbId: 43 }), false);
+});
+
+test("home-server lookup identity uses the title id and accepts season zero", () => {
+  assert.deepEqual(mediaServerIdentityFor("tmdb:tv:42", "tt42"), {
+    tmdbId: 42,
+    imdbId: "tt42",
+  });
+  assert.deepEqual(mediaServerIdentityFor("tt42"), { tmdbId: undefined, imdbId: "tt42" });
+  assert.deepEqual(mediaServerIdentityFor("kitsu:1"), { tmdbId: undefined, imdbId: undefined });
+  const special = item({
+    kind: "episode",
+    identity: { tmdbId: 8, season: 0, episode: 1 },
+  });
+  assert.deepEqual(
+    matchingServerItems([special], { tmdbId: 8 }, "series", 0, 1).map((entry) => entry.id),
+    ["1"],
+  );
 });
 
 test("configured origins discard credentials, paths, queries, and fragments", () => {
@@ -324,4 +347,63 @@ test("home-server policy auto-selects only one unambiguous copy", () => {
     ),
     { kind: "chooser", reason: "ambiguous" },
   );
+});
+
+test("picker home-server auto decision plays only one active matching copy", () => {
+  const allActive = () => true;
+  assert.deepEqual(decideHomeServerAuto({ preferredMediaServerId: null }, [], allActive), {
+    kind: "online",
+  });
+  assert.deepEqual(
+    decideHomeServerAuto({ preferredMediaServerId: null }, [copy("a")], (id) => id === "a"),
+    { kind: "play", copy: copy("a") },
+  );
+  assert.deepEqual(
+    decideHomeServerAuto({ preferredMediaServerId: null }, [copy("a"), copy("b")], allActive),
+    { kind: "choose" },
+  );
+  assert.deepEqual(
+    decideHomeServerAuto({ preferredMediaServerId: "a" }, [copy("a"), copy("b")], allActive),
+    { kind: "play", copy: copy("a") },
+  );
+  assert.deepEqual(
+    decideHomeServerAuto(
+      { preferredMediaServerId: "a" },
+      [copy("a"), copy("a", "v2"), copy("b")],
+      allActive,
+    ),
+    { kind: "choose" },
+  );
+  assert.deepEqual(
+    decideHomeServerAuto(
+      { preferredMediaServerId: "a" },
+      [copy("a"), copy("b")],
+      (id) => id === "b",
+    ),
+    { kind: "choose" },
+  );
+  assert.deepEqual(
+    decideHomeServerAuto({ preferredMediaServerId: "a" }, [copy("a"), copy("b")], () => false),
+    { kind: "online" },
+  );
+});
+
+test("continuing on the current server requires one unambiguous copy", () => {
+  assert.deepEqual(decideHomeServerContinuity([copy("a")], null), { kind: "none" });
+  assert.deepEqual(decideHomeServerContinuity([copy("a")], "b"), { kind: "none" });
+  assert.deepEqual(decideHomeServerContinuity([copy("a"), copy("b")], "b"), {
+    kind: "play",
+    copy: copy("b"),
+  });
+  assert.deepEqual(decideHomeServerContinuity([copy("a"), copy("a", "v2")], "a"), {
+    kind: "choose",
+  });
+});
+
+test("server history may only continue automatically for online and home-server preferences", () => {
+  assert.equal(homeServerContinuityPreferenceAllows("online"), true);
+  assert.equal(homeServerContinuityPreferenceAllows("home-server"), true);
+  assert.equal(homeServerContinuityPreferenceAllows("ask"), false);
+  assert.equal(homeServerContinuityPreferenceAllows("local"), false);
+  assert.equal(homeServerContinuityPreferenceAllows(undefined), false);
 });

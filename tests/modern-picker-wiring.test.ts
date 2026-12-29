@@ -219,6 +219,7 @@ test("everything the page draws under Back and Refresh stands beside the left co
   );
   for (const part of [
     "<LocalStreamList",
+    "<HomeServerStreamList",
     "<HostSourceBanner",
     "<CinematicLoader",
     "<PickerEmptyLadder",

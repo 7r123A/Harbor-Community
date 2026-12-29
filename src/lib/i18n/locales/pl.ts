@@ -134,7 +134,10 @@ import nytTv from "./pl/nyt-tv";
 
 import gameAchievements from "./pl/game-achievements";
 
+import homeServerErrors from "./pl/home-server-errors";
+
 const pl: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Wczytaj więcej kolekcji",
   "collections.feed.error": "Nie udało się wczytać kolekcji. Spróbuj ponownie.",
   "Show content ratings?": "Pokazywać klasyfikację treści?",

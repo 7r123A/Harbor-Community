@@ -13,6 +13,8 @@ export const RETRY_FOR_MS = DAY_MS;
 /** A date without a time reads as midnight UTC, up to a day or more before the episode airs. */
 export const RETRY_FOR_DATE_MS = 2 * DAY_MS;
 const DATE_ONLY_MS = 26 * HOUR_MS;
+/** By then it is no longer on TV, and the first sources are there. */
+const ENDED_MS = 2 * HOUR_MS;
 /** Between the start of two checks, so one that fails at once is not repeated in a loop. */
 export const MIN_GAP_MS = 5 * MINUTE_MS;
 
@@ -28,11 +30,11 @@ export function limitReached(series: AutoDlSeries): boolean {
 }
 
 /**
- * When it is true to say that an episode is out. A date without a time reads as midnight UTC, and
+ * When somebody who opens Harbor can expect to get the episode. A date without a time reads as midnight UTC, and
  * nine in the evening in New York is 26 hours after that.
  */
 export function outAt(airDate: number): number {
-  return airDate + (airDate % DAY_MS === 0 ? DATE_ONLY_MS : 0) + AFTER_AIR_MS;
+  return airDate + (airDate % DAY_MS === 0 ? DATE_ONLY_MS : 0) + ENDED_MS;
 }
 
 /**

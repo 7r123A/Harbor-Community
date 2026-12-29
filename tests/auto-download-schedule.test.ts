@@ -133,9 +133,14 @@ const video = (episode: number, at: number): Video => ({
   released: new Date(at).toISOString(),
 });
 
-function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) {
+function runner(
+  t: any,
+  list: AutoDlSeries[],
+  shows: Record<string, Show> = {},
+  { phone = false, onLine = true } = {},
+) {
   t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: NOW });
-  const nav = { onLine: true };
+  const nav = { onLine };
   const checks: Array<{ id: string; at: number }> = [];
   const saved: Array<{ key: string; at: number }> = [];
   const events: Record<string, () => void> = {};
@@ -177,6 +182,7 @@ function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) 
           if (downloads.failing) throw new Error("disk full");
         },
       },
+      "@/lib/platform": { usesAndroidMpv: () => phone, isAndroidTv: () => false },
       "@/lib/meta-resource": { resolveMeta: async () => null },
       "@/lib/providers/tmdb/tmdb-imdb-resolve": {},
       "./context": { gatherContext: async () => ({ settings: {} }), readAuthKey: () => null },
@@ -211,7 +217,10 @@ function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) 
       await flushPromises();
     }
   };
-  return { harness, checks, saved, downloads, events, nav, pass, list: () => list };
+  const remove = (id: string) => {
+    list = list.filter((s) => s.id !== id);
+  };
+  return { harness, checks, saved, downloads, events, nav, pass, remove, list: () => list };
 }
 
 const hoursAfter = (air: number, at: number) => Math.floor((at - air) / HOUR);
@@ -291,7 +300,7 @@ test("a series that a cut off check did not reach comes right after it", async (
   run.harness.unmount();
 });
 
-test("an episode that is out when Harbor starts is looked for within seconds", async (t) => {
+test("an episode that is out when Harbor starts on a phone is looked for within seconds", async (t) => {
   const air = NOW - HOUR;
   const later = [1, 2, 3, 4, 5].map((week) => air + week * 7 * DAY);
   const run = runner(
@@ -301,6 +310,7 @@ test("an episode that is out when Harbor starts is looked for within seconds", a
       series({ nextAirDate: air, lastCheckedAt: NOW - 7 * DAY }),
     ],
     { tt1: { videos: [video(1, air), ...later.map((at, i) => video(i + 2, at))] } },
+    { phone: true },
   );
   await run.pass(4_000);
   assert.deepEqual(
@@ -314,6 +324,32 @@ test("an episode that is out when Harbor starts is looked for within seconds", a
   assert.deepEqual(
     run.checks.map((c) => c.id),
     ["tt1", "tt2"],
+  );
+  run.harness.unmount();
+});
+
+test("a computer or TV gives its network the usual time first", async (t) => {
+  const air = NOW - HOUR;
+  const run = runner(t, [series({ nextAirDate: air, lastCheckedAt: NOW - 7 * DAY })], {
+    tt1: { videos: [video(1, air)] },
+  });
+  await run.pass(20_000);
+  assert.equal(run.checks.length, 0);
+  await run.pass(60_000);
+  assert.equal(run.saved.length, 1);
+  run.harness.unmount();
+});
+
+test("the rest is checked when the missing series is removed before the first check", async (t) => {
+  const missing = series({ id: "tt2", nextAirDate: NOW - HOUR, lastCheckedAt: NOW - 7 * DAY });
+  const run = runner(t, [series(), missing], {}, { phone: true, onLine: false });
+  await run.pass(60_000);
+  run.remove("tt2");
+  run.nav.onLine = true;
+  await run.pass(10 * 60_000);
+  assert.deepEqual(
+    run.checks.map((c) => c.id),
+    ["tt1"],
   );
   run.harness.unmount();
 });

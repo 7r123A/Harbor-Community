@@ -9,6 +9,7 @@ import {
 import { meta as fetchMeta, narrowMediaType, type Meta } from "@/lib/cinemeta";
 import { enqueueDownload } from "@/lib/download/downloads-store";
 import { resolveMeta } from "@/lib/meta-resource";
+import { isAndroidTv, usesAndroidMpv } from "@/lib/platform";
 import { tmdbImdbId } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { gatherContext, readAuthKey, type AutoDlContext } from "./context";
 import { eligibleEpisodes, grabKey, unairedDates } from "./episodes";
@@ -23,7 +24,7 @@ import {
 } from "./schedule";
 
 const FIRST_DELAY_MS = 30_000;
-/** With an episode that is already out, somebody may be waiting for it. */
+/** On a phone, where the alert for an episode that is out may just have opened Harbor. */
 const QUICK_DELAY_MS = 3_000;
 const TICK_MS = 30_000;
 const RUN_BUDGET_MS = 8 * 60 * 1000;
@@ -274,7 +275,8 @@ export async function runAutoDownloadCheck(list = autoDlList()): Promise<boolean
  */
 export function useAutoDownloadRunner(): void {
   useEffect(() => {
-    const quick = missingEpisodes(autoDlList(), Date.now()).length > 0;
+    const phone = usesAndroidMpv() && !isAndroidTv();
+    const quick = phone && missingEpisodes(autoDlList(), Date.now()).length > 0;
     const firstAt = Date.now() + (quick ? QUICK_DELAY_MS : FIRST_DELAY_MS);
     const tick = () => {
       const now = Date.now();
@@ -287,7 +289,11 @@ export function useAutoDownloadRunner(): void {
       if (now < due || navigator.onLine === false) return;
       // The quick check takes only what is out, the rest follows when Harbor has settled.
       if (lastRunAt != null) void runAutoDownloadCheck(dueSeries(autoDlList(), now));
-      else void runAutoDownloadCheck(quick ? missingEpisodes(autoDlList(), now) : undefined);
+      else {
+        // The series it was for may be gone by now, and an empty check would never be followed by another.
+        const missing = quick ? missingEpisodes(autoDlList(), now) : [];
+        void runAutoDownloadCheck(missing.length > 0 ? missing : undefined);
+      }
     };
     tick();
     const first = setTimeout(tick, QUICK_DELAY_MS);

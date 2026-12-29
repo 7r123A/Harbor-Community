@@ -17,7 +17,8 @@ class HarborAlarm : BroadcastReceiver() {
         private fun deliver(context: Context, group: String, event: JSONObject) {
             // An open Harbor downloads the episode by itself.
             if (group == "downloads" && onScreen()) return
-            runCatching { HarborBackgroundService.alert(context,event) }
+            // An episode can wait: no sound, and a switch of its own in the settings of Android.
+            runCatching { HarborBackgroundService.alert(context, event, quiet = group == "downloads") }
         }
 
         private fun onScreen(): Boolean {

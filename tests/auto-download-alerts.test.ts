@@ -2,13 +2,15 @@ import "./_localstorage-stub.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { episodeAlerts } from "../src/lib/auto-download/alerts.ts";
-import { AFTER_AIR_MS } from "../src/lib/auto-download/schedule.ts";
+import { episodeAlerts, inTheMorning } from "../src/lib/auto-download/alerts.ts";
 import * as platform from "../src/lib/platform.ts";
 import { flushPromises, hookHarness } from "./helpers/hook-harness.ts";
 
-const NOW = Date.parse("2027-01-01T12:00:00Z");
+/** By the clock of the phone: nobody is told at night, wherever this runs. */
+const NOW = new Date(2027, 0, 1, 12).getTime();
 const HOUR = 3_600_000;
+/** An alert comes when the episode has also ended on TV. */
+const ENDED = 2 * HOUR;
 
 function series(title: string, nextAirDate: number | null, patch: object = {}): any {
   return {
@@ -29,18 +31,18 @@ test("each waiting series gets one alert, soonest first", () => {
     series("Later", NOW + 2 * HOUR),
     series("Sooner", NOW + HOUR),
     series("No date", null),
-    series("Already out", NOW - HOUR),
+    series("Already out", NOW - 3 * HOUR),
     series("Enough", NOW + HOUR, { stop: { kind: "count", value: 2, from: 0 }, grabbedCount: 2 }),
   ];
   assert.deepEqual(episodeAlerts(list, "out", NOW), [
     {
-      at: NOW + HOUR + AFTER_AIR_MS,
+      at: NOW + HOUR + ENDED,
       title: "Sooner",
       body: "out",
       deepLink: "harbor://detail/series/Sooner",
     },
     {
-      at: NOW + 2 * HOUR + AFTER_AIR_MS,
+      at: NOW + 2 * HOUR + ENDED,
       title: "Later",
       body: "out",
       deepLink: "harbor://detail/series/Later",
@@ -50,12 +52,25 @@ test("each waiting series gets one alert, soonest first", () => {
 
 test("a date without a time is announced after the evening in New York", () => {
   const midnight = Date.parse("2027-01-02T00:00:00Z");
-  const evening = Date.parse("2027-01-03T02:00:00Z");
+  const told = (evening: string) => inTheMorning(Date.parse(evening) + ENDED);
   const at = (patch: object) => episodeAlerts([series("Show", null, patch)], "", NOW)[0]?.at;
-  assert.equal(at({ nextAirDate: midnight }), evening + AFTER_AIR_MS);
+  assert.equal(at({ nextAirDate: midnight }), told("2027-01-03T02:00:00Z"));
   const passed = { airedAt: midnight - 24 * HOUR };
-  assert.equal(at({ ...passed, waiting: true }), evening - 24 * HOUR + AFTER_AIR_MS);
+  assert.equal(at({ ...passed, waiting: true }), told("2027-01-02T02:00:00Z"));
   assert.equal(at(passed), undefined);
+});
+
+test("nobody is told at night, but the next morning", () => {
+  const local = (day: number, hour: number, minute = 0) =>
+    new Date(2027, 0, day, hour, minute).getTime();
+  const told = (air: number) => episodeAlerts([series("Show", air)], "", NOW)[0].at;
+  assert.equal(told(local(2, 3)), local(2, 9), "nine in the evening in New York, in Germany");
+  assert.equal(told(local(2, 21)), local(3, 9), "on TV here in the evening");
+  assert.equal(told(local(2, 19, 59)), local(2, 21, 59));
+  assert.equal(told(local(2, 20)), local(3, 9));
+  assert.equal(told(local(2, 7)), local(2, 9));
+  assert.equal(told(local(2, 9)), local(2, 11), "a streaming service in the morning");
+  assert.equal(told(local(31, 23)), new Date(2027, 1, 1, 9).getTime());
 });
 
 test("the episodes after the next one are announced too, up to the limit", () => {

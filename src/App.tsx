@@ -865,8 +865,9 @@ function TogetherFloater() {
 }
 
 function AutoDownloadRunner() {
+  const { player } = useView();
   useAutoDownloadRunner();
-  useReadyEpisodeNotices();
+  useReadyEpisodeNotices(!!player);
   return null;
 }
 

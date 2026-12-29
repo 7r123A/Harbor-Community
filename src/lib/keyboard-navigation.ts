@@ -2008,6 +2008,17 @@ type RemoteBackFns = {
 
 let remoteBackFns: RemoteBackFns = {};
 let remoteBackOwner: object | null = null;
+let pageBack: (() => boolean) | null = null;
+
+/** What Back does while nothing navigates by keys: Search and the pages belong to App. */
+export function usePageBack(back: () => boolean): void {
+  useEffect(() => {
+    pageBack = back;
+    return () => {
+      if (pageBack === back) pageBack = null;
+    };
+  }, [back]);
+}
 
 /**
  * When a popover/menu opens, move TV focus into its data-tv-focus-scope so
@@ -2633,7 +2644,8 @@ export function dispatchTvNav(
       // Nobody navigates by keys here, as in the player with its TV navigation off. Back still
       // has to work, so it goes the way of the Back button on the screen.
       const leave = () => {
-        if (!requestAppBack(hasBackHandlers(), consumeBack)) focusNavChrome();
+        const left = pageBack ? pageBack() : requestAppBack(hasBackHandlers(), consumeBack);
+        if (!left) focusNavChrome();
       };
       if (!closeTopBackLayer(leave)) leave();
       return;

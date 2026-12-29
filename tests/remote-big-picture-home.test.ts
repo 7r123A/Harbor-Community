@@ -37,7 +37,8 @@ function mountBridge(player: object | null = null) {
   bridge.render();
   const send = (detail: object) =>
     host.dispatchEvent(new CustomEvent("harbor:remote-open", { detail }));
-  return { calls, send, unmount: () => bridge.unmount() };
+  const search = () => host.dispatchEvent(new Event("harbor:open-search"));
+  return { calls, send, search, unmount: () => bridge.unmount() };
 }
 
 const home = { action: "goView", view: "home" };
@@ -88,4 +89,19 @@ test("a person opened from the remote uses the page that is on screen", (t) => {
     name: "Ada",
   });
   bridge.unmount();
+});
+
+test("Search on the display opens Big Picture's search page once", (t) => {
+  t.after(bigPicture.exitBigPicture);
+  bigPicture.enterBigPicture();
+  const bridge = mountBridge();
+  bridge.search();
+  bridge.search();
+  assert.deepEqual(kinds(), ["home", "search"]);
+  bridge.unmount();
+  const playing = mountBridge({ meta: { id: "tt1" } });
+  bigPicture.resetBigPictureToHome();
+  playing.search();
+  assert.deepEqual(kinds(), ["home"]);
+  playing.unmount();
 });

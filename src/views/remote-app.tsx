@@ -30,11 +30,12 @@ import { HarborMark } from "@/components/icons/harbor-mark";
 import type { CastDeviceInfo } from "@/lib/cast";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
 import { useRemoteClient } from "@/lib/remote/use-remote-client";
-import type {
-  RemoteCastDevice,
-  RemoteNavKey,
-  RemoteSnapshot,
-  RemoteTextEntry,
+import {
+  asksBeforeBack,
+  type RemoteCastDevice,
+  type RemoteNavKey,
+  type RemoteSnapshot,
+  type RemoteTextEntry,
 } from "@/lib/remote/protocol";
 import { useT } from "@/lib/i18n";
 import { ConfirmLeave } from "@/views/mobile/dpad-remote";
@@ -789,7 +790,7 @@ export function RemoteSurface({
   const reduced =
     typeof window !== "undefined" &&
     !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const watching = !!snapshot.mediaId && !snapshot.idle;
+  const asksFirst = asksBeforeBack(snapshot);
   useRegisterSheet(confirmBack);
 
   useEffect(() => {
@@ -815,17 +816,17 @@ export function RemoteSurface({
       return true;
     }
     // Confirm on the phone before asking the host player to leave playback.
-    if (watching) setConfirmBack(true);
+    if (asksFirst) setConfirmBack(true);
     else sendCommand({ action: "nav", key: "back" });
     return true;
-  }, [sheetOpen, closeSheet, sendCommand, watching]);
+  }, [sheetOpen, closeSheet, sendCommand, asksFirst]);
 
   const onNav = useCallback(
     (key: RemoteNavKey) => {
-      if (key === "back" && watching) setConfirmBack(true);
+      if (key === "back" && asksFirst) setConfirmBack(true);
       else sendCommand({ action: "nav", key });
     },
-    [sendCommand, watching],
+    [sendCommand, asksFirst],
   );
 
   useKeyboardNavigation({ wrap: false, onBack });

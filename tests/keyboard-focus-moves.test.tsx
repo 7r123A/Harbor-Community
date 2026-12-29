@@ -67,7 +67,7 @@ for (const name of ["closest", "matches", "querySelector", "querySelectorAll"] a
 
 // Load after the DOM globals exist; both touch them on import.
 const { createRoot } = await import("react-dom/client");
-const { dispatchTvNav, focusTvPageDefault, turnTvPage, useKeyboardNavigation } =
+const { dispatchTvNav, focusTvPageDefault, turnTvPage, useKeyboardNavigation, usePageBack } =
   await import("../src/lib/keyboard-navigation.ts");
 
 stopPage(dom.window);
@@ -1467,4 +1467,37 @@ test("Back from a remote closes a window over such a player first", async () => 
   await settle();
   act(() => dispatchTvNav("back"));
   assert.equal(left, 1);
+});
+
+/** App with TV navigation off for all of Harbor. Search and the pages have no handler of their own. */
+function AppWithoutTvNavigation({ did }: { did: string[] }) {
+  const [search, setSearch] = React.useState(true);
+  const back = React.useCallback(() => {
+    did.push(search ? "search" : "page");
+    setSearch(false);
+    return true;
+  }, [search, did]);
+  usePageBack(back);
+  if (!search) return null;
+  return <div role="dialog" data-search-overlay="true" style={{ position: "fixed" }} />;
+}
+
+test("Back from a remote closes Search over a film, and goes back on a page after it", async () => {
+  const did: string[] = [];
+  let left = 0;
+  const onLeave = () => void left++;
+  root = createRoot(document.getElementById("root")!);
+  await act(async () =>
+    root!.render(
+      <>
+        <PlayerWithoutTvNavigation onLeave={onLeave} />
+        <AppWithoutTvNavigation did={did} />
+      </>,
+    ),
+  );
+  act(() => dispatchTvNav("back"));
+  assert.deepEqual(did, ["search"]);
+  assert.equal(left, 0);
+  act(() => dispatchTvNav("back"));
+  assert.deepEqual(did, ["search", "page"]);
 });

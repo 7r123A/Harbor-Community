@@ -1527,6 +1527,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     hasPrevEpisode: hasPrevEpisodeNow,
     hasNextEpisode: hasNextEpisodeNow,
     onVolumeFeedback: showVolumeFeedback,
+    ringSeeks:
+      tenFoot || playerNavigation || lgRemote || screenLocked || src.pipDocked || docked
+        ? null
+        : { backSec: settings.seekBackStepSec, forwardSec: settings.seekForwardStepSec },
   });
 
   const {

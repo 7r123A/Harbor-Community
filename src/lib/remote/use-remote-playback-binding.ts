@@ -24,6 +24,7 @@ export function useRemotePlaybackBinding(params: {
   hasNextEpisode?: boolean;
   maxVolume?: number;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  ringSeeks?: { backSec: number; forwardSec: number } | null;
   onSpeedFeedback?: (rate: number) => void;
 }) {
   const {
@@ -45,8 +46,11 @@ export function useRemotePlaybackBinding(params: {
     hasNextEpisode,
     maxVolume,
     onVolumeFeedback,
+    ringSeeks,
     onSpeedFeedback,
   } = params;
+  const ringBack = ringSeeks?.backSec;
+  const ringForward = ringSeeks?.forwardSec;
 
   // Keep latest callbacks in refs so we can re-register media/snap without
   // depending on unstable inline function identities each render.
@@ -93,6 +97,7 @@ export function useRemotePlaybackBinding(params: {
       hasNextEpisode,
       maxVolume,
       onVolumeFeedback: (volume, muted) => cbs.onVolumeFeedback?.(volume, muted),
+      ringSeeks: ringBack && ringForward ? { backSec: ringBack, forwardSec: ringForward } : null,
       onSpeedFeedback: (rate) => cbs.onSpeedFeedback?.(rate),
     };
     // Update in place — do NOT clear to null between dep changes.
@@ -108,6 +113,8 @@ export function useRemotePlaybackBinding(params: {
     castPositionSec,
     hasPrevEpisode,
     hasNextEpisode,
+    ringBack,
+    ringForward,
     maxVolume,
   ]);
 

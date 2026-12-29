@@ -229,6 +229,7 @@ import { SimklProvider } from "@/lib/simkl/provider";
 import { PublicMetaDbProvider } from "@/lib/publicmetadb/provider";
 import {
   useKeyboardNavigation,
+  usePageBack,
   tvFocus,
   focusTvPageDefault,
   turnTvPage,
@@ -1280,6 +1281,12 @@ function Shell({ onReady }: { onReady?: () => void }) {
     if (picker && !hasBackHandlers()) exitPickerToDetail(picker.meta);
     else goBack();
   }, [goBack, picker, exitPickerToDetail]);
+  const leavePage = useCallback(() => {
+    if (!searchOpen) return requestAppBack(canGoBack || hasBackHandlers(), backFromPage);
+    setSearchOpen(false);
+    return true;
+  }, [searchOpen, setSearchOpen, canGoBack, backFromPage]);
+  usePageBack(leavePage);
 
   useEffect(() => {
     if (!isAndroid() || (!touchApp && !isAndroidTvBuild())) return;
@@ -1305,9 +1312,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
           // Android's Back is not a key press, so nothing else checks where the highlight went.
           settleFocusAfterPress();
           const leave = () => {
-            if (searchOpen) setSearchOpen(false);
-            else if (!requestAppBack(canGoBack || hasBackHandlers(), backFromPage) && !atHome)
-              setView(kid ? "kids" : "home");
+            if (!leavePage() && !atHome) setView(kid ? "kids" : "home");
           };
           if (!closeTopBackLayer(leave)) leave();
         }
@@ -1329,9 +1334,8 @@ function Shell({ onReady }: { onReady?: () => void }) {
     picker,
     canGoBack,
     bpPicker,
-    backFromPage,
+    leavePage,
     searchOpen,
-    setSearchOpen,
     setView,
     topKind,
     kid,

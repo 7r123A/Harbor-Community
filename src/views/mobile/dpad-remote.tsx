@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Monitor, Volume2, VolumeX } from "lucide-react";
-import type { RemoteNavKey, RemoteSnapshot } from "@/lib/remote/protocol";
+import { asksBeforeBack, type RemoteNavKey, type RemoteSnapshot } from "@/lib/remote/protocol";
 import { useVolumeSteps } from "@/lib/remote/volume-step";
 import { SERVICES } from "@/lib/providers/streaming";
 import type { StreamingService } from "@/lib/settings";
@@ -319,7 +319,10 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
       >
         <Pane>
           <div className="flex w-full justify-around">
-            <Circle label={t("Back")} onPress={() => (watching ? setConfirm("back") : nav("back"))}>
+            <Circle
+              label={t("Back")}
+              onPress={() => (asksBeforeBack(snapshot) ? setConfirm("back") : nav("back"))}
+            >
               <RemoteIcon name="back" size={26} />
             </Circle>
             <Circle

@@ -257,6 +257,9 @@ const catalog01: Record<string, string> = {
   "Add a profile for someone else and everyone keeps their own Continue Watching, watch history, and progress.":
     "다른 사람의 프로필을 추가하면 모두가 각자의 이어 보기, 시청 기록, 진행 상황을 유지할 수 있습니다.",
   "Add a review": "리뷰 추가",
+  "Tell me when an episode is out": "에피소드가 나오면 알려주기",
+  "A new episode is out. Open Harbor to download it.":
+    "새 에피소드가 나왔습니다. Harbor를 열면 다운로드합니다.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "위에서 시리즈를 추가하면 Harbor가 설정한 조건에 따라 새 에피소드가 방영될 때마다 자동으로 다운로드합니다.",
   "Add a series to auto-download": "자동 다운로드할 시리즈 추가",

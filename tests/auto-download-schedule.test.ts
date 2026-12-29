@@ -11,6 +11,7 @@ import {
   RETRY_MS,
   dueSeries,
   limitReached,
+  missingEpisodes,
   nextCheckAt as checkAt,
   seriesCheckAt,
 } from "../src/lib/auto-download/schedule.ts";
@@ -37,6 +38,7 @@ function series(patch: Partial<AutoDlSeries> = {}): AutoDlSeries {
     grabbedCount: 0,
     grabbedKeys: [],
     nextAirDate: null,
+    laterAirDates: [],
     airedAt: null,
     waiting: false,
     imdbId: "tt1",
@@ -131,9 +133,14 @@ const video = (episode: number, at: number): Video => ({
   released: new Date(at).toISOString(),
 });
 
-function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) {
+function runner(
+  t: any,
+  list: AutoDlSeries[],
+  shows: Record<string, Show> = {},
+  { phone = false, onLine = true } = {},
+) {
   t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: NOW });
-  const nav = { onLine: true };
+  const nav = { onLine };
   const checks: Array<{ id: string; at: number }> = [];
   const saved: Array<{ key: string; at: number }> = [];
   const events: Record<string, () => void> = {};
@@ -175,6 +182,7 @@ function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) 
           if (downloads.failing) throw new Error("disk full");
         },
       },
+      "@/lib/platform": { usesAndroidMpv: () => phone, isAndroidTv: () => false },
       "@/lib/meta-resource": { resolveMeta: async () => null },
       "@/lib/providers/tmdb/tmdb-imdb-resolve": {},
       "./context": { gatherContext: async () => ({ settings: {} }), readAuthKey: () => null },
@@ -183,7 +191,14 @@ function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) 
         resolveBestDownload: async (meta: { id: string }, ep: { episode: number }) =>
           Date.now() >= (shows[meta.id].ready?.[ep.episode] ?? 0) ? { label: "", url: "" } : null,
       },
-      "./schedule": { MIN_GAP_MS, dueSeries, limitReached, nextCheckAt: checkAt, seriesCheckAt },
+      "./schedule": {
+        MIN_GAP_MS,
+        dueSeries,
+        limitReached,
+        missingEpisodes,
+        nextCheckAt: checkAt,
+        seriesCheckAt,
+      },
     },
     {
       navigator: nav,
@@ -202,7 +217,10 @@ function runner(t: any, list: AutoDlSeries[], shows: Record<string, Show> = {}) 
       await flushPromises();
     }
   };
-  return { harness, checks, saved, downloads, events, nav, pass, list: () => list };
+  const remove = (id: string) => {
+    list = list.filter((s) => s.id !== id);
+  };
+  return { harness, checks, saved, downloads, events, nav, pass, remove, list: () => list };
 }
 
 const hoursAfter = (air: number, at: number) => Math.floor((at - air) / HOUR);
@@ -271,7 +289,7 @@ test("a series that a cut off check did not reach comes right after it", async (
   const run = runner(
     t,
     [
-      series({ id: "tt1", lastCheckedAt: null }),
+      series({ id: "tt1", nextAirDate: NOW - 2 * HOUR, lastCheckedAt: NOW - 3 * HOUR }),
       series({ id: "tt2", nextAirDate: NOW - HOUR, lastCheckedAt: NOW - 2 * HOUR }),
     ],
     { tt1: { videos: [], hang: true }, tt2: { videos: [video(1, NOW - HOUR)] } },
@@ -279,6 +297,60 @@ test("a series that a cut off check did not reach comes right after it", async (
   await run.pass(10 * 60_000);
   assert.equal(run.saved.length, 1);
   assert.equal(run.checks.filter((c) => c.id === "tt1").length, 1);
+  run.harness.unmount();
+});
+
+test("an episode that is out when Harbor starts on a phone is looked for within seconds", async (t) => {
+  const air = NOW - HOUR;
+  const later = [1, 2, 3, 4, 5].map((week) => air + week * 7 * DAY);
+  const run = runner(
+    t,
+    [
+      series({ id: "tt2", lastCheckedAt: NOW - 7 * HOUR }),
+      series({ nextAirDate: air, lastCheckedAt: NOW - 7 * DAY }),
+    ],
+    { tt1: { videos: [video(1, air), ...later.map((at, i) => video(i + 2, at))] } },
+    { phone: true },
+  );
+  await run.pass(4_000);
+  assert.deepEqual(
+    run.checks.map((c) => c.id),
+    ["tt1"],
+  );
+  assert.equal(run.saved.length, 1);
+  assert.equal(run.list()[1].nextAirDate, later[0]);
+  assert.deepEqual(run.list()[1].laterAirDates, later.slice(1, 4));
+  await run.pass(10 * 60_000);
+  assert.deepEqual(
+    run.checks.map((c) => c.id),
+    ["tt1", "tt2"],
+  );
+  run.harness.unmount();
+});
+
+test("a computer or TV gives its network the usual time first", async (t) => {
+  const air = NOW - HOUR;
+  const run = runner(t, [series({ nextAirDate: air, lastCheckedAt: NOW - 7 * DAY })], {
+    tt1: { videos: [video(1, air)] },
+  });
+  await run.pass(20_000);
+  assert.equal(run.checks.length, 0);
+  await run.pass(60_000);
+  assert.equal(run.saved.length, 1);
+  run.harness.unmount();
+});
+
+test("the rest is checked when the missing series is removed before the first check", async (t) => {
+  const missing = series({ id: "tt2", nextAirDate: NOW - HOUR, lastCheckedAt: NOW - 7 * DAY });
+  const run = runner(t, [series(), missing], {}, { phone: true, onLine: false });
+  await run.pass(60_000);
+  run.remove("tt2");
+  run.nav.onLine = true;
+  await run.pass(10 * 60_000);
+  assert.deepEqual(
+    run.checks.map((c) => c.id),
+    ["tt1"],
+  );
   run.harness.unmount();
 });
 

@@ -51,6 +51,8 @@ const wired: Record<string, string> = {
   "Add a custom award type": "إضافة نوع جائزة مخصص",
   "Add a display name first. It is the name shown on your profile.":
     "أضف اسم عرض أولًا. وهو الاسم الظاهر في ملفك الشخصي.",
+  "Tell me when an episode is out": "أخبرني عند صدور حلقة",
+  "A new episode is out. Open Harbor to download it.": "صدرت حلقة جديدة. افتح Harbor لتنزيلها.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "أضف مسلسلًا أعلاه، وسينزّل Harbor كل حلقة جديدة عند عرضها وفق شروطك.",
   "Add a series to auto-download": "أضف مسلسلًا للتنزيل التلقائي",

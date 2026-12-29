@@ -698,6 +698,8 @@ const sourceWiring: Record<string, string> = {
   "Auto-download": "Tự động tải xuống",
   "Episodes that air after you add a series grab themselves":
     "Các tập phát sóng sau khi bạn thêm phim bộ sẽ tự động được tải xuống",
+  "Tell me when an episode is out": "Báo cho tôi khi có tập mới",
+  "A new episode is out. Open Harbor to download it.": "Đã có tập mới. Mở Harbor để tải xuống.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Thêm phim bộ ở trên và Harbor sẽ tải từng tập mới ngay khi phát sóng theo tùy chọn của bạn.",
   "Checking...": "Đang kiểm tra...",

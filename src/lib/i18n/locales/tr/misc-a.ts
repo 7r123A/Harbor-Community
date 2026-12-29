@@ -231,6 +231,9 @@ const miscA: Record<string, string> = {
   "Add a playlist": "Oynatma listesi ekle",
   "Add a profile for someone else and everyone keeps their own Continue Watching, watch history, and progress.":
     "Başka biri için profil ekleyin; herkesin İzlemeye Devam Et listesi, izleme geçmişi ve ilerlemesi ayrı kalsın.",
+  "Tell me when an episode is out": "Bölüm yayınlandığında haber ver",
+  "A new episode is out. Open Harbor to download it.":
+    "Yeni bir bölüm yayınlandı. İndirmek için Harbor'ı açın.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Yukarıdan bir dizi ekleyin; Harbor, belirlediğiniz koşullara göre yayınlanan her yeni bölümü otomatik olarak indirir.",
   "Add a series to auto-download": "Otomatik indirmek için bir dizi ekle",

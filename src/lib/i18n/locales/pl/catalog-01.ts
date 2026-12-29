@@ -427,6 +427,9 @@ const catalog01: Record<string, string> = {
   "Add a profile for someone else and everyone keeps their own Continue Watching, watch history, and progress.":
     "Dodaj profil dla innej osoby, aby każdy miał własną listę Oglądaj dalej, historię oglądania i postęp.",
   "Add a review": "Dodaj recenzję",
+  "Tell me when an episode is out": "Powiadom mnie, gdy wyjdzie odcinek",
+  "A new episode is out. Open Harbor to download it.":
+    "Jest nowy odcinek. Otwórz Harbor, aby go pobrać.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Dodaj serial powyżej, a Harbor będzie pobierać każdy nowy odcinek po jego emisji, zgodnie z Twoimi ustawieniami.",
   "Add a series to auto-download": "Dodaj serial do automatycznego pobierania",

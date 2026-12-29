@@ -5,6 +5,7 @@ import { useAutoDownload } from "@/lib/auto-download";
 import { runAutoDownloadCheck, useIsRunning } from "@/lib/auto-download/runner";
 import { useT } from "@/lib/i18n";
 import { AutoDownloadAdd } from "./auto-download-add";
+import { AutoDownloadAlertSwitch } from "./auto-download-alert-switch";
 import { AutoDownloadRow } from "./auto-download-row";
 
 export function AutoDownloadButton() {
@@ -83,6 +84,7 @@ export function AutoDownloadModal({ onClose }: { onClose: () => void }) {
         <div className="px-6 pt-5">
           <AutoDownloadAdd />
         </div>
+        <AutoDownloadAlertSwitch />
 
         <div className="min-h-[300px] flex-1 overflow-y-auto px-6 pb-6">
           {list.length === 0 ? (

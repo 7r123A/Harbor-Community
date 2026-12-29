@@ -50,11 +50,11 @@ class HarborBackgroundService : Service() {
         // Seeded from the clock: a restarted process must not reuse an earlier alert's id and replace it.
         private val sequence = AtomicInteger(ID + 1 + (System.currentTimeMillis() / 1000 and 0x3FFFFFFF).toInt())
         private fun notification(context: Context, ongoing: Boolean, text: String, title: String, link: String?,
-            download: JSONObject? = null): Notification {
-            val channel = if (ongoing) "harbor.background" else "harbor.alerts"
+            download: JSONObject? = null, quiet: Boolean = false): Notification {
+            val channel = if (ongoing) "harbor.background" else if (quiet) "harbor.episodes" else "harbor.alerts"
             val manager = context.getSystemService(NotificationManager::class.java)
-            val importance = if (ongoing) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT
-            manager.createNotificationChannel(NotificationChannel(channel, if (ongoing) "Harbor" else "Harbor · Alerts", importance))
+            val importance = if (ongoing || quiet) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT
+            manager.createNotificationChannel(NotificationChannel(channel, if (ongoing) "Harbor" else if (quiet) "Harbor · Episodes" else "Harbor · Alerts", importance))
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 if (link?.startsWith("harbor://detail/") == true) {
@@ -98,11 +98,11 @@ class HarborBackgroundService : Service() {
             manager.notify(PAUSED_ID, shown)
         }
 
-        fun alert(host: Context, args: JSONObject) {
+        fun alert(host: Context, args: JSONObject, quiet: Boolean = false) {
             val manager = host.getSystemService(NotificationManager::class.java)
             check(manager.areNotificationsEnabled())
             manager.notify(sequence.incrementAndGet(), notification(host, false, args.getString("body"),
-                args.getString("title"), args.optString("deepLink")))
+                args.getString("title"), args.optString("deepLink"), quiet = quiet))
         }
 
         fun sync(host: Activity, args: JSONObject, control: (String) -> Unit) {

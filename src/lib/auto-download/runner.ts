@@ -9,13 +9,23 @@ import {
 import { meta as fetchMeta, narrowMediaType, type Meta } from "@/lib/cinemeta";
 import { enqueueDownload } from "@/lib/download/downloads-store";
 import { resolveMeta } from "@/lib/meta-resource";
+import { isAndroidTv, usesAndroidMpv } from "@/lib/platform";
 import { tmdbImdbId } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { gatherContext, readAuthKey, type AutoDlContext } from "./context";
-import { eligibleEpisodes, grabKey, nextUnairedDate } from "./episodes";
+import { eligibleEpisodes, grabKey, unairedDates } from "./episodes";
 import { resolveBestDownload } from "./resolve";
-import { MIN_GAP_MS, dueSeries, limitReached, nextCheckAt, seriesCheckAt } from "./schedule";
+import {
+  MIN_GAP_MS,
+  dueSeries,
+  limitReached,
+  missingEpisodes,
+  nextCheckAt,
+  seriesCheckAt,
+} from "./schedule";
 
 const FIRST_DELAY_MS = 30_000;
+/** On a phone, where the alert for an episode that is out may just have opened Harbor. */
+const QUICK_DELAY_MS = 3_000;
 const TICK_MS = 30_000;
 const RUN_BUDGET_MS = 8 * 60 * 1000;
 const ENQUEUE_TIMEOUT_MS = 60_000;
@@ -129,9 +139,10 @@ async function processSeries(
   if (gen !== runGen) return;
   const now = Date.now();
   const justAired = m && series.nextAirDate != null && series.nextAirDate <= now;
+  const [nextAirDate = null, ...laterAirDates] = m ? unairedDates(m) : [];
   updateAutoDownload(series.id, {
     lastCheckedAt: now,
-    nextAirDate: m ? nextUnairedDate(m) : series.nextAirDate,
+    ...(m ? { nextAirDate, laterAirDates } : {}),
     airedAt: justAired ? series.nextAirDate : series.airedAt,
     lastError: m ? null : "couldn't load episodes",
   });
@@ -264,7 +275,9 @@ export async function runAutoDownloadCheck(list = autoDlList()): Promise<boolean
  */
 export function useAutoDownloadRunner(): void {
   useEffect(() => {
-    const firstAt = Date.now() + FIRST_DELAY_MS;
+    const phone = usesAndroidMpv() && !isAndroidTv();
+    const quick = phone && missingEpisodes(autoDlList(), Date.now()).length > 0;
+    const firstAt = Date.now() + (quick ? QUICK_DELAY_MS : FIRST_DELAY_MS);
     const tick = () => {
       const now = Date.now();
       const due = lastRunAt == null ? firstAt : nextCheckAt(autoDlList(), lastRunAt, now);
@@ -274,13 +287,21 @@ export function useAutoDownloadRunner(): void {
       }
       // Offline, every series would fail and wait for its next turn.
       if (now < due || navigator.onLine === false) return;
-      void runAutoDownloadCheck(lastRunAt == null ? undefined : dueSeries(autoDlList(), now));
+      // The quick check takes only what is out, the rest follows when Harbor has settled.
+      if (lastRunAt != null) void runAutoDownloadCheck(dueSeries(autoDlList(), now));
+      else {
+        // The series it was for may be gone by now, and an empty check would never be followed by another.
+        const missing = quick ? missingEpisodes(autoDlList(), now) : [];
+        void runAutoDownloadCheck(missing.length > 0 ? missing : undefined);
+      }
     };
     tick();
+    const first = setTimeout(tick, QUICK_DELAY_MS);
     const timer = window.setInterval(tick, TICK_MS);
     window.addEventListener("online", tick);
     document.addEventListener("visibilitychange", tick);
     return () => {
+      clearTimeout(first);
       window.clearInterval(timer);
       window.removeEventListener("online", tick);
       document.removeEventListener("visibilitychange", tick);

@@ -31,9 +31,10 @@ function airedEpisodes(meta: Meta): AiredEpisode[] {
   return out;
 }
 
-export function nextUnairedDate(meta: Meta): number | null {
+/** The dates of the next episodes, the soonest first. Episodes that air together count once. */
+export function unairedDates(meta: Meta, count = 4): number[] {
   const now = Date.now();
-  let soonest: number | null = null;
+  const dates = new Set<number>();
   for (const v of meta.videos ?? []) {
     const season = v.season;
     const episode = v.episode ?? v.number;
@@ -41,10 +42,9 @@ export function nextUnairedDate(meta: Meta): number | null {
     if (typeof episode !== "number") continue;
     const raw = v.released ?? v.firstAired;
     const rel = raw ? Date.parse(raw) : NaN;
-    if (!Number.isFinite(rel) || rel <= now) continue;
-    if (soonest == null || rel < soonest) soonest = rel;
+    if (Number.isFinite(rel) && rel > now) dates.add(rel);
   }
-  return soonest;
+  return [...dates].sort((a, b) => a - b).slice(0, count);
 }
 
 function alreadyDownloaded(metaId: string, season: number, episode: number): boolean {

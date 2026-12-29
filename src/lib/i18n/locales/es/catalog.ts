@@ -386,6 +386,9 @@ const catalog: Record<string, string> = {
     "Primero agrega un nombre para mostrar. Es el nombre que aparecerá en tu perfil.",
   "Add a Google Books API key for book titles, covers, authors, and descriptions. Wikidata works automatically as the final metadata fallback.":
     "Agrega una clave de API de Google Books para obtener títulos, portadas, autores y descripciones de libros. Wikidata funciona automáticamente como fuente final alternativa de metadatos.",
+  "Tell me when an episode is out": "Avísame cuando salga un episodio",
+  "A new episode is out. Open Harbor to download it.":
+    "Ya hay un episodio nuevo. Abre Harbor para descargarlo.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Agrega una serie arriba y Harbor obtendrá cada episodio nuevo a medida que se emita, según tus preferencias.",
   "Add a series to auto-download": "Agregar una serie a las descargas automáticas",

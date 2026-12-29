@@ -12,6 +12,8 @@ export default {
   "floatingPlayer.chooseChapter": "Chọn chương",
   "playerTools.title": "Công cụ trình phát",
   "playerTools.hint": "Giữ để ghim vào thanh",
+  "playerTools.full": "Thanh đã đầy, hãy bỏ bớt một mục trước",
+  "playerTools.editHint": "Chạm để ghim vào thanh hoặc bỏ ghim",
   "playerTools.cast": "Truyền",
   "playerTools.clip": "Lưu clip",
   "playerTools.mini": "Trình phát mini",

@@ -14,6 +14,8 @@ export default {
   "floatingPlayer.chooseChapter": "Kapitel auswählen",
   "playerTools.title": "Player-Werkzeuge",
   "playerTools.hint": "Halten, um an die Leiste zu heften",
+  "playerTools.full": "Die Leiste ist voll, nimm zuerst etwas weg",
+  "playerTools.editHint": "Tippen, um anzuheften oder zu lösen",
   "playerTools.cast": "Streamen",
   "playerTools.clip": "Clip speichern",
   "playerTools.mini": "Mini-Player",

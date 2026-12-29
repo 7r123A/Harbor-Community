@@ -11,6 +11,8 @@ export default {
   "floatingPlayer.chooseChapter": "अध्याय चुनें",
   "playerTools.title": "प्लेयर टूल",
   "playerTools.hint": "बार पर पिन करने के लिए दबाए रखें",
+  "playerTools.full": "बार भर गया है, पहले एक हटाएं",
+  "playerTools.editHint": "पिन करने या हटाने के लिए टैप करें",
   "playerTools.cast": "कास्ट",
   "playerTools.clip": "क्लिप सहेजें",
   "playerTools.mini": "मिनी प्लेयर",

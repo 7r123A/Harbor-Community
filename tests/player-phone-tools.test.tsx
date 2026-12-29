@@ -3,6 +3,7 @@ import { afterEach, test } from "node:test";
 import { JSDOM } from "jsdom";
 import {
   DEFAULT_DEFAULT_CONFIG,
+  canTogglePhoneToolPin,
   controlsInSlot,
   hasPhoneTools,
   phonePlayerLayout,
@@ -153,6 +154,30 @@ test("older versions, which get the layout from storage, the account or a file, 
   localStorage.clear();
 });
 
+test("a tool that somebody moves on an older version stays where they put it", () => {
+  writePlayerChromeConfig("default", phonePlayerLayout(DEFAULT_DEFAULT_CONFIG));
+  const old = JSON.parse(exportProfileJson(getActiveProfile("default")!.id)!).config;
+  for (const control of old.controls) if (control.id === "cast") control.slot = "top-right";
+  const back = sanitizeConfig(old, "default");
+  assert.equal(slotOf(back, "cast"), "top-right");
+  assert.equal(slotOf(back, "volume"), "tools");
+  assert.equal(slotOf(back, "stats"), "tools");
+  localStorage.clear();
+});
+
+test("the bar takes two pins, so it stays one row", () => {
+  let config = phonePlayerLayout(DEFAULT_DEFAULT_CONFIG);
+  for (const id of ["cast", "volume"] as const) {
+    assert.ok(canTogglePhoneToolPin(config, id));
+    config = togglePhoneToolPin(config, id);
+  }
+  // Five core buttons, one of them only for a home server, and the panel's own.
+  assert.equal(bar(config).length, 7);
+  assert.ok(!canTogglePhoneToolPin(config, "stats"));
+  assert.ok(canTogglePhoneToolPin(config, "cast"));
+  assert.ok(canTogglePhoneToolPin(togglePhoneToolPin(config, "cast"), "stats"));
+});
+
 test("the layout editor reaches the panel on a phone only", () => {
   const visit = (config: PlayerChromeConfig) => {
     const seen = new Set<string>();
@@ -173,7 +198,7 @@ afterEach(() => {
   root = null;
 });
 
-function mount() {
+function mount(problem: string | null = null) {
   const log: string[] = [];
   root = createRoot(document.getElementById("root")!);
   const render = (open: boolean) =>
@@ -206,7 +231,10 @@ function mount() {
           fadeClassName: "",
           open,
           onOpenChange: (next: boolean) => log.push(next ? "open" : "close"),
-          onTogglePin: (id: PlayerControlId) => log.push(`pin ${id}`),
+          onTogglePin: (id: PlayerControlId) => {
+            log.push(`pin ${id}`);
+            return problem;
+          },
         }),
       ),
     );
@@ -266,4 +294,22 @@ test("closing the panel keeps the tools, so a menu one opened stays", () => {
   render(false);
   assert.equal(document.querySelector('[data-player-tool] [aria-label="volume"]'), before);
   assert.equal(document.querySelector("[data-player-tools-dim]"), null);
+});
+
+test("after Edit a tap pins, and a pin that did not work says why", () => {
+  const { log, render, tile } = mount("no room");
+  const edit = document.querySelector<HTMLElement>("[data-player-tools-panel] [aria-pressed]")!;
+  click(edit);
+  click(tile("cast").querySelector("button")!);
+  click(tile("volume").querySelector("[data-player-tool-label]")!);
+  assert.deepEqual(log, ["pin cast", "pin volume"]);
+  const status = () => document.querySelector('[role="status"]')!.textContent;
+  assert.equal(status(), "no room");
+
+  render(false);
+  render(true);
+  assert.notEqual(status(), "no room");
+  log.length = 0;
+  click(tile("cast").querySelector("button")!);
+  assert.deepEqual(log, ["cast", "close"]);
 });

@@ -11,6 +11,8 @@ export default {
   "floatingPlayer.chooseChapter": "اختر فصلًا",
   "playerTools.title": "أدوات المشغل",
   "playerTools.hint": "اضغط مطولًا للتثبيت في الشريط",
+  "playerTools.full": "الشريط ممتلئ، أزل أداة أولًا",
+  "playerTools.editHint": "اضغط للتثبيت في الشريط أو الإزالة",
   "playerTools.cast": "بث",
   "playerTools.clip": "حفظ مقطع",
   "playerTools.mini": "مشغل مصغر",

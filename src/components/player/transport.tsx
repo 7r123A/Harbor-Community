@@ -21,6 +21,7 @@ import { PipChrome } from "./transport/pip-chrome";
 import { playerTitleLines } from "./transport/title-lines";
 import { fmtTime } from "./transport/transport-utils";
 import {
+  canTogglePhoneToolPin,
   controlsInSlot,
   hasPhoneTools,
   notifyPlayerChromeChanged,
@@ -508,11 +509,15 @@ export function Transport({
   );
   const toolCtx: ControlContext = { ...ctx, inPhoneTools: true };
   const toggleToolPin = (id: PlayerControlId) => {
-    const next = togglePhoneToolPin(readPlayerChromeConfig("default"), id);
+    const current = readPlayerChromeConfig("default");
+    if (!canTogglePhoneToolPin(current, id)) return t("playerTools.full");
+    const next = togglePhoneToolPin(current, id);
     const saved = writePlayerChromeConfig("default", next);
+    if (!saved.ok) return saved.error;
     setChromeConfig(next);
     // Everyone else reads it from storage.
-    if (saved.ok) notifyPlayerChromeChanged("default");
+    notifyPlayerChromeChanged("default");
+    return null;
   };
   const bottomBar = (
     <div

@@ -13,6 +13,7 @@ import {
   type PlayerChromeConfig,
   type PlayerControlConfig,
   type PlayerControlId,
+  type PlayerSlot,
   type ThemeId,
 } from "./player-chrome";
 import { t } from "@/lib/i18n";
@@ -89,6 +90,10 @@ const TOP_TOOLS: readonly PlayerControlId[] = [
   "pip",
 ];
 
+function barSlot(id: PlayerControlId): PlayerSlot {
+  return TOP_TOOLS.includes(id) ? "top-right" : CONTROL_META[id].defaultSlot;
+}
+
 export function portableConfig(config: PlayerChromeConfig): PlayerChromeConfig {
   if (!config.controls.some((c) => c.slot === "tools")) return config;
   return {
@@ -97,7 +102,7 @@ export function portableConfig(config: PlayerChromeConfig): PlayerChromeConfig {
       c.slot === "tools"
         ? {
             ...c,
-            slot: TOP_TOOLS.includes(c.id) ? "top-right" : CONTROL_META[c.id].defaultSlot,
+            slot: barSlot(c.id),
             inTools: true,
           }
         : c,
@@ -107,7 +112,8 @@ export function portableConfig(config: PlayerChromeConfig): PlayerChromeConfig {
 
 function fromPortable(control: StoredControl): PlayerControlConfig {
   const { inTools, ...rest } = control;
-  return inTools === true ? { ...rest, slot: "tools" } : rest;
+  // An older version keeps the mark when somebody moves the tool there. That move wins.
+  return inTools === true && rest.slot === barSlot(rest.id) ? { ...rest, slot: "tools" } : rest;
 }
 
 export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConfig {

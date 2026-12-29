@@ -13,6 +13,8 @@ export default {
   "floatingPlayer.chooseChapter": "チャプターを選択",
   "playerTools.title": "プレーヤーツール",
   "playerTools.hint": "長押しでバーに固定",
+  "playerTools.full": "バーがいっぱいです。先に1つ外してください",
+  "playerTools.editHint": "タップでバーに固定、または解除",
   "playerTools.cast": "キャスト",
   "playerTools.clip": "クリップを保存",
   "playerTools.mini": "ミニプレーヤー",

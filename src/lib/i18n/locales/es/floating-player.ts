@@ -14,6 +14,8 @@ export default {
   "floatingPlayer.chooseChapter": "Elegir capítulo",
   "playerTools.title": "Herramientas del reproductor",
   "playerTools.hint": "Mantén pulsado para fijar en la barra",
+  "playerTools.full": "La barra está llena, quita una primero",
+  "playerTools.editHint": "Toca para fijar en la barra o quitar",
   "playerTools.cast": "Enviar",
   "playerTools.clip": "Guardar clip",
   "playerTools.mini": "Minirreproductor",

@@ -12,6 +12,8 @@ export default {
   "floatingPlayer.chooseChapter": "챕터 선택",
   "playerTools.title": "플레이어 도구",
   "playerTools.hint": "길게 눌러 바에 고정",
+  "playerTools.full": "바가 가득 찼습니다. 먼저 하나를 빼세요",
+  "playerTools.editHint": "탭하여 바에 고정하거나 빼기",
   "playerTools.cast": "전송",
   "playerTools.clip": "클립 저장",
   "playerTools.mini": "미니 플레이어",

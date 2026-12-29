@@ -1,6 +1,6 @@
 import { LayoutGrid, Pin } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
-import { useT } from "@/lib/i18n";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
 import { CONTROL_META, type PlayerControlId } from "@/lib/player-chrome";
 import { PlayerMenuKeys } from "../menu-keys";
 
@@ -41,10 +41,21 @@ export function PhoneTools({
   fadeClassName: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onTogglePin: (id: PlayerControlId) => void;
+  /** Returns what to tell the person when the pin could not be changed. */
+  onTogglePin: (id: PlayerControlId) => string | null;
 }) {
   const t = useT();
+  const dir = isRtl(useUiLanguage()) ? "rtl" : "ltr";
+  const [editing, setEditing] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const close = () => onOpenChange(false);
+  const togglePin = (id: PlayerControlId) => setProblem(onTogglePin(id));
+
+  useEffect(() => {
+    if (open) return;
+    setEditing(false);
+    setProblem(null);
+  }, [open]);
 
   useEffect(() => {
     if (!visible) onOpenChange(false);
@@ -65,15 +76,35 @@ export function PhoneTools({
       {open && <div data-player-tools-dim aria-hidden onClick={close} />}
       <div
         data-player-tools-panel
+        data-editing={editing || undefined}
+        dir={dir}
         role="dialog"
         aria-label={t("playerTools.title")}
         data-back-layer={open ? "" : undefined}
         data-tv-focus-scope={open ? "" : undefined}
       >
         {open && <PlayerMenuKeys onClose={close} />}
-        <div className="mb-4 flex items-baseline justify-between gap-3">
-          <h2 className="text-[16px] font-semibold text-ink">{t("playerTools.title")}</h2>
-          <p className="text-end text-[12px] text-ink-muted">{t("playerTools.hint")}</p>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-semibold text-ink">{t("playerTools.title")}</h2>
+            <p
+              role="status"
+              className={`text-[12px] ${problem ? "text-danger" : "text-ink-muted"}`}
+            >
+              {problem ?? t(editing ? "playerTools.editHint" : "playerTools.hint")}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={editing}
+            onClick={() => {
+              setEditing(!editing);
+              setProblem(null);
+            }}
+            className="flex h-12 shrink-0 items-center rounded-full bg-raised px-4 text-[13px] font-medium text-ink active:opacity-80"
+          >
+            {t(editing ? "Done" : "Edit")}
+          </button>
         </div>
         <div data-player-tools-grid>
           {tools.map(({ id, pinned }) => (
@@ -81,14 +112,15 @@ export function PhoneTools({
               key={id}
               label={t(SHORT_LABEL[id] ?? CONTROL_META[id].label)}
               pinned={pinned}
-              onHold={() => onTogglePin(id)}
+              editing={editing}
+              onPin={() => togglePin(id)}
               onUsed={close}
             >
               {renderTool(id)}
             </Tile>
           ))}
           {more && (
-            <Tile label={t("playerTools.links")} onUsed={close}>
+            <Tile label={t("playerTools.links")} editing={editing} onUsed={close}>
               {more}
             </Tile>
           )}
@@ -101,13 +133,16 @@ export function PhoneTools({
 function Tile({
   label,
   pinned = false,
-  onHold,
+  editing,
+  onPin,
   onUsed,
   children,
 }: {
   label: string;
   pinned?: boolean;
-  onHold?: () => void;
+  /** A tap pins the tool instead of using it. */
+  editing: boolean;
+  onPin?: () => void;
   onUsed: () => void;
   children: ReactNode;
 }) {
@@ -130,15 +165,16 @@ function Tile({
   return (
     <div
       data-player-tool
+      data-fixed={editing && !onPin ? "" : undefined}
       onPointerDown={(e) => {
         held.current = false;
         cancel();
-        if (!onHold || !e.isPrimary || inMenu(e.target)) return;
+        if (!onPin || editing || !e.isPrimary || inMenu(e.target)) return;
         const timer = window.setTimeout(() => {
           press.current = null;
           held.current = true;
           navigator.vibrate?.(15);
-          onHold();
+          onPin();
         }, HOLD_MS);
         press.current = { x: e.clientX, y: e.clientY, timer };
       }}
@@ -151,7 +187,8 @@ function Tile({
       onContextMenu={(e) => e.preventDefault()}
       onClickCapture={(e) => {
         // Letting go after a hold also clicks.
-        if (!held.current) return;
+        if (!held.current && !editing) return;
+        if (!held.current) onPin?.();
         held.current = false;
         e.preventDefault();
         e.stopPropagation();
@@ -164,7 +201,7 @@ function Tile({
         else onUsed();
       }}
     >
-      <div ref={control} data-player-tool-control>
+      <div ref={control} data-player-tool-control dir="ltr">
         {children}
       </div>
       {pinned && (

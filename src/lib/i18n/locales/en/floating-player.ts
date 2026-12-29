@@ -12,6 +12,8 @@ export default {
   "floatingPlayer.chooseChapter": "Choose a chapter",
   "playerTools.title": "Player tools",
   "playerTools.hint": "Hold to pin to the bar",
+  "playerTools.full": "The bar is full, take one off first",
+  "playerTools.editHint": "Tap to pin to the bar or take off",
   "playerTools.cast": "Cast",
   "playerTools.clip": "Save clip",
   "playerTools.mini": "Mini player",

@@ -495,6 +495,15 @@ export function phoneToolList(
     .map((c) => ({ id: c.id, pinned: c.slot !== "tools" }));
 }
 
+/** With the core buttons and the panel's own, more than this breaks into a second row. */
+const PHONE_PINS = 2;
+
+/** False when the bar has no room for one more pin. Taking a pin off is always possible. */
+export function canTogglePhoneToolPin(config: PlayerChromeConfig, id: PlayerControlId): boolean {
+  const pinned = phoneToolList(config).filter((tool) => tool.pinned);
+  return pinned.length < PHONE_PINS || pinned.some((tool) => tool.id === id);
+}
+
 export function togglePhoneToolPin(
   config: PlayerChromeConfig,
   id: PlayerControlId,

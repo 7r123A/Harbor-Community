@@ -13,6 +13,8 @@ export default {
   "floatingPlayer.chooseChapter": "Выбрать главу",
   "playerTools.title": "Инструменты плеера",
   "playerTools.hint": "Удерживайте, чтобы закрепить на панели",
+  "playerTools.full": "Панель заполнена, сначала уберите что-нибудь",
+  "playerTools.editHint": "Нажмите, чтобы закрепить или убрать",
   "playerTools.cast": "Трансляция",
   "playerTools.clip": "Сохранить клип",
   "playerTools.mini": "Мини-плеер",

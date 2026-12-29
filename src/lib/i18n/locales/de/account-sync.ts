@@ -68,6 +68,10 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "Meine Geräte automatisch koppeln",
   "devices.unpaired": "Nicht mehr gekoppelt. Entferne es und kopple es dann erneut.",
   "devices.connectionsOff": "Verbindungen sind aus",
+  "devices.offlineHint":
+    "Öffne Harbor dort und verwende auf beiden dasselbe Netzwerk. Auch eine Firewall oder ein VPN kann im Weg sein.",
+  "devices.selfBlocked":
+    "Andere Geräte erreichen dieses hier nicht. Erlaube eingehende Verbindungen für Harbor in deiner Firewall oder Sicherheits-App.",
   "devices.accountPaired": "Über dein Harbor-Konto gekoppelt",
   "devices.accountPairedOn": "Über dein Harbor-Konto gekoppelt am {date}",
   "devices.forgetHere": "Auf diesem Gerät vergessen",

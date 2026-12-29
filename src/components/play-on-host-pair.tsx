@@ -2,14 +2,9 @@ import { KeyRound, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n";
+import { countdown } from "@/lib/lan-pair-host";
 import { hostPairing } from "@/lib/remote/play-on-route";
 import { platformLabel } from "./play-on-lan";
-
-function countdown(expiresAt: number, now: number): string {
-  const left = Math.max(0, Math.round((expiresAt - now) / 1000));
-  const secs = left % 60;
-  return `${Math.floor(left / 60)}:${secs < 10 ? "0" : ""}${secs}`;
-}
 
 /** Shows the code another computer must type to pair with this Harbor, while a pairing is open. */
 export function PlayOnHostPairDialog() {

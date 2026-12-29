@@ -67,6 +67,10 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "Tự động ghép nối các thiết bị của tôi",
   "devices.unpaired": "Không còn ghép nối. Hãy quên thiết bị rồi ghép nối lại.",
   "devices.connectionsOff": "Kết nối đang tắt",
+  "devices.offlineHint":
+    "Mở Harbor trên thiết bị đó và giữ cả hai trong cùng một mạng. Tường lửa hoặc VPN cũng có thể chặn kết nối.",
+  "devices.selfBlocked":
+    "Các thiết bị khác không thể kết nối tới thiết bị này. Hãy cho phép kết nối đến cho Harbor trong tường lửa hoặc ứng dụng bảo mật.",
   "devices.accountPaired": "Đã ghép nối qua tài khoản Harbor của bạn",
   "devices.accountPairedOn": "Đã ghép nối qua tài khoản Harbor của bạn vào {date}",
   "devices.forgetHere": "Quên trên thiết bị này",

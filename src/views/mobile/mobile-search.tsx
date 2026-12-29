@@ -1085,6 +1085,7 @@ function videoToMeta(v: CollectionVideo, fallback: "movie" | "series"): Meta | n
     poster,
     background: typeof raw.background === "string" ? raw.background : undefined,
     releaseInfo: typeof v.released === "string" ? v.released.slice(0, 4) : undefined,
+    released: typeof v.released === "string" ? v.released : undefined,
   };
 }
 

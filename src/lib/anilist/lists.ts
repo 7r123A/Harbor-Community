@@ -24,6 +24,7 @@ const COLLECTION_QUERY = `query ($userId: Int) {
           episodes
           averageScore
           seasonYear
+          startDate { year month day }
         }
       }
     }

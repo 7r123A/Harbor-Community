@@ -95,6 +95,7 @@ export async function hydrateLibraryMeta(
               ? `https://image.tmdb.org/t/p/w780${j.backdrop_path}`
               : undefined,
             releaseInfo: (j.release_date || j.first_air_date)?.slice(0, 4),
+            released: j.release_date || j.first_air_date,
             originalLanguage: j.original_language,
             imdbRating: typeof j.vote_average === "number" ? j.vote_average.toFixed(1) : undefined,
             description: settings.translateDescriptions

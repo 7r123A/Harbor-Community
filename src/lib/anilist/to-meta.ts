@@ -3,6 +3,13 @@ import type { AnilistMedia, AnilistMediaEntry } from "./types";
 import { recordAnilistMalAlias } from "@/lib/anime-cw-ids";
 import { htmlToText } from "@/lib/html-text";
 
+/** Nothing without a month: made up as January it would be up to a year too old. */
+function firstDay(date: AnilistMedia["startDate"]): string | undefined {
+  if (!date?.year || !date.month) return undefined;
+  const [month, day] = [date.month, date.day ?? 1].map((part) => String(part).padStart(2, "0"));
+  return `${date.year}-${month}-${day}`;
+}
+
 export function anilistMediaToMeta(m: AnilistMedia): Meta | null {
   // AniList already returned both IDs. Cache their equivalence locally so
   // Continue Watching never has to request an extra AniZip mapping.
@@ -18,6 +25,7 @@ export function anilistMediaToMeta(m: AnilistMedia): Meta | null {
     background: m.bannerImage ?? undefined,
     description: m.description ? htmlToText(m.description).replace(/\s+/g, " ") : undefined,
     releaseInfo: m.seasonYear != null ? String(m.seasonYear) : undefined,
+    released: firstDay(m.startDate),
     imdbRating: m.averageScore != null ? (m.averageScore / 10).toFixed(1) : undefined,
     country: m.countryOfOrigin ?? undefined,
     animeFormat: m.format ?? undefined,

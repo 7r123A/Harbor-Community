@@ -38,6 +38,7 @@ export type AnilistMedia = {
   chapters?: number | null;
   averageScore: number | null;
   seasonYear: number | null;
+  startDate?: { year?: number | null; month?: number | null; day?: number | null } | null;
   countryOfOrigin?: string | null;
   description?: string | null;
   status?: string | null;

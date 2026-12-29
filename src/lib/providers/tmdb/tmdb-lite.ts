@@ -11,8 +11,10 @@ import {
 import {
   aiPickTmdbOverview,
   aiPickTmdbTitle,
-  lateTranslations,
+  freshness,
+  isFresh,
   translatesMissingOverviews,
+  type Freshness,
 } from "../../metadata-ai-translation";
 
 export type TmdbLiteMeta = {
@@ -21,7 +23,7 @@ export type TmdbLiteMeta = {
   background: string | null;
 };
 
-const cache = new Map<string, TmdbLiteMeta | null>();
+const cache = new Map<string, { value: TmdbLiteMeta; fresh: Freshness }>();
 const inflight = new Map<string, Promise<TmdbLiteMeta | null>>();
 
 type RawLite = {
@@ -35,7 +37,7 @@ type RawLite = {
   backdrop_path?: string | null;
 };
 
-const overviewCache = new Map<string, string>();
+const overviewCache = new Map<string, { value: string; fresh: Freshness }>();
 const overviewInflight = new Map<string, Promise<string | undefined>>();
 export async function tmdbMetadataOverview(
   key: string,
@@ -48,7 +50,7 @@ export async function tmdbMetadataOverview(
   const translatesMissing = translatesMissingOverviews();
   const cacheKey = `${key}|${metaId}|${language}|${translatesMissing}`;
   const hit = overviewCache.get(cacheKey);
-  if (hit !== undefined) return hit || undefined;
+  if (hit && isFresh(hit.fresh)) return hit.value || undefined;
   const pending = overviewInflight.get(cacheKey);
   if (pending) return pending;
   const request = get<{ overview?: string; translations?: TmdbTranslations }>(
@@ -58,10 +60,14 @@ export async function tmdbMetadataOverview(
   )
     .then(async (raw) => {
       if (!raw) return undefined;
-      const late = lateTranslations();
+      const fresh = freshness();
       const english = tmdbEnglishTranslation(raw.translations)?.overview;
-      const overview = await aiPickTmdbOverview(raw.overview, english, { language, patient: true });
-      if (late === lateTranslations()) lruSet(overviewCache, cacheKey, overview, 300);
+      const overview = await aiPickTmdbOverview(raw.overview, english, {
+        language,
+        patient: true,
+        fresh,
+      });
+      lruSet(overviewCache, cacheKey, { value: overview, fresh }, 300);
       return overview || undefined;
     })
     .catch(() => undefined)
@@ -78,12 +84,12 @@ export async function tmdbLiteMeta(key: string, metaId: string): Promise<TmdbLit
   const { translateTitles, translateMissingText } = loadStoredSettings();
   const cacheKey = `${metaId}|${language}|${translateTitles}|${translateMissingText}`;
   const hit = cache.get(cacheKey);
-  if (hit !== undefined) return hit;
+  if (hit && isFresh(hit.fresh)) return hit.value;
   const existing = inflight.get(cacheKey);
   if (existing) return existing;
   const p = (async () => {
     try {
-      const late = lateTranslations();
+      const fresh = freshness();
       const languageBase = tmdbLanguageBase(language);
       const wantsEnglishFallback = translateTitles && !!languageBase && languageBase !== "en";
       const raw = await get<RawLite>(
@@ -94,14 +100,17 @@ export async function tmdbLiteMeta(key: string, metaId: string): Promise<TmdbLit
       const localized = raw?.title ?? raw?.name ?? "";
       const original = raw?.original_title ?? raw?.original_name ?? "";
       const name = raw
-        ? await aiPickTmdbTitle({
-            localized,
-            original,
-            english: tmdbEnglishTitle(raw.translations),
-            originalLanguage: raw.original_language,
-            targetLanguage: language,
-            translateTitles,
-          })
+        ? await aiPickTmdbTitle(
+            {
+              localized,
+              original,
+              english: tmdbEnglishTitle(raw.translations),
+              originalLanguage: raw.original_language,
+              targetLanguage: language,
+              translateTitles,
+            },
+            fresh,
+          )
         : "";
       const out: TmdbLiteMeta | null = raw
         ? {
@@ -110,7 +119,7 @@ export async function tmdbLiteMeta(key: string, metaId: string): Promise<TmdbLit
             background: tmdbBackdropUrl(raw.backdrop_path) ?? null,
           }
         : null;
-      if (out && late === lateTranslations()) cache.set(cacheKey, out);
+      if (out) cache.set(cacheKey, { value: out, fresh });
       return out;
     } catch {
       return null;

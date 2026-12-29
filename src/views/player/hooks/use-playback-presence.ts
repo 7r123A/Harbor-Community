@@ -540,7 +540,8 @@ export function usePlaybackPresence(params: {
         ? tmdbFromImdbCached(imdbId)
         : undefined;
     setTmdbId(known ?? null);
-    if (!cardOn || !settings.tmdbKey || known !== undefined) return;
+    // TMDB may not list an anime under its IMDb id, so a remembered "none" still leaves its name.
+    if (!cardOn || !settings.tmdbKey || known) return;
     let cancelled = false;
     void cardTmdbId(
       settings.tmdbKey,

@@ -17,6 +17,7 @@ import type { Settings } from "@/lib/settings/types";
 
 type Kind = "title" | "overview";
 type Entry = { text: string | undefined; englishFallback?: boolean };
+type ListOptions = { language?: string; fresh?: Freshness };
 
 const CACHE_KEY = "harbor.ai-meta-translations.v1";
 const CACHE_LIMIT = 600;
@@ -103,15 +104,19 @@ function noteAnswer(all: Array<string | null>): void {
   pausedUntil = Date.now() + PAUSE_MS;
 }
 
-let late = 0;
-
 /**
- * Counts the texts that went out untranslated because the answer was slow or failed. A cache
- * that sees it move while it builds a result must not keep that result: the translation is
- * there the next time.
+ * How long a cache may keep a result made of translated texts. Each result has its own, so a slow
+ * text in one does not cost another its place. A text that went out untranslated shortens it to a
+ * minute, and to nothing once its translation arrives: the next look gets it then.
  */
-export function lateTranslations(): number {
-  return late;
+export type Freshness = { until: number };
+
+export function freshness(): Freshness {
+  return { until: Infinity };
+}
+
+export function isFresh(fresh: Freshness): boolean {
+  return fresh.until > Date.now();
 }
 
 const pending = new Map<string, Promise<string | null>>();
@@ -179,15 +184,18 @@ function translate(kind: Kind, target: string, text: string): Promise<string | n
 async function translateMissing(
   kind: Kind,
   entries: Entry[],
-  language: string | undefined,
-  patient = false,
+  { language, patient, fresh }: ListOptions & { patient?: boolean },
 ): Promise<Array<string | undefined>> {
   const out = entries.map((entry) => entry.text);
   const target = targetFor(kind, loadStoredSettings(), language);
   if (!target) return out;
   const paused = Date.now() < pausedUntil;
   const waiting: Promise<void>[] = [];
+  const keepUntil = (time: number) => {
+    if (fresh) fresh.until = Math.min(fresh.until, time);
+  };
   let missing = 0;
+  let sent = false;
   entries.forEach(({ text, englishFallback }, i) => {
     const source = text?.trim();
     if (!source || (!englishFallback && isTextInLanguage(source, target))) return;
@@ -203,6 +211,7 @@ async function translateMissing(
         if (!translated) return;
         out[i] = translated;
         missing -= 1;
+        if (sent) keepUntil(0);
       }),
     );
   });
@@ -216,7 +225,8 @@ async function translateMissing(
     ]);
     clearTimeout(timer);
   }
-  late += missing;
+  sent = true;
+  if (missing > 0) keepUntil(paused ? pausedUntil : Date.now() + PAUSE_MS);
   return out.slice();
 }
 
@@ -224,19 +234,20 @@ async function translateMissing(
 export function aiTranslateTitles(
   entries: Entry[],
   language?: string,
+  fresh?: Freshness,
 ): Promise<Array<string | undefined>> {
-  return translateMissing("title", entries, language);
+  return translateMissing("title", entries, { language, fresh });
 }
 
 export function aiTranslateOverviews(
   entries: Entry[],
   language?: string,
+  fresh?: Freshness,
 ): Promise<Array<string | undefined>> {
-  return translateMissing("overview", entries, language);
+  return translateMissing("overview", entries, { language, fresh });
 }
 
-type OneOptions = {
-  language?: string;
+type OneOptions = ListOptions & {
   englishFallback?: boolean;
   /** Nothing waits for this text, so a slow answer is still used. */
   patient?: boolean;
@@ -244,26 +255,28 @@ type OneOptions = {
 
 export async function aiTranslateTitle(
   text: string | undefined,
-  opts?: OneOptions,
+  { englishFallback, ...opts }: OneOptions = {},
 ): Promise<string | undefined> {
-  const entry = { text, englishFallback: opts?.englishFallback };
-  return (await translateMissing("title", [entry], opts?.language, opts?.patient))[0];
+  return (await translateMissing("title", [{ text, englishFallback }], opts))[0];
 }
 
 export async function aiTranslateOverview(
   text: string | undefined,
-  opts?: OneOptions,
+  { englishFallback, ...opts }: OneOptions = {},
 ): Promise<string | undefined> {
-  const entry = { text, englishFallback: opts?.englishFallback };
-  return (await translateMissing("overview", [entry], opts?.language, opts?.patient))[0];
+  return (await translateMissing("overview", [{ text, englishFallback }], opts))[0];
 }
 
 /** The TMDB title pick, translated when it fell back to English. */
-export async function aiPickTmdbTitle(args: Parameters<typeof pickTmdbTitle>[0]): Promise<string> {
+export async function aiPickTmdbTitle(
+  args: Parameters<typeof pickTmdbTitle>[0],
+  fresh?: Freshness,
+): Promise<string> {
   const picked = pickTmdbTitle(args);
   const translated = await aiTranslateTitle(picked, {
     language: args.targetLanguage ?? undefined,
     englishFallback: !!args.english?.trim() && shouldUseEnglishTitle(args),
+    fresh,
   });
   return translated?.trim() || picked;
 }
@@ -276,7 +289,7 @@ export async function aiPickTmdbTitle(args: Parameters<typeof pickTmdbTitle>[0])
 export async function aiPickTmdbOverview(
   overview: string | null | undefined,
   english: string | null | undefined,
-  opts: { language?: string; patient?: boolean },
+  opts: Omit<OneOptions, "englishFallback">,
 ): Promise<string> {
   const own = overview?.trim() || "";
   const fallback = english?.trim() || "";

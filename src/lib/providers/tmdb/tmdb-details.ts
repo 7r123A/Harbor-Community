@@ -25,6 +25,7 @@ import {
   aiTranslateOverviews,
   aiTranslateTitle,
   aiTranslateTitles,
+  type Freshness,
 } from "@/lib/metadata-ai-translation";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { episodeTextLanguage, isTextInLanguage } from "@/lib/episode-text-language";
@@ -677,7 +678,7 @@ export async function tmdbSeasonEpisodes(
   tvId: number,
   seasonNumber: number,
   lang?: string,
-  { throwOnFailure = false } = {},
+  { throwOnFailure = false, fresh }: { throwOnFailure?: boolean; fresh?: Freshness } = {},
 ): Promise<Episode[]> {
   if (!key) return [];
   const requested = lang ?? (effectiveTmdbLanguage() || "en");
@@ -752,10 +753,12 @@ export async function tmdbSeasonEpisodes(
     aiTranslateTitles(
       names.map((e) => ({ text: e.name.trim(), englishFallback: true })),
       requested,
+      fresh,
     ),
     aiTranslateOverviews(
       overviews.map((e) => ({ text: e.overview.trim(), englishFallback: true })),
       requested,
+      fresh,
     ),
   ]);
   names.forEach((e, i) => {

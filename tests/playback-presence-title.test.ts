@@ -18,6 +18,7 @@ import * as seasonPosters from "../src/lib/season-poster-registry.ts";
 function createHarness(
   settingsOverrides: Record<string, unknown> = {},
   tmdbSeasons: Record<number, string> | null = null,
+  tmdbByImdb?: string | null,
 ) {
   const effects: Array<{ deps?: unknown[]; cleanup?: (() => void) | undefined }> = [];
   const states: unknown[] = [];
@@ -106,7 +107,7 @@ function createHarness(
       harborImdbEpisodesCached: () => undefined,
     },
     "@/lib/providers/tmdb/tmdb-imdb-resolve": {
-      tmdbFromImdbCached: () => undefined,
+      tmdbFromImdbCached: () => tmdbByImdb,
     },
     "@/lib/discord/card-tmdb-id": { cardTmdbId: cardLookup("tmdb id", "tmdb:tv:7") },
     "@/lib/providers/tmdb/tmdb-client": {
@@ -359,6 +360,29 @@ test("the season poster picked on the page outlives TMDB's own", async () => {
     await settle();
   }
   assert.equal(h.published.at(-1)?.posterUrl, "https://img/picked.jpg");
+});
+
+test("an anime TMDB does not know by its IMDb id is looked up again on the next play", async () => {
+  const card = { tmdbKey: "key", discordTitleProfiles: [] };
+  const show = params("kitsu:81", "Show");
+  const anime = { ...show, src: { ...show.src, imdbId: "tt81" } };
+  // Not asked yet, then what TMDB's "none" leaves behind for the second play.
+  for (const byImdb of [undefined, null]) {
+    const h = createHarness(card, null, byImdb);
+    h.render(anime);
+    await settle();
+    h.render(anime);
+    // The title is asked for by the TMDB id that the lookup found.
+    assert.deepEqual(
+      ["tmdb id", "title"].filter((name) => h.cardLookups.includes(name)),
+      ["tmdb id", "title"],
+      String(byImdb),
+    );
+  }
+  const h = createHarness(card, null, "tmdb:tv:81");
+  h.render(anime);
+  await settle();
+  assert.equal(h.cardLookups.includes("tmdb id"), false);
 });
 
 test("an episode's own IMDb id is only asked for when a button can use it", async () => {

@@ -3,7 +3,7 @@ import { effectiveTmdbLanguage, get, IMG } from "./tmdb-client";
 import { loadStoredSettings } from "../../settings/load";
 import { tmdbBackdropUrl, tmdbPosterUrl } from "./tmdb-image-rungs";
 import { shouldUseEnglishTitle } from "./tmdb-title-fallback";
-import { aiPickTmdbTitle, lateTranslations } from "../../metadata-ai-translation";
+import { aiPickTmdbTitle, freshness, isFresh, type Freshness } from "../../metadata-ai-translation";
 
 export type TmdbCollection = {
   id: number;
@@ -15,7 +15,7 @@ export type TmdbCollection = {
   genreCounts?: Record<number, number>;
 };
 
-const cache = new Map<number, Promise<TmdbCollection | null>>();
+const cache = new Map<number, { promise: Promise<TmdbCollection | null>; fresh: Freshness }>();
 
 // A 429, a timeout or a revoked key resolves null. Memoizing that promise pins
 // the miss for the life of the process and no retry anywhere can escape it, so
@@ -23,11 +23,11 @@ const cache = new Map<number, Promise<TmdbCollection | null>>();
 export function tmdbCollection(key: string, id: number): Promise<TmdbCollection | null> {
   if (!key || !Number.isFinite(id)) return Promise.resolve(null);
   const existing = cache.get(id);
-  if (existing) return existing;
-  const late = lateTranslations();
-  const promise = run(key, id).then(
+  if (existing && isFresh(existing.fresh)) return existing.promise;
+  const fresh = freshness();
+  const promise = run(key, id, fresh).then(
     (v) => {
-      if (!v || late !== lateTranslations()) cache.delete(id);
+      if (!v) cache.delete(id);
       return v;
     },
     (err) => {
@@ -35,11 +35,11 @@ export function tmdbCollection(key: string, id: number): Promise<TmdbCollection 
       throw err;
     },
   );
-  cache.set(id, promise);
+  cache.set(id, { promise, fresh });
   return promise;
 }
 
-async function run(key: string, id: number): Promise<TmdbCollection | null> {
+async function run(key: string, id: number, fresh: Freshness): Promise<TmdbCollection | null> {
   const raw = await get<any>(key, `collection/${id}`);
   if (!raw) return null;
   const settings = loadStoredSettings();
@@ -80,14 +80,17 @@ async function run(key: string, id: number): Promise<TmdbCollection | null> {
       rawParts.map(async (p: any): Promise<Meta> => ({
         id: `tmdb:movie:${p.id}`,
         type: "movie",
-        name: await aiPickTmdbTitle({
-          localized: p.title ?? p.name ?? "",
-          original: p.original_title ?? p.original_name ?? "",
-          english: englishNames?.get(p.id),
-          originalLanguage: p.original_language,
-          targetLanguage: language,
-          translateTitles: settings.translateTitles,
-        }),
+        name: await aiPickTmdbTitle(
+          {
+            localized: p.title ?? p.name ?? "",
+            original: p.original_title ?? p.original_name ?? "",
+            english: englishNames?.get(p.id),
+            originalLanguage: p.original_language,
+            targetLanguage: language,
+            translateTitles: settings.translateTitles,
+          },
+          fresh,
+        ),
         poster: tmdbPosterUrl(p.poster_path),
         background: tmdbBackdropUrl(p.backdrop_path),
         description: p.overview,

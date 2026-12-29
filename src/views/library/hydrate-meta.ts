@@ -13,13 +13,15 @@ import {
 import {
   aiPickTmdbOverview,
   aiPickTmdbTitle,
-  lateTranslations,
+  freshness,
+  isFresh,
   translatesMissingOverviews,
+  type Freshness,
 } from "@/lib/metadata-ai-translation";
 import { safeFetch } from "@/lib/safe-fetch";
 import { loadStoredSettings } from "@/lib/settings/load";
 
-const metaHydrateCache = new Map<string, Promise<Meta | null>>();
+const metaHydrateCache = new Map<string, { promise: Promise<Meta | null>; fresh: Freshness }>();
 
 export async function hydrateLibraryMeta(
   id: string,
@@ -32,7 +34,7 @@ export async function hydrateLibraryMeta(
   const imageLanguages = (settings.tmdbImageLangs ?? []).join(",");
   const cacheKey = `${type}:${id}:${origin?.id ?? ""}:${language}:${imageLanguages}:${settings.translateTitles}:${settings.translateDescriptions}:${settings.translateMissingText}`;
   const cached = metaHydrateCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached && isFresh(cached.fresh)) return cached.promise;
   const authKey = (() => {
     try {
       return readActiveStremioAuthKey();
@@ -40,7 +42,7 @@ export async function hydrateLibraryMeta(
       return null;
     }
   })();
-  const late = lateTranslations();
+  const fresh = freshness();
   const p = (async () => {
     if (origin) {
       const addons = await gatherCatalogAddons(authKey).catch(() => []);
@@ -77,17 +79,20 @@ export async function hydrateLibraryMeta(
           const englishOverview = tmdbEnglishTranslation(j.translations)?.overview;
           const [name, overview] = await Promise.all([
             settings.translateTitles
-              ? aiPickTmdbTitle({
-                  localized,
-                  original,
-                  english: tmdbEnglishTitle(j.translations),
-                  originalLanguage: j.original_language,
-                  targetLanguage: language,
-                  translateTitles: true,
-                })
+              ? aiPickTmdbTitle(
+                  {
+                    localized,
+                    original,
+                    english: tmdbEnglishTitle(j.translations),
+                    originalLanguage: j.original_language,
+                    targetLanguage: language,
+                    translateTitles: true,
+                  },
+                  fresh,
+                )
               : original || localized,
             settings.translateDescriptions
-              ? aiPickTmdbOverview(j.overview, englishOverview, { language })
+              ? aiPickTmdbOverview(j.overview, englishOverview, { language, fresh })
               : "",
           ]);
           return {
@@ -120,11 +125,7 @@ export async function hydrateLibraryMeta(
     }
     return (await resolveMeta(authKey, type, id).catch(() => null)) ?? null;
   })();
-  lruSet(metaHydrateCache, cacheKey, p, 400);
-  void p.then(() => {
-    if (late !== lateTranslations() && metaHydrateCache.get(cacheKey) === p)
-      metaHydrateCache.delete(cacheKey);
-  });
+  lruSet(metaHydrateCache, cacheKey, { promise: p, fresh }, 400);
   return p;
 }
 

@@ -19,17 +19,25 @@ const { tmdbLiteMeta, tmdbMetadataOverview } =
   await import("../src/lib/providers/tmdb/tmdb-lite.ts");
 const { tmdbDetails, tmdbSeasonEpisodes } =
   await import("../src/lib/providers/tmdb/tmdb-details.ts");
+const { tmdbCollection } = await import("../src/lib/providers/tmdb/tmdb-collection.ts");
+const { tmdbPerson } = await import("../src/lib/providers/tmdb/tmdb-people.ts");
+const { tmdbEpisodeNames } = await import("../src/lib/providers/tmdb/tmdb-episode-names.ts");
+const { hydrateLibraryMeta } = await import("../src/views/library/hydrate-meta.ts");
 
 const asked: string[] = [];
 let slow: Promise<void> | null = null;
 let answer = () => {};
 let down = false;
 let requests = 0;
+let tmdbRequests = 0;
+let tmdbSlow: Promise<void> | null = null;
 /** What TMDB answers, by path and then by language. */
 const tmdb: Record<string, Record<string, unknown>> = {};
 globalThis.fetch = (async (input: string | URL | Request) => {
   const url = new URL(String(input));
   if (url.hostname === "api.themoviedb.org") {
+    tmdbRequests += 1;
+    if (tmdbSlow) await tmdbSlow;
     const record = tmdb[url.pathname.slice("/3".length)]?.[url.searchParams.get("language") ?? ""];
     return record ? Response.json(record) : new Response("", { status: 404 });
   }
@@ -48,9 +56,13 @@ async function afterOneWait<T>(work: () => Promise<T>): Promise<T> {
   slow = new Promise((resolve) => (answer = resolve));
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
+    const before = requests;
     const running = work();
-    for (let i = 0; i < 20; i += 1) await flush();
-    mock.timers.tick(20);
+    // However long a busy machine takes to get as far as the translator.
+    for (let i = 0; i < 1000 && requests === before; i += 1) {
+      await flush();
+      if (i % 20 === 19) mock.timers.tick(20);
+    }
     for (let i = 0; i < 20; i += 1) await flush();
     mock.timers.tick(1500);
     for (let i = 0; i < 20; i += 1) await flush();
@@ -70,6 +82,7 @@ function use(settings: Record<string, unknown>, language = "ar-SA") {
 beforeEach(() => {
   asked.length = 0;
   requests = 0;
+  tmdbRequests = 0;
   slow = null;
   down = false;
 });
@@ -143,6 +156,31 @@ test("English shown because the translator was slow does not stay for the sessio
   assert.equal((await load())?.name, "ترجمة Ran");
 });
 
+test("a slow title does not cost another result its place in the cache", async () => {
+  use({ translateMissingText: true });
+  tmdb["/movie/17"] = { "ar-SA": { id: 17, title: "Akira", original_title: "Akira" } };
+  tmdb["/collection/18"] = {
+    "ar-SA": { id: 18, name: "Set", parts: [{ id: 19, title: "رحلة", original_title: "رحلة" }] },
+  };
+  let arrive = () => {};
+  tmdbSlow = new Promise((resolve) => (arrive = resolve));
+  const set = tmdbCollection("key", 18);
+  await flush();
+  tmdbSlow = null;
+  const film = () => tmdbLiteMeta("key", "tmdb:movie:17");
+  assert.equal((await afterOneWait(film))?.name, "Akira");
+  arrive();
+  await set;
+  tmdbRequests = 0;
+  await tmdbCollection("key", 18);
+  assert.equal(tmdbRequests, 0);
+  // The slow one is kept too, until its translation is there.
+  assert.equal((await film())?.name, "Akira");
+  answer();
+  await flush();
+  assert.equal((await film())?.name, "ترجمة Akira");
+});
+
 const english = (overview: string) => ({
   translations: { translations: [{ iso_639_1: "en", data: { overview } }] },
 });
@@ -203,4 +241,52 @@ test("a translator that keeps failing is left alone for a while", async (t) => {
   assert.equal(requests, before);
   now += 61_000;
   assert.deepEqual(await aiTranslateTitles([{ text: "Dark" }]), ["ترجمة Dark"]);
+});
+
+test("while the translator is down, a result is kept for a minute and translated after it", async (t) => {
+  use({ translateMissingText: true });
+  let now = Date.now() + 1_000_000;
+  t.mock.method(Date, "now", () => now);
+  const film = (id: number, title: string) => ({
+    id,
+    title,
+    original_title: title,
+    media_type: "movie",
+  });
+  const inArabic = (answer: unknown) => ({ "ar-SA": answer });
+  tmdb["/movie/21"] = inArabic(film(21, "Brazil"));
+  tmdb["/movie/22"] = inArabic({ ...film(22, ""), ...english("A clerk dreams.") });
+  tmdb["/movie/23"] = inArabic(film(23, "Gattaca"));
+  tmdb["/collection/24"] = inArabic({ id: 24, name: "Set", parts: [film(1, "Contact")] });
+  tmdb["/person/25"] = inArabic({
+    id: 25,
+    name: "Terry",
+    combined_credits: { cast: [film(2, "Jabberwocky")], crew: [] },
+  });
+  tmdb["/tv/26/season/1"] = inArabic({
+    episodes: [{ id: 1, episode_number: 1, season_number: 1, name: "Pilot" }],
+  });
+  const loads: Record<string, () => Promise<string | null | undefined>> = {
+    card: async () => (await tmdbLiteMeta("key", "tmdb:movie:21"))?.name,
+    overview: () => tmdbMetadataOverview("key", "tmdb:movie:22"),
+    library: async () => (await hydrateLibraryMeta("tmdb:movie:23", "movie", "key"))?.name,
+    collection: async () => (await tmdbCollection("key", 24))?.parts[0]?.name,
+    person: async () => (await tmdbPerson("key", 25))?.cast[0]?.title,
+    episode: async () => (await tmdbEpisodeNames("key", "tmdb:tv:26", 1)).get(1)?.name,
+  };
+  for (const [name, load] of Object.entries(loads)) {
+    down = true;
+    const first = await load();
+    assert.doesNotMatch(first ?? "", /ترجمة/, name);
+    tmdbRequests = requests = 0;
+    for (let i = 0; i < 3; i += 1) assert.equal(await load(), first, name);
+    assert.deepEqual([tmdbRequests, requests], [0, 0], `${name}: nothing is asked again`);
+    down = false;
+    now += 61_000;
+    assert.match((await load()) ?? "", /^ترجمة/, `${name}: translated once it is over`);
+    now += 61_000;
+    tmdbRequests = 0;
+    await load();
+    assert.equal(tmdbRequests, 0, `${name}: stays once it is translated`);
+  }
 });

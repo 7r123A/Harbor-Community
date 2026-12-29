@@ -9,6 +9,7 @@ import * as history from "../src/lib/playback-history.ts";
 import * as episodeSpan from "../src/lib/episode-span.ts";
 import * as seasonLock from "../src/lib/season-lock.ts";
 import { flushPromises, hookHarness } from "./helpers/hook-harness.ts";
+import { opensPage } from "../src/lib/streams/opens-page.ts";
 
 const { keepSeasonLockOnAutomaticPlay, readSeasonLock, saveChosenSeasonSource, saveSeasonLock } =
   seasonLock;
@@ -533,6 +534,7 @@ function pickerHarness(args: {
       isHostedTorrentServerUrl: () => false,
     },
     "@/lib/streams/cached": { hasUncachedMarker: () => false },
+    "@/lib/streams/opens-page": { opensPage },
     "@/lib/streams/p2p-prewarm": { PLAY_PREWARM_ABANDON_MS: 30_000, prewarmP2pStream() {} },
     "@/lib/streams/preflight": { preflightCheck: async () => ({ ok: true }) },
     "@/lib/streams/resolve": {

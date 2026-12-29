@@ -148,7 +148,7 @@ function parseDetailPath(path: string): DeepLinkOpen | null {
 }
 
 export function parseStremioOpen(url: string): DeepLinkOpen | null {
-  if (url.startsWith("stremio://")) return parseDetailPath(url.slice("stremio://".length));
+  if (/^stremio:\/\//i.test(url)) return parseDetailPath(url.slice("stremio://".length));
   const hash = url.indexOf("#");
   if (hash !== -1 && url.includes("stremio.com")) {
     let frag = url.slice(hash + 1);

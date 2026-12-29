@@ -235,6 +235,7 @@ import {
   isVisible,
 } from "@/lib/keyboard-navigation";
 import { isEditable } from "@/lib/keyboard-navigation/geometry";
+import { bigPictureOpens } from "@/lib/big-picture-links";
 import { linkRefusal, type LinkTarget } from "@/lib/link-refusal";
 import { enterBigPicture, useBigPictureActive, useBigPictureReturn } from "@/lib/big-picture";
 import { moveMainToMonitor } from "@/lib/monitors";
@@ -1809,6 +1810,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
           });
           const stopOpen = onDeepLinkOpen(({ type, id, videoId }) => {
             if (refuses(type === "manga" || type === "ebook" ? "page" : "title")) return;
+            if (bigPictureOpens(type)) return;
             if (type === "person") {
               const personId = Number(id);
               if (Number.isInteger(personId) && personId > 0) openPerson(personId);

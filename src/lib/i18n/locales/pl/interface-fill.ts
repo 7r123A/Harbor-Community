@@ -372,6 +372,10 @@ export default {
   "` or Esc to close": "Naciśnij ` lub Esc, aby zamknąć",
   "Download preparation timed out. Choose another source.":
     "Przekroczono czas przygotowania pobierania. Wybierz inne źródło.",
+  "This entry only opens the page of a title. Choose another source.":
+    "Ten wpis otwiera tylko stronę tytułu. Wybierz inne źródło.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "To źródło otwiera stronę internetową i nie można go tutaj odtworzyć. Wybierz inne źródło.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "To źródło otwiera stronę internetową i nie umożliwia pobierania. Wybierz inne źródło.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

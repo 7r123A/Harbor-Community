@@ -370,6 +370,10 @@ export default {
   "` or Esc to close": "`またはEscで閉じる",
   "Download preparation timed out. Choose another source.":
     "ダウンロードの準備がタイムアウトしました。別のソースを選択してください。",
+  "This entry only opens the page of a title. Choose another source.":
+    "この項目は作品のページを開くだけです。別のソースを選んでください。",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "このソースはウェブサイトを開くため、ここでは再生できません。別のソースを選択してください。",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "このソースはウェブサイトを開くためダウンロードできません。別のソースを選択してください。",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

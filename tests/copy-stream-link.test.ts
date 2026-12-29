@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import * as magnet from "../src/lib/torrent/magnet.ts";
+import { opensPage } from "../src/lib/streams/opens-page.ts";
 
 function load(path: string, mocks: Record<string, unknown>, globals: Record<string, unknown> = {}) {
   const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -105,6 +106,7 @@ function fixture(
     "@/lib/i18n": {},
     "@/lib/torrent/magnet": magnet,
     "@/lib/torrent/stremio-stream": torrent,
+    "@/lib/streams/opens-page": { opensPage },
     "@/lib/clipboard-text": clipboard,
   }) as typeof import("../src/components/player/copy-link-button");
   return { ...copy, calls, copied: () => copied };
@@ -146,6 +148,12 @@ test("stream copy retains direct links and creates usable torrent magnets", () =
   assert.equal(
     h.resolveStreamLink({ url: "", externalUrl: "https://external.invalid" }),
     "https://external.invalid",
+  );
+  const torrent = h.resolveStreamLink({ infoHash: hash });
+  assert.ok(torrent?.startsWith("magnet:?"));
+  assert.equal(
+    h.resolveStreamLink({ infoHash: hash, externalUrl: "https://external.invalid" }),
+    torrent,
   );
   assert.equal(h.resolveStreamLink({ infoHash: "invalid" }), null);
   assert.equal(h.resolveStreamLink({}), null);

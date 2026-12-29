@@ -47,6 +47,7 @@ for (const scene of [true, false]) {
       ids: {},
     });
     assert.equal(state.active, 3);
+    assert.equal(state.resumeIndex, -1);
     assert.deepEqual(requests, []);
     const cards = hookHarness(file, "useBpEpisodeMedia", deps);
     const { stillsOf, factOf } = cards.render(state);
@@ -69,5 +70,17 @@ for (const scene of [true, false]) {
     assert.deepEqual(stillsOf(state.all[1]), []);
     cards.unmount();
     strip.unmount();
+
+    const seasons = [1, 2].flatMap((season) =>
+      [1, 2].map((episode) => ({ id: `${season}-${episode}`, season, episode })),
+    );
+    const linked = hookHarness(file, "useBpEpisodeStrip", deps).render({
+      meta: { id: "show", videos: seasons },
+      enabled: true,
+      ids: {},
+      cwEntry: { state: { season: 1, episode: 2, timeOffset: 5, duration: 10 } },
+      linked: { season: 2, episode: 2 },
+    });
+    assert.deepEqual([linked.active, linked.resumeIndex], [2, 1]);
   });
 }

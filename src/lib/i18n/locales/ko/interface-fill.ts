@@ -366,6 +366,10 @@ export default {
   "` or Esc to close": "` 또는 Esc로 닫기",
   "Download preparation timed out. Choose another source.":
     "다운로드 준비 시간이 초과되었습니다. 다른 소스를 선택하세요.",
+  "This entry only opens the page of a title. Choose another source.":
+    "이 항목은 작품 페이지만 엽니다. 다른 소스를 선택하세요.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "웹사이트를 여는 소스라 여기서 재생할 수 없습니다. 다른 소스를 선택하세요.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "웹사이트를 여는 소스라 다운로드할 수 없습니다. 다른 소스를 선택하세요.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

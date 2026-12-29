@@ -263,6 +263,10 @@ export default {
   "` or Esc to close": "` أو Esc للإغلاق",
   "Download preparation timed out. Choose another source.":
     "انتهت مهلة تجهيز التنزيل. اختر مصدرًا آخر.",
+  "This entry only opens the page of a title. Choose another source.":
+    "هذا الإدخال يفتح صفحة عنوان فقط. اختر مصدرًا آخر.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "يفتح هذا المصدر موقعًا ولا يمكن تشغيله هنا. اختر مصدرًا آخر.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "يفتح هذا المصدر موقعًا ولا يمكن تنزيله. اختر مصدرًا آخر.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

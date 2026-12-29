@@ -95,6 +95,7 @@ import { BpWhoIsWatching } from "./bp-who-is-watching";
 import { useBpWhoLayer } from "./bp-who-is-watching-layer";
 import { useBpProfileReset } from "./use-bp-profile-reset";
 import { forceBpMeta } from "./bp-focus-meta";
+import { useBpTitleLinks } from "./use-bp-title-links";
 import { resetBpViewState } from "./bp-view-state";
 import { clearBpPositions } from "./bp-restore";
 import { pushBpBack, runBpBack } from "./bp-back";
@@ -268,6 +269,8 @@ function BigPictureBody({ state }: { state: ReturnType<typeof useBigPicture> }) 
     setSources(null);
     if (ownPicker) exitPlayback();
   }, [ownPicker, exitPlayback]);
+  // A child's pages choose what is shown, and a link would lead past them.
+  useBpTitleLinks(chrome.mounted && !kid, closeSources);
   // One list at a time: the one this playback came from would be left under it.
   useEffect(() => {
     if (ownPicker) setSources(null);
@@ -630,6 +633,7 @@ function BigPictureBody({ state }: { state: ReturnType<typeof useBigPicture> }) 
                     {route.kind === "detail" && (
                       <BpDetail
                         metaId={route.metaId}
+                        videoId={route.videoId}
                         pageActive={!playing}
                         onSelect={openDetail}
                         onSources={openSources}

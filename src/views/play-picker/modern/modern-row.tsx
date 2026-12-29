@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { hasUncachedMarker } from "@/lib/streams/cached";
 import { INTENT_PREWARM_DELAY_MS } from "@/lib/streams/p2p-prewarm";
+import { opensPage, opensTitle, pageLabel } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { EditionChip } from "../edition-chip";
 import { anyStreamCached, formatSize } from "../picker-utils";
@@ -22,7 +23,6 @@ import {
   knownSeeders,
   knownSize,
   mark,
-  opensPage,
   sourceLine,
   sourceTitle,
   sourceWords,
@@ -104,7 +104,7 @@ export const ModernRow = memo(function ModernRow({
   const lines = wholeNames ? "[overflow-wrap:anywhere]" : "truncate";
   const sound = hasFile ? soundWords(stream, true) : "";
   const isSaid = mark(resolution ?? "").test(name);
-  const label = [hasFile ? t("Play") : t("Open in browser"), name, isSaid ? null : resolution]
+  const label = [hasFile ? t("Play") : t(pageLabel(stream)), name, isSaid ? null : resolution]
     .filter(Boolean)
     .join(" ");
   const play = () => onPlay(stream);
@@ -474,7 +474,7 @@ function Availability({
     return line(
       "text-ink-muted/85",
       <ExternalLink size={12} strokeWidth={2.2} className="shrink-0" />,
-      t("External"),
+      opensTitle(stream) ? t("View details") : t("External"),
     );
   }
   if (library) {

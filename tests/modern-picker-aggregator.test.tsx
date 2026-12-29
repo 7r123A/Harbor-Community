@@ -3,6 +3,7 @@ import test from "node:test";
 import type { DebridSlug, DebridStore } from "../src/lib/debrid/types.ts";
 import { resetAllBadges, setBadgeRules } from "../src/lib/stream-badges.ts";
 import { fetchLibraryStreams } from "../src/lib/streams/library.ts";
+import { opensPage } from "../src/lib/streams/opens-page.ts";
 import { parseStream } from "../src/lib/streams/parser/parser-stream.ts";
 import type { ScoredStream, Stream } from "../src/lib/streams/types.ts";
 import type { ModernListProps } from "../src/views/play-picker/modern/modern-list.tsx";
@@ -10,7 +11,6 @@ import {
   dimValues,
   knownResolution,
   modernGroups,
-  opensPage,
   pickModern,
   sortModern,
   sourceLine,

@@ -9,6 +9,8 @@ const { emitDeepLinkOpen, onDeepLinkOpen } = await import("@/lib/deep-link");
 const { bigPictureOpens } = await import("@/lib/big-picture-links");
 const { openPage, opensTitle, pageLabel } = await import("@/lib/streams/opens-page");
 const { bpLinkedEpisode } = await import("@/views/big-picture/detail/bp-resume-mark");
+const { setBpTvShell } = await import("@/views/big-picture/bp-logic");
+const { ListToastHost } = await import("@/components/lists/list-toast");
 const { useBpTitleLinks } = await import("@/views/big-picture/use-bp-title-links");
 const { BpStreamRow } = await import("@/views/big-picture/bp-stream-row");
 const { StremioRow } = await import("@/views/play-picker/stremio-row");
@@ -120,7 +122,7 @@ test("Big Picture opens the title itself and closes the source list, also for th
   let closed = 0;
   const close = () => void (closed += 1);
   function Shell({ shown }: { shown: boolean }) {
-    useBpTitleLinks(shown, close);
+    useBpTitleLinks(shown, false, close);
     return null;
   }
   const link = { type: "movie", id: "tt0111161" };
@@ -152,6 +154,28 @@ test("Big Picture opens the title itself and closes the source list, also for th
   assert.equal(closed, 2);
   await view.unmount();
   exitBigPicture();
+});
+
+test("the TV app opens no link in a child's profile and says why", async () => {
+  function Shell() {
+    useBpTitleLinks(true, true, () => {});
+    return <ListToastHost />;
+  }
+  const said = () => document.body.textContent!.includes("Ask a grown-up to switch profiles.");
+  enterBigPicture();
+  const view = await draw(<Shell />);
+  try {
+    await act(() => emitDeepLinkOpen({ type: "movie", id: "tt0111161" }));
+    assert.equal(said(), false, "App.tsx says it in the window");
+    setBpTvShell(true);
+    await act(() => emitDeepLinkOpen({ type: "movie", id: "tt0111161" }));
+    assert.equal(said(), true);
+    assert.equal(getBigPictureState().stack.length, 1);
+  } finally {
+    setBpTvShell(false);
+    await view.unmount();
+    exitBigPicture();
+  }
 });
 
 test("Big Picture finds the episode a link names, and ignores one the show does not have", () => {

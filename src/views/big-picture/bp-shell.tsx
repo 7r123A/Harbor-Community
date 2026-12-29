@@ -270,7 +270,7 @@ function BigPictureBody({ state }: { state: ReturnType<typeof useBigPicture> }) 
     if (ownPicker) exitPlayback();
   }, [ownPicker, exitPlayback]);
   // A child's pages choose what is shown, and a link would lead past them.
-  useBpTitleLinks(chrome.mounted && !kid, closeSources);
+  useBpTitleLinks(chrome.mounted, kid !== null, closeSources);
   // One list at a time: the one this playback came from would be left under it.
   useEffect(() => {
     if (ownPicker) setSources(null);

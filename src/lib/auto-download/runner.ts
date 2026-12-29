@@ -13,9 +13,10 @@ import { tmdbImdbId } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { gatherContext, readAuthKey, type AutoDlContext } from "./context";
 import { eligibleEpisodes, grabKey, nextUnairedDate } from "./episodes";
 import { resolveBestDownload } from "./resolve";
+import { MIN_GAP_MS, dueSeries, limitReached, nextCheckAt, seriesCheckAt } from "./schedule";
 
 const FIRST_DELAY_MS = 30_000;
-const INTERVAL_MS = 6 * 60 * 60 * 1000;
+const TICK_MS = 30_000;
 const RUN_BUDGET_MS = 8 * 60 * 1000;
 const ENQUEUE_TIMEOUT_MS = 60_000;
 const BETWEEN_SERIES_MS = 500;
@@ -24,6 +25,7 @@ const MAX_CONCURRENT = 2;
 let running = false;
 let runGen = 0;
 let nextRunAt: number | null = null;
+let lastRunAt: number | null = null;
 const checkingIds = new Set<string>();
 const claimedKeys = new Set<string>();
 const stateListeners = new Set<() => void>();
@@ -37,12 +39,13 @@ function subscribeState(fn: () => void): () => void {
   return () => stateListeners.delete(fn);
 }
 
-export function useNextRunAt(): number | null {
-  return useSyncExternalStore(
-    subscribeState,
-    () => nextRunAt,
-    () => nextRunAt,
-  );
+/** When this series is checked next, which can be later than the next check of another one. */
+export function useNextCheckAt(series: AutoDlSeries, now: number): number | null {
+  const read = () => {
+    if (nextRunAt == null || lastRunAt == null) return nextRunAt;
+    return Math.max(lastRunAt + MIN_GAP_MS, seriesCheckAt(series, now));
+  };
+  return useSyncExternalStore(subscribeState, read, read);
 }
 
 export function useIsChecking(id: string): boolean {
@@ -120,11 +123,16 @@ async function processSeries(
   signal: AbortSignal,
   gen: number,
 ): Promise<void> {
+  // Before the first request, so a series that hangs does not come first again in the next check.
+  updateAutoDownload(series.id, { lastCheckedAt: Date.now() });
   const { meta: m, imdbId } = await seriesMeta(series, ctx);
   if (gen !== runGen) return;
+  const now = Date.now();
+  const justAired = m && series.nextAirDate != null && series.nextAirDate <= now;
   updateAutoDownload(series.id, {
-    lastCheckedAt: Date.now(),
+    lastCheckedAt: now,
     nextAirDate: m ? nextUnairedDate(m) : series.nextAirDate,
+    airedAt: justAired ? series.nextAirDate : series.airedAt,
     lastError: m ? null : "couldn't load episodes",
   });
   if (!m || signal.aborted) return;
@@ -136,22 +144,19 @@ async function processSeries(
 
   const fresh = autoDlList().find((s) => s.id === series.id) ?? series;
   const eps = eligibleEpisodes(fresh, m, grabbed);
+  // Set before the search: a check that is cut off here leaves the episode waiting.
+  updateAutoDownload(series.id, { waiting: eps.length > 0 });
   if (eps.length === 0) return;
 
   let attempted = 0;
   let found = 0;
+  let saved = 0;
   await Promise.all(
     eps.map((ep) =>
       limit(async () => {
         if (signal.aborted || gen !== runGen) return;
         const current = autoDlList().find((s) => s.id === series.id);
-        if (!current) return;
-        if (
-          current.stop.kind === "count" &&
-          current.grabbedCount - (current.stop.from ?? current.grabbedCount) >= current.stop.value
-        ) {
-          return;
-        }
+        if (!current || limitReached(current)) return;
         const key = grabKey(series.id, ep.season, ep.episode);
         if (grabbed.has(key) || claimedKeys.has(key)) return;
         attempted += 1;
@@ -180,6 +185,7 @@ async function processSeries(
             ENQUEUE_TIMEOUT_MS,
           );
           recordGrab(series.id, key, `S${ep.season}E${ep.episode}`);
+          saved += 1;
         } catch {
           grabbed.delete(key);
         } finally {
@@ -189,9 +195,10 @@ async function processSeries(
     ),
   );
   if (signal.aborted || gen !== runGen) return;
-  if (attempted > 0 && found === 0) {
-    updateAutoDownload(series.id, { lastError: "no sources found" });
-  }
+  updateAutoDownload(series.id, {
+    waiting: saved < attempted,
+    ...(attempted > 0 && found === 0 ? { lastError: "no sources found" } : {}),
+  });
 }
 
 async function runSeriesList(
@@ -222,11 +229,11 @@ async function runSeriesList(
   }
 }
 
-export async function runAutoDownloadCheck(manual = false): Promise<boolean> {
+export async function runAutoDownloadCheck(list = autoDlList()): Promise<boolean> {
   if (running) return false;
-  const list = autoDlList();
   if (list.length === 0) return false;
   running = true;
+  lastRunAt = Date.now();
   const gen = ++runGen;
   const controller = new AbortController();
   let budget: ReturnType<typeof setTimeout> | undefined;
@@ -240,7 +247,7 @@ export async function runAutoDownloadCheck(manual = false): Promise<boolean> {
     });
     await Promise.race([runSeriesList(list, controller.signal, gen), deadline]);
   } catch {
-    void manual;
+    // Whatever was not reached stays due.
   } finally {
     if (budget) clearTimeout(budget);
     running = false;
@@ -250,25 +257,34 @@ export async function runAutoDownloadCheck(manual = false): Promise<boolean> {
   return true;
 }
 
+/**
+ * Compares the clock instead of trusting one long timer: a timer stands still while the computer
+ * sleeps or Android has frozen the app, and the check must run as soon as Harbor is back.
+ */
 export function useAutoDownloadRunner(): void {
   useEffect(() => {
-    let disposed = false;
-    const kick = () => {
-      if (disposed) return;
-      nextRunAt = Date.now() + INTERVAL_MS;
-      notifyState();
-      void runAutoDownloadCheck();
+    const firstAt = Date.now() + FIRST_DELAY_MS;
+    const tick = () => {
+      const now = Date.now();
+      const due = lastRunAt == null ? firstAt : nextCheckAt(autoDlList(), lastRunAt, now);
+      if (due !== nextRunAt) {
+        nextRunAt = due;
+        notifyState();
+      }
+      // Offline, every series would fail and wait for its next turn.
+      if (now < due || navigator.onLine === false) return;
+      void runAutoDownloadCheck(lastRunAt == null ? undefined : dueSeries(autoDlList(), now));
     };
-    nextRunAt = Date.now() + FIRST_DELAY_MS;
-    notifyState();
-    const first = window.setTimeout(kick, FIRST_DELAY_MS);
-    const interval = window.setInterval(kick, INTERVAL_MS);
+    tick();
+    const timer = window.setInterval(tick, TICK_MS);
+    window.addEventListener("online", tick);
+    document.addEventListener("visibilitychange", tick);
     return () => {
-      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener("online", tick);
+      document.removeEventListener("visibilitychange", tick);
       nextRunAt = null;
       notifyState();
-      window.clearTimeout(first);
-      window.clearInterval(interval);
     };
   }, []);
 }

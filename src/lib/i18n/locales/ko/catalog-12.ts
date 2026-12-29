@@ -201,6 +201,7 @@ const catalog12: Record<string, string> = {
   "checking now": "지금 확인 중",
   "checking other sources": "다른 소스 확인 중",
   "checks any moment": "곧 확인",
+  "waits for the connection": "연결 대기 중",
   "checks in {count}d": "{count}일 후 확인",
   "checks in {count}h": "{count}시간 후 확인",
   "checks in {count}m": "{count}분 후 확인",

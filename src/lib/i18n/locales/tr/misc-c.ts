@@ -1358,6 +1358,7 @@ const miscC: Record<string, string> = {
   center: "orta",
   "checking now": "şimdi kontrol ediliyor",
   "checks any moment": "her an kontrol edebilir",
+  "waits for the connection": "bağlantı bekleniyor",
   "checks in {count}d": "{count} gün içinde kontrol eder",
   "checks in {count}h": "{count} sa içinde kontrol eder",
   "checks in {count}m": "{count} dk içinde kontrol eder",

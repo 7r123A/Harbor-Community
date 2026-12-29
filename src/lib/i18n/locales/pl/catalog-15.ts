@@ -642,6 +642,7 @@ const catalog15: Record<string, string> = {
   "checking now": "trwa sprawdzanie",
   "checking other sources": "sprawdzanie innych źródeł",
   "checks any moment": "sprawdzi lada chwila",
+  "waits for the connection": "czeka na połączenie",
   "checks in {count}d": "sprawdzi za {count} dni",
   "checks in {count}h": "sprawdzi za {count} godz.",
   "checks in {count}m": "sprawdzi za {count} min",

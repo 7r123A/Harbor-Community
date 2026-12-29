@@ -305,6 +305,7 @@ const sweepB: Record<string, string> = {
   "Checking with TMDB…": "正在通过 TMDB 检查…",
   "Checking...": "正在检查…",
   "checks any moment": "即将检查",
+  "waits for the connection": "等待网络连接",
   "checks in {count}d": "{count} 天后检查",
   "checks in {count}h": "{count} 小时后检查",
   "checks in {count}m": "{count} 分钟后检查",

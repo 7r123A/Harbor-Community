@@ -1959,6 +1959,7 @@ export default {
     "Füge einen Spotify-Link zu einem Titel, Album, Künstler oder einer Playlist ein. Eventuell sind nur Hörproben verfügbar.",
   "Check the link and try again.": "Prüfe den Link und versuche es erneut.",
   "Load player": "Player laden",
+  "Open this link on your phone or computer.": "Öffne diesen Link auf deinem Handy oder Computer.",
   "Could not open link.": "Link konnte nicht geöffnet werden.",
   "music.habit.onRepeat": "In Dauerschleife",
   "music.habit.onRepeat.subtitle": "Künstler, die du immer wieder hörst",

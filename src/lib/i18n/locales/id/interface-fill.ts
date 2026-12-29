@@ -2019,6 +2019,7 @@ export default {
     "Tempel tautan lagu, album, artis, atau playlist Spotify. Anda mungkin hanya bisa memutar pratinjau.",
   "Check the link and try again.": "Periksa tautan lalu coba lagi.",
   "Load player": "Muat pemutar",
+  "Open this link on your phone or computer.": "Buka tautan ini di ponsel atau komputer Anda.",
   "Could not open link.": "Gagal membuka tautan.",
   "music.habit.onRepeat": "Sering diputar",
   "music.habit.onRepeat.subtitle": "Artis yang terus Anda dengarkan",

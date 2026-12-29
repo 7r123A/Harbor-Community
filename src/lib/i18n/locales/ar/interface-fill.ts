@@ -1580,6 +1580,7 @@ export default {
     "الصق رابط مسار أو ألبوم أو فنان أو قائمة تشغيل من Spotify. قد يقتصر التشغيل على المعاينات.",
   "Check the link and try again.": "تحقّق من الرابط وحاول مجددًا.",
   "Load player": "تحميل المشغّل",
+  "Open this link on your phone or computer.": "افتح هذا الرابط على هاتفك أو جهاز الكمبيوتر.",
   "Could not open link.": "تعذّر فتح الرابط.",
   "music.habit.onRepeat": "على التكرار",
   "music.habit.onRepeat.subtitle": "فنانون تعود للاستماع إليهم مرارًا",

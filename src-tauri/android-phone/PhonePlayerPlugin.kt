@@ -87,6 +87,11 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
                         invoke.resolve(JSObject().apply { put("text", PhoneLog.read()) })
                         return@runOnUiThread
                     }
+                    "link" -> {
+                        invoke.resolve(JSObject().apply { put("urls", org.json.JSONArray(links.toList())) })
+                        links.clear()
+                        return@runOnUiThread
+                    }
                     "abi" -> {
                         // A TV may prefer arm64 while running Harbor in a 32-bit process.
                         val abi = when {
@@ -165,6 +170,23 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
         file.absolutePath
     }
 
+    /** The links that opened Harbor, until the page asks for them. More than one can come while it still loads. */
+    private val links = ArrayDeque<String>()
+
+    private fun keepLink(intent: Intent): Boolean {
+        // Opened again from the recent apps, Android repeats the link of last time.
+        if (intent.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        val url = intent.data?.takeIf { it.scheme == "harbor" || it.scheme == "stremio" } ?: return false
+        links.addLast(url.toString())
+        // Any app can send links, so only the newest are kept.
+        if (links.size > 10) links.removeFirst()
+        return true
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (keepLink(intent)) web.evaluateJavascript("window.dispatchEvent(new Event('harbor:android-link'))", null)
+    }
+
     override fun load(webView: WebView) {
         web = webView
         findable(true)
@@ -195,6 +217,14 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
             insets
         }
         webView.requestApplyInsets()
+        // Both checks are needed, because an old link comes back in two ways. Opened from the recent
+        // apps, the intent has the flag that keepLink looks at. When Android builds the window again
+        // by itself, after ending Harbor or for a changed setting, the first intent comes back without
+        // that flag. Only the saved state, which a real start does not have, tells the two apart.
+        val states = (host as AppCompatActivity).savedStateRegistry
+        if (states.consumeRestoredStateForKey("harbor.link") == null) keepLink(host.intent)
+        states.unregisterSavedStateProvider("harbor.link")
+        states.registerSavedStateProvider("harbor.link") { android.os.Bundle().apply { putBoolean("seen", true) } }
     }
 
     private fun paintBars(color: Int, light: Boolean) {

@@ -356,6 +356,8 @@ export default {
     '输入 mpv 命令（如 show-text "hello"、set volume 80），或按 ` 隐藏…',
   "` or Esc to close": "按 ` 或 Esc 关闭",
   "Download preparation timed out. Choose another source.": "下载准备超时。请选择其他来源。",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "此来源会打开网页，无法在此播放。请选择其他来源。",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "此来源会打开网页，无法下载。请选择其他来源。",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

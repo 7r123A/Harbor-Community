@@ -365,6 +365,8 @@ export default {
   "` or Esc to close": "Kapatmak için ` veya Esc",
   "Download preparation timed out. Choose another source.":
     "İndirme hazırlığı zaman aşımına uğradı. Başka bir kaynak seçin.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Bu kaynak bir web sitesi açtığı için burada oynatılamaz. Başka bir kaynak seçin.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Bu kaynak bir web sitesi açtığı için indirilemez. Başka bir kaynak seçin.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

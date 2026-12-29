@@ -641,7 +641,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Speed",
     label: "Toggle slow speed",
     description:
-      "Switch between normal speed and the slow speed set under Behavior (0.5x by default).",
+      "Switch between the current speed and the slow speed set under Behavior (0.5x by default).",
     defaultBinding: "",
   },
 

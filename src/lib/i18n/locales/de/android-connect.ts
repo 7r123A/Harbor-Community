@@ -36,6 +36,12 @@ const androidConnect: Record<string, string> = {
     "Um nicht am Fernseher tippen zu müssen, öffne „Deine Geräte“ auf deinem Computer, wähle „Gerät koppeln“ und dann diesen Fernseher.",
   "devices.needConnect":
     "Aktiviere „Mit anderen Geräten verbinden“ in den Einstellungen und versuche es erneut.",
+  "devices.turnOnThere":
+    "Aktiviere zum Koppeln dort in den Einstellungen „Mit anderen Geräten verbinden“.",
+  "devices.nowStreamingOnly":
+    "{name} dient jetzt nur noch zum Streamen. Kopple das Gerät neu, um es wieder zu steuern.",
+  "devices.scanHint":
+    "Gerät fehlt? Eine Firewall oder ein VPN kann es verbergen. Gib stattdessen unten seine IP-Adresse ein.",
   "devices.local": "Dieses Gerät",
   "Changing settings on {device}": "Einstellungen auf {device} ändern",
   "Return to this device": "Zu diesem Gerät zurückkehren",

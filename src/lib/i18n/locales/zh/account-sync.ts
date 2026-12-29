@@ -62,6 +62,9 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "自动配对我的设备",
   "devices.unpaired": "已取消配对。请先忘记该设备，然后重新配对。",
   "devices.connectionsOff": "连接已关闭",
+  "devices.offlineHint":
+    "请在该设备上打开 Harbor，并让两台设备处于同一网络。防火墙或 VPN 也可能会阻止连接。",
+  "devices.selfBlocked": "其他设备无法连接到此设备。请在防火墙或安全软件中允许 Harbor 的传入连接。",
   "devices.accountPaired": "已通过您的 Harbor 账户配对",
   "devices.accountPairedOn": "已于 {date} 通过您的 Harbor 账户配对",
   "devices.forgetHere": "在此设备上忘记",

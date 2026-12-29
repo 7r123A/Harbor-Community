@@ -263,6 +263,8 @@ export default {
   "` or Esc to close": "` أو Esc للإغلاق",
   "Download preparation timed out. Choose another source.":
     "انتهت مهلة تجهيز التنزيل. اختر مصدرًا آخر.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "يفتح هذا المصدر موقعًا ولا يمكن تشغيله هنا. اختر مصدرًا آخر.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "يفتح هذا المصدر موقعًا ولا يمكن تنزيله. اختر مصدرًا آخر.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -286,6 +288,10 @@ export default {
   "Turn off pre-download notifications": "إيقاف إشعارات التنزيل المسبق",
   "Turn on pre-download notifications": "تفعيل إشعارات التنزيل المسبق",
   "Toggle off and on to retry": "أوقف الخيار ثم فعّله لإعادة المحاولة",
+  "Tell me when an episode is ready?": "هل تريد إخبارك عندما تكون الحلقة جاهزة؟",
+  "New episodes ready to watch: {count}": "حلقات جديدة جاهزة للمشاهدة: {count}",
+  "Could not be downloaded: {episodes}": "تعذّر تنزيل: {episodes}",
+  "{episode} is ready to watch": "{episode} جاهزة للمشاهدة",
   "Download completed": "اكتمل التنزيل",
   "Download queued · {pct}%": "التنزيل في قائمة الانتظار · {pct}%",
   "Searching in the background": "جارٍ البحث في الخلفية",
@@ -1574,6 +1580,7 @@ export default {
     "الصق رابط مسار أو ألبوم أو فنان أو قائمة تشغيل من Spotify. قد يقتصر التشغيل على المعاينات.",
   "Check the link and try again.": "تحقّق من الرابط وحاول مجددًا.",
   "Load player": "تحميل المشغّل",
+  "Open this link on your phone or computer.": "افتح هذا الرابط على هاتفك أو جهاز الكمبيوتر.",
   "Could not open link.": "تعذّر فتح الرابط.",
   "music.habit.onRepeat": "على التكرار",
   "music.habit.onRepeat.subtitle": "فنانون تعود للاستماع إليهم مرارًا",

@@ -1,3 +1,4 @@
+import { isNewTitle } from "../card-badges";
 import type { Meta } from "../cinemeta";
 import { animeKitsuMeta } from "../providers/anime-kitsu-addon";
 import { harborImdbTitleCached } from "../providers/harbor-imdb";
@@ -78,7 +79,7 @@ function deriveChip(meta: Meta): "In Cinema" | "New" | null {
   const inCinema = meta.type === "movie" && meta.inTheaters === true;
   const rerun = inCinema && isRerunMeta(meta);
   if (inCinema && !rerun) return "In Cinema";
-  if (!inCinema && meta.releaseInfo === String(new Date().getFullYear())) return "New";
+  if (!inCinema && isNewTitle(meta)) return "New";
   return null;
 }
 

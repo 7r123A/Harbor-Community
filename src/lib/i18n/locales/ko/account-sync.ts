@@ -66,6 +66,10 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "내 기기 자동 페어링",
   "devices.unpaired": "더 이상 페어링되어 있지 않습니다. 삭제한 후 다시 페어링하세요.",
   "devices.connectionsOff": "연결이 꺼져 있음",
+  "devices.offlineHint":
+    "해당 기기에서 Harbor를 열고 두 기기를 같은 네트워크에 연결하세요. 방화벽이나 VPN이 막고 있을 수도 있습니다.",
+  "devices.selfBlocked":
+    "다른 기기가 이 기기에 연결할 수 없습니다. 방화벽이나 보안 앱에서 Harbor의 수신 연결을 허용하세요.",
   "devices.accountPaired": "Harbor 계정을 통해 페어링됨",
   "devices.accountPairedOn": "{date}에 Harbor 계정을 통해 페어링됨",
   "devices.forgetHere": "이 기기에서 삭제",

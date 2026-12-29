@@ -2598,6 +2598,8 @@ const settings: Record<string, string> = {
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "Du verwendest den neuesten Build. Frühere Builds erscheinen hier, sobald neue Versionen veröffentlicht werden.",
   "You're on the latest version.": "Du verwendest die neueste Version.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} ist erschienen, aber es gibt noch keinen Build für dieses Gerät.",
   "Your Stremio sign-in. Library, watch progress, and addons sync from here.":
     "Deine Stremio-Anmeldung. Mediathek, Wiedergabefortschritt und Add-ons werden darüber synchronisiert.",
   "Your Trakt watchlist": "Deine Trakt-Merkliste",

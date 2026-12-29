@@ -37,6 +37,8 @@ type MoreMenuProps = {
   infoHash?: string | null;
   selectedSub?: TrackInfo | null;
   onOpenChange?: (open: boolean) => void;
+  /** Leaves the button's look to the panel it sits in. */
+  bare?: boolean;
 };
 
 export function MoreMenu({
@@ -46,6 +48,7 @@ export function MoreMenu({
   infoHash,
   selectedSub,
   onOpenChange,
+  bare = false,
 }: MoreMenuProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -155,20 +158,28 @@ export function MoreMenu({
             onClick={() => setOpen((o) => !o)}
             aria-label={t("More options")}
             aria-expanded={open}
-            className={`flex h-10 w-10 items-center justify-center rounded-full border border-white/15 shadow-[0_14px_40px_-15px_rgba(0,0,0,0.85)] backdrop-blur-md transition-colors ${
-              open
-                ? "bg-white/22 text-white"
-                : "bg-black/65 text-white/90 hover:bg-black/85 hover:text-white"
-            }`}
+            className={
+              bare
+                ? "flex h-12 w-12 items-center justify-center text-white/85"
+                : `flex h-10 w-10 items-center justify-center rounded-full border border-white/15 shadow-[0_14px_40px_-15px_rgba(0,0,0,0.85)] backdrop-blur-md transition-colors ${
+                    open
+                      ? "bg-white/22 text-white"
+                      : "bg-black/65 text-white/90 hover:bg-black/85 hover:text-white"
+                  }`
+            }
           >
-            <MoreHorizontal size={20} strokeWidth={2.2} />
+            {bare ? (
+              <Link2 size={22} strokeWidth={1.9} />
+            ) : (
+              <MoreHorizontal size={20} strokeWidth={2.2} />
+            )}
           </button>
         </Tooltip>
         {open && (
           <div
             role="menu"
             data-tv-focus-scope
-            className="fixed end-4 top-[max(7rem,env(safe-area-inset-top))] w-64 max-w-[calc(100vw-32px)] max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-lg bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]"
+            className={`fixed end-4 ${bare ? "bottom-[min(150px,18dvh)]" : "top-[max(7rem,env(safe-area-inset-top))]"} w-64 max-w-[calc(100vw-32px)] max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-lg bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]`}
           >
             <PlayerMenuKeys onClose={() => setOpen(false)} />
             {rows.map((r) => (

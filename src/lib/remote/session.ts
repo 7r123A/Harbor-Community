@@ -1,6 +1,8 @@
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import type { CastDeviceInfo } from "@/lib/cast";
 import type { PlayerSrc } from "@/lib/view";
+import { writePlayerPrefs } from "@/lib/player-prefs";
+import { isPlaybackRate } from "@/lib/seek-step";
 import { injectHostNav } from "./inject-host-nav";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { setSleepMode } from "@/lib/sleep-timer-store";
@@ -13,6 +15,7 @@ import {
   submitFocusedText,
 } from "./text-entry";
 import { runLibraryAction } from "./library-commands";
+import { writePlayerVolume } from "@/lib/player-volume";
 import { APP_VERSION } from "@/lib/build-info";
 import {
   idleSnapshot,
@@ -46,8 +49,12 @@ export type RemotePlaybackBinding = {
   onNextEpisode?: () => void;
   hasPrevEpisode?: boolean;
   hasNextEpisode?: boolean;
+  /** Above 1 when this player may boost, as with the wheel and the hotkeys. */
+  maxVolume?: number;
   /** Show the in-player volume HUD (same as wheel / hotkeys). */
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  /** Show the in-player speed HUD (same as the menu / hotkeys). */
+  onSpeedFeedback?: (rate: number) => void;
 };
 
 type StickyMedia = {
@@ -388,6 +395,7 @@ export function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
     durationSec: b.snap.durationSec || sticky?.durationSec || 0,
     playing,
     volume: b.snap.volume,
+    maxVolume: b.maxVolume ?? 1,
     muted: b.snap.muted,
     rate: b.snap.rate,
     target,
@@ -462,7 +470,10 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "setSpeed": {
-      b?.bridge?.setRate(command.speed);
+      if (!b?.bridge || !isPlaybackRate(command.speed)) return;
+      b.bridge.setRate(command.speed);
+      if (b.src) writePlayerPrefs(b.src.meta.id, { rate: command.speed });
+      b.onSpeedFeedback?.(command.speed);
       return;
     }
     case "setSleep": {
@@ -583,18 +594,22 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "setVolume": {
-      if (!b?.bridge) return;
-      const v = Math.max(0, Math.min(1, command.volume));
+      // While casting nobody hears this player, and the cast device takes no volume from here.
+      if (!b?.bridge || b.castDevice) return;
+      const v = Math.max(0, Math.min(b.maxVolume ?? 1, command.volume));
       b.bridge.setVolume(v);
       const muted = v > 0 ? false : b.snap.muted;
       if (v > 0 && b.snap.muted) b.bridge.setMuted(false);
+      writePlayerVolume({ volume: v, muted });
       b.onVolumeFeedback?.(v, muted);
       notify();
       return;
     }
     case "setMuted": {
-      b?.bridge?.setMuted(command.muted);
-      if (b) b.onVolumeFeedback?.(b.snap.volume, command.muted);
+      if (!b?.bridge || b.castDevice) return;
+      b.bridge.setMuted(command.muted);
+      writePlayerVolume({ muted: command.muted });
+      b.onVolumeFeedback?.(b.snap.volume, command.muted);
       notify();
       return;
     }

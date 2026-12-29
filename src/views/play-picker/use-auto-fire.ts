@@ -8,7 +8,7 @@ import { episodeSpanContains } from "@/lib/episode-span";
 import type { AddonProgress } from "@/lib/streams/addons";
 import { preferredSourceAddonPending, type PlaybackEntry } from "@/lib/playback-history";
 import { useTogether } from "@/lib/together/provider";
-import { autoStart, rememberAutoPick } from "./auto-position";
+import { autoStart, rememberAutoPick, resetAutoPosition } from "./auto-position";
 
 const AUTO_SETTLE_MS = 1500;
 const AUTO_SETTLE_PACK_MS = 4000;
@@ -20,7 +20,11 @@ const QUORUM_CAP_MS = 10_000;
 export function useAutoFire(args: {
   autoActive: boolean;
   rememberedHandledFirst?: boolean;
+  /** The remembered online stream the picker launched directly ahead of autoplay. */
+  rememberedSource?: ScoredStream | null;
   attempt?: number;
+  /** Playback target whose remembered online pick may continue on a retry. */
+  targetKey?: string;
   autoCandidates: ScoredStream[];
   resolving: unknown;
   autoAttemptIdx: number;
@@ -54,7 +58,9 @@ export function useAutoFire(args: {
   const {
     autoActive,
     rememberedHandledFirst,
+    rememberedSource,
     attempt,
+    targetKey,
     autoCandidates,
     resolving,
     autoAttemptIdx,
@@ -218,10 +224,18 @@ export function useAutoFire(args: {
   ]);
 
   useEffect(() => {
-    if (startRef.current === undefined) startRef.current = autoStart(attempt ?? 0);
+    if (startRef.current === undefined) startRef.current = autoStart(attempt ?? 0, targetKey);
     if (!autoActive || autoFiredRef.current) return;
     if (rememberedHandledFirst) {
-      if (preferredSourceMatched && autoCandidates[0]) rememberAutoPick(0, autoCandidates[0]);
+      // The resumed online source was tried first. Record it only when it is
+      // actually the first ranked candidate; otherwise retry from the start so
+      // an untried higher-ranked source is not skipped.
+      const launched = rememberedSource ?? autoCandidates[0] ?? null;
+      if (launched && autoCandidates[0] === launched) {
+        rememberAutoPick(0, launched, targetKey);
+      } else if (launched) {
+        resetAutoPosition();
+      }
       return;
     }
     if (waitingForHostSource || waitingForPreferredSource) return;
@@ -261,15 +275,17 @@ export function useAutoFire(args: {
       return;
     }
     autoFiredRef.current = true;
-    rememberAutoPick(idx, pick);
+    rememberAutoPick(idx, pick, targetKey);
     const p2pConsentPick =
       !isCached(pick) && !pick.url && p2pAutoConsent && engineP2pEligible(pick);
     onPlay(pick, p2pConsentPick, p2pConsentPick, true);
   }, [
     autoActive,
     rememberedHandledFirst,
+    rememberedSource,
     preferredSourceMatched,
     attempt,
+    targetKey,
     autoCandidates,
     resolving,
     autoAttemptIdx,

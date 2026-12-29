@@ -372,6 +372,8 @@ export default {
   "` or Esc to close": "` ou Esc pour fermer",
   "Download preparation timed out. Choose another source.":
     "Délai de préparation du téléchargement dépassé. Choisissez une autre source.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Cette source ouvre un site web et ne peut pas être lue ici. Choisissez une autre source.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Cette source ouvre un site web et ne peut pas être téléchargée. Choisissez une autre source.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -407,6 +409,10 @@ export default {
   "Turn off pre-download notifications": "Désactiver les notifications de prétéléchargement",
   "Turn on pre-download notifications": "Activer les notifications de prétéléchargement",
   "Toggle off and on to retry": "Désactivez puis réactivez pour réessayer",
+  "Tell me when an episode is ready?": "Vous prévenir quand un épisode est prêt ?",
+  "New episodes ready to watch: {count}": "Nouveaux épisodes prêts à regarder : {count}",
+  "Could not be downloaded: {episodes}": "Téléchargement impossible : {episodes}",
+  "{episode} is ready to watch": "{episode} est prêt à regarder",
   "Download completed": "Téléchargement terminé",
   "Download queued · {pct}%": "Téléchargement en file d’attente · {pct} %",
   "Searching in the background": "Recherche en arrière-plan",
@@ -1954,6 +1960,8 @@ export default {
     "Collez un lien Spotify vers un morceau, un album, un artiste ou une liste de lecture. La lecture peut se limiter à des extraits.",
   "Check the link and try again.": "Vérifiez le lien et réessayez.",
   "Load player": "Charger le lecteur",
+  "Open this link on your phone or computer.":
+    "Ouvrez ce lien sur votre téléphone ou votre ordinateur.",
   "Could not open link.": "Impossible d’ouvrir le lien.",
   "music.habit.onRepeat": "En boucle",
   "music.habit.onRepeat.subtitle": "Les artistes que vous réécoutez sans cesse",

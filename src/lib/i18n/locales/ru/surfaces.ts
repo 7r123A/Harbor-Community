@@ -504,6 +504,7 @@ const surfaces: Record<string, string> = {
   "No series found": "Сериалы не найдены",
   "checks periodically": "проверка время от времени",
   "checks any moment": "проверка в любой момент",
+  "waits for the connection": "ожидает подключения",
   "checks in {count}m": "проверка через {count} мин",
   "checks in {count}h": "проверка через {count} ч",
   "checks in {count}d": "проверка через {count} дн.",

@@ -369,6 +369,8 @@ export default {
   "` or Esc to close": "` o Esc para cerrar",
   "Download preparation timed out. Choose another source.":
     "Se agotó el tiempo para preparar la descarga. Elige otra fuente.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Esta fuente abre un sitio web y no se puede reproducir aquí. Elige otra.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Esta fuente abre un sitio web y no se puede descargar. Elige otra.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -403,6 +405,10 @@ export default {
   "Turn off pre-download notifications": "Desactivar notificaciones de descarga anticipada",
   "Turn on pre-download notifications": "Activar notificaciones de descarga anticipada",
   "Toggle off and on to retry": "Desactiva y vuelve a activar para reintentar",
+  "Tell me when an episode is ready?": "¿Avisarte cuando un episodio esté listo?",
+  "New episodes ready to watch: {count}": "Episodios nuevos listos para ver: {count}",
+  "Could not be downloaded: {episodes}": "No se pudo descargar: {episodes}",
+  "{episode} is ready to watch": "{episode} ya se puede ver",
   "Download completed": "Descarga completada",
   "Download queued · {pct}%": "Descarga en cola · {pct} %",
   "Searching in the background": "Buscando en segundo plano",
@@ -1926,6 +1932,7 @@ export default {
     "Pega un enlace de Spotify a una canción, álbum, artista o lista de reproducción. Es posible que solo puedas escuchar fragmentos.",
   "Check the link and try again.": "Revisa el enlace e inténtalo de nuevo.",
   "Load player": "Cargar reproductor",
+  "Open this link on your phone or computer.": "Abre este enlace en tu teléfono u ordenador.",
   "Could not open link.": "No se pudo abrir el enlace.",
   "music.habit.onRepeat": "En bucle",
   "music.habit.onRepeat.subtitle": "Los artistas que siempre vuelves a escuchar",

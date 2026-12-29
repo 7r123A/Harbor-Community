@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { parseMagnet, serializeMagnet } from "@/lib/torrent/magnet";
 import { trackersFromSources } from "@/lib/torrent/stremio-stream";
+import { opensPage } from "@/lib/streams/opens-page";
 import { copyText } from "@/lib/clipboard-text";
 export { copyText } from "@/lib/clipboard-text";
 
@@ -14,7 +15,8 @@ export function resolveStreamLink(stream: {
   sources?: string[];
   behaviorHints?: { filename?: string };
 }): string | null {
-  if (stream.url || stream.externalUrl) return stream.url || stream.externalUrl || null;
+  if (stream.url) return stream.url;
+  if (opensPage(stream)) return stream.externalUrl;
   const parsed = stream.infoHash ? parseMagnet(stream.infoHash) : null;
   if (parsed) {
     return serializeMagnet({

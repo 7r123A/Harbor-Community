@@ -67,6 +67,10 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "Pasangkan perangkat saya secara otomatis",
   "devices.unpaired": "Tidak lagi disandingkan. Lupakan, lalu sandingkan lagi.",
   "devices.connectionsOff": "Koneksi dimatikan",
+  "devices.offlineHint":
+    "Buka Harbor di sana dan pastikan keduanya di jaringan yang sama. Firewall atau VPN juga bisa menghalangi.",
+  "devices.selfBlocked":
+    "Perangkat lain tidak dapat menjangkau perangkat ini. Izinkan koneksi masuk untuk Harbor di firewall atau aplikasi keamanan Anda.",
   "devices.accountPaired": "Dipasangkan melalui akun Harbor Anda",
   "devices.accountPairedOn": "Dipasangkan melalui akun Harbor Anda pada {date}",
   "devices.forgetHere": "Lupakan di perangkat ini",

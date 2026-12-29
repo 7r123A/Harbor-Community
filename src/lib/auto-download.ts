@@ -21,6 +21,10 @@ export type AutoDlSeries = {
   grabbedCount: number;
   grabbedKeys: string[];
   nextAirDate: number | null;
+  /** The last air date a check has passed. */
+  airedAt: number | null;
+  /** An episode that has aired is not saved yet. */
+  waiting: boolean;
   imdbId: string | null;
   lastError: string | null;
 };
@@ -51,6 +55,8 @@ function normalize(e: Partial<AutoDlSeries> & { id: string }): AutoDlSeries {
       ? e.grabbedKeys.filter((k) => typeof k === "string")
       : [],
     nextAirDate: typeof e.nextAirDate === "number" ? e.nextAirDate : null,
+    airedAt: typeof e.airedAt === "number" ? e.airedAt : null,
+    waiting: e.waiting === true,
     imdbId: typeof e.imdbId === "string" ? e.imdbId : null,
     lastError: typeof e.lastError === "string" ? e.lastError : null,
   };
@@ -99,6 +105,8 @@ export function addAutoDownload(meta: Meta): AutoDlSeries {
     grabbedCount: 0,
     grabbedKeys: [],
     nextAirDate: null,
+    airedAt: null,
+    waiting: false,
     imdbId: meta.id.startsWith("tt") ? meta.id : null,
     lastError: null,
   };

@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { MalLogo } from "@/components/icons/mal-logo";
 import { findTopAward, parseAwardYear, type AwardWin } from "@/lib/anime-awards";
 import { useAwardMasterVersion } from "@/lib/anime-awards-source";
+import { isNewTitle } from "@/lib/card-badges";
 import type { Meta } from "@/lib/cinemeta";
 import { useMalScore } from "@/lib/mal-rating";
 import { useAnimeDub } from "@/hooks/use-anime-dub";
@@ -67,7 +68,7 @@ function bpTopLine(hero: Meta | null, t: T): string {
   if (!hero) return "";
   const win = findTopAward(hero.name ?? "", parseAwardYear(hero.releaseInfo), hero.id);
   if (win) return bpAwardPill(win, t);
-  if (hero.releaseInfo && hero.releaseInfo === String(new Date().getFullYear())) return t("New");
+  if (isNewTitle(hero)) return t("New");
   return "";
 }
 

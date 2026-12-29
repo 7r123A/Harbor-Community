@@ -1,9 +1,11 @@
 import { RotateCw, X } from "lucide-react";
 import { saveAutoDownloadChange } from "./auto-download-feedback";
+import { useOnline } from "@/chrome/offline-banner";
 import { Poster, usePosterChain } from "@/components/poster";
 import { useSettings } from "@/lib/settings";
 import { removeAutoDownload, updateAutoDownload, type AutoDlSeries } from "@/lib/auto-download";
-import { useIsChecking, useNextRunAt } from "@/lib/auto-download/runner";
+import { useIsChecking, useNextCheckAt } from "@/lib/auto-download/runner";
+import { limitReached } from "@/lib/auto-download/schedule";
 import { useT } from "@/lib/i18n";
 import {
   InlineChoice,
@@ -24,12 +26,11 @@ export function AutoDownloadRow({ series }: { series: AutoDlSeries }) {
   const { settings } = useSettings();
   const now = useNow();
   const checking = useIsChecking(series.id);
-  const nextRunAt = useNextRunAt();
+  const online = useOnline();
+  const nextRunAt = useNextCheckAt(series, now);
   const poster = usePosterChain(settings.rpdbKey, series.id, series.poster ?? undefined, "series");
   const grabbed = series.grabbedCount > 0;
-  const limitReached =
-    series.stop.kind === "count" &&
-    series.grabbedCount - (series.stop.from ?? series.grabbedCount) >= series.stop.value;
+  const full = limitReached(series);
   const statusText = grabbed
     ? t("{count} grabbed", { count: series.grabbedCount })
     : series.lastError
@@ -37,8 +38,8 @@ export function AutoDownloadRow({ series }: { series: AutoDlSeries }) {
       : series.lastCheckedAt == null
         ? t("first check pending")
         : t("up to date");
-  const air = limitReached ? null : airText(series.nextAirDate, now);
-  const tailText = limitReached ? t("limit reached") : nextCheckText(nextRunAt, now);
+  const air = full ? null : airText(series.nextAirDate, now);
+  const tailText = full ? t("limit reached") : nextCheckText(nextRunAt, now, online);
 
   return (
     <li className="flex gap-4 rounded-2xl border border-edge-soft bg-elevated/40 p-3.5">

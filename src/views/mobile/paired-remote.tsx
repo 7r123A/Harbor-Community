@@ -131,6 +131,25 @@ export default function PairedRemote({ link, close }: { link: DeviceLink; close:
       window.removeEventListener("keydown", escape, true);
     };
   }, [visible, bigPicture, link.id]);
+  const minimized = !visible && !bigPicture;
+  const buttonRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const button = buttonRef.current;
+    if (!minimized || !button) return;
+    const { style } = document.documentElement;
+    // Its real height, which grows with the font size of the system, and the gap below it.
+    const makeRoom = () => {
+      const room = Math.ceil(button.getBoundingClientRect().height) + 14;
+      style.setProperty("--harbor-remote-button", `${room}px`);
+    };
+    makeRoom();
+    const observer = new ResizeObserver(makeRoom);
+    observer.observe(button);
+    return () => {
+      observer.disconnect();
+      style.removeProperty("--harbor-remote-button");
+    };
+  }, [minimized]);
   const name = link.name || "Harbor";
   if (bigPicture)
     return (
@@ -214,14 +233,28 @@ export default function PairedRemote({ link, close }: { link: DeviceLink; close:
         </RemoteControlsProvider>
       </section>
     ) : (
-      <div className="fixed bottom-24 end-4 z-[200] flex items-center gap-1 rounded-full border border-edge bg-elevated px-2 text-ink shadow-xl">
+      <div
+        ref={buttonRef}
+        data-paired-remote-button
+        style={{
+          bottom:
+            "calc(14px + var(--harbor-phone-nav-height, 82px) + var(--harbor-music-dock, 0px) + var(--harbor-viewport-bottom, 0px))",
+        }}
+        className="fixed end-4 z-[200] flex items-center gap-1 rounded-full border border-edge bg-elevated px-2 text-ink shadow-xl [[data-harbor-phone-nav]_&]:start-4 [[data-harbor-phone-nav]_&]:end-auto"
+      >
         <button
-          className="flex h-11 max-w-[65vw] items-center gap-2 px-3"
+          className="flex min-h-12 max-w-[60vw] items-center gap-2.5 px-3 text-start"
           onClick={() => setVisible(true)}
         >
-          <MonitorPlay size={18} className="text-accent" />
-          <span className="truncate">
-            {failed ? t("Connection failed") : connected ? name : t("Connecting...")}
+          <MonitorPlay size={18} className="shrink-0 text-accent" />
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-[13.5px] font-semibold">{t("Remote")}</span>{" "}
+            <span
+              role="status"
+              className={`truncate text-[12px] ${failed ? "text-danger" : "text-ink-muted"}`}
+            >
+              {failed ? t("Connection failed") : connected ? name : t("Connecting...")}
+            </span>
           </span>
         </button>
         <button

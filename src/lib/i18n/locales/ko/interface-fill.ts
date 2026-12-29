@@ -366,6 +366,8 @@ export default {
   "` or Esc to close": "` 또는 Esc로 닫기",
   "Download preparation timed out. Choose another source.":
     "다운로드 준비 시간이 초과되었습니다. 다른 소스를 선택하세요.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "웹사이트를 여는 소스라 여기서 재생할 수 없습니다. 다른 소스를 선택하세요.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "웹사이트를 여는 소스라 다운로드할 수 없습니다. 다른 소스를 선택하세요.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -393,6 +395,10 @@ export default {
   "Turn off pre-download notifications": "미리 다운로드 알림 끄기",
   "Turn on pre-download notifications": "미리 다운로드 알림 켜기",
   "Toggle off and on to retry": "다시 시도하려면 껐다가 켜세요",
+  "Tell me when an episode is ready?": "에피소드가 준비되면 알려 드릴까요?",
+  "New episodes ready to watch: {count}": "시청할 수 있는 새 에피소드: {count}",
+  "Could not be downloaded: {episodes}": "다운로드하지 못함: {episodes}",
+  "{episode} is ready to watch": "{episode} 시청 준비 완료",
   "Download completed": "다운로드 완료",
   "Download queued · {pct}%": "다운로드 대기 중 · {pct}%",
   "Searching in the background": "백그라운드에서 검색 중",
@@ -1984,6 +1990,7 @@ export default {
     "Spotify 곡, 앨범, 아티스트 또는 재생목록 링크를 붙여넣으세요. 미리듣기만 가능할 수 있습니다.",
   "Check the link and try again.": "링크를 확인하고 다시 시도하세요.",
   "Load player": "플레이어 불러오기",
+  "Open this link on your phone or computer.": "이 링크는 휴대폰이나 컴퓨터에서 열어 주세요.",
   "Could not open link.": "링크를 열지 못했습니다.",
   "music.habit.onRepeat": "반복 재생 중",
   "music.habit.onRepeat.subtitle": "자꾸 다시 듣게 되는 아티스트",

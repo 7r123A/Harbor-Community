@@ -1018,6 +1018,7 @@ const wired: Record<string, string> = {
   "by {authors}": "{authors} 著",
   "checking now": "確認中",
   "checks any moment": "まもなくチェック",
+  "waits for the connection": "接続を待っています",
   "checks in {count}d": "{count}日後にチェック",
   "checks in {count}h": "{count}時間後にチェック",
   "checks in {count}m": "{count}分後にチェック",

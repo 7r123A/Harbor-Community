@@ -372,6 +372,8 @@ export default {
   "` or Esc to close": "Naciśnij ` lub Esc, aby zamknąć",
   "Download preparation timed out. Choose another source.":
     "Przekroczono czas przygotowania pobierania. Wybierz inne źródło.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "To źródło otwiera stronę internetową i nie można go tutaj odtworzyć. Wybierz inne źródło.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "To źródło otwiera stronę internetową i nie umożliwia pobierania. Wybierz inne źródło.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -405,6 +407,10 @@ export default {
   "Turn off pre-download notifications": "Wyłącz powiadomienia o pobieraniu z wyprzedzeniem",
   "Turn on pre-download notifications": "Włącz powiadomienia o pobieraniu z wyprzedzeniem",
   "Toggle off and on to retry": "Wyłącz i włącz ponownie, aby spróbować jeszcze raz",
+  "Tell me when an episode is ready?": "Powiadomić, gdy odcinek będzie gotowy?",
+  "New episodes ready to watch: {count}": "Nowe odcinki gotowe do obejrzenia: {count}",
+  "Could not be downloaded: {episodes}": "Nie udało się pobrać: {episodes}",
+  "{episode} is ready to watch": "{episode} jest gotowy do obejrzenia",
   "Download completed": "Pobieranie zakończone",
   "Download queued · {pct}%": "Pobieranie w kolejce · {pct}%",
   "Searching in the background": "Wyszukiwanie w tle",
@@ -2029,6 +2035,7 @@ export default {
     "Wklej link do utworu, albumu, wykonawcy lub playlisty w Spotify. Odtwarzanie może być ograniczone do fragmentów.",
   "Check the link and try again.": "Sprawdź link i spróbuj ponownie.",
   "Load player": "Wczytaj odtwarzacz",
+  "Open this link on your phone or computer.": "Otwórz ten link na telefonie lub komputerze.",
   "Could not open link.": "Nie udało się otworzyć linku.",
   "music.habit.onRepeat": "W kółko",
   "music.habit.onRepeat.subtitle": "Wykonawcy, do których wciąż wracasz",

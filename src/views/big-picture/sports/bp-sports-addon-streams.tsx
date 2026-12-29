@@ -1,6 +1,7 @@
 import { type RefObject } from "react";
 import { ArrowLeft, ExternalLink, Loader2, Play } from "lucide-react";
 import { SFX } from "@/lib/sfx";
+import { opensPage } from "@/lib/streams/opens-page";
 import { useBpT } from "../bp-i18n";
 import type { BpSportsAddonPick } from "./bp-sports-addon-play";
 import {
@@ -61,7 +62,7 @@ export function BpSportsAddonStreams({
 
       <div data-bp-scroll-y data-bp-center className={LIST}>
         {streams.map((stream, index) => {
-          const external = !stream.url && (stream.externalUrl || stream.ytId);
+          const external = opensPage(stream) || (!stream.url && !stream.infoHash && stream.ytId);
           const busy = playing === index;
           return (
             <button

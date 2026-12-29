@@ -150,7 +150,10 @@ import nytTv from "./ja/nyt-tv";
 
 import gameAchievements from "./ja/game-achievements";
 
+import homeServerErrors from "./ja/home-server-errors";
+
 const ja: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "コレクションをさらに読み込む",
   "collections.feed.error": "コレクションを読み込めませんでした。もう一度お試しください。",
   "Show content ratings?": "コンテンツのレーティングを表示しますか？",

@@ -2108,6 +2108,8 @@ const settings: Record<string, string> = {
   "Installing. Harbor will restart.": "جارٍ التثبيت. سيُعاد تشغيل Harbor.",
   "A new version is ready to download.": "إصدار جديد جاهز للتنزيل.",
   "You're on the latest version.": "أنت على أحدث إصدار.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "صدر Harbor {version}، لكن لا تتوفر نسخة منه لهذا الجهاز بعد.",
   "Couldn't reach the update server. Try again in a moment.":
     "تعذّر الوصول إلى خادم التحديث. حاول مجددًا بعد لحظة.",
   "Harbor checks automatically every few hours.": "يتحقّق Harbor تلقائيًا كل بضع ساعات.",

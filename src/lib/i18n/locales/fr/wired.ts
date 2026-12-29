@@ -54,6 +54,7 @@ const wired: Record<string, string> = {
     "Ajoutez d’abord un nom d’affichage. C’est le nom affiché sur votre profil.",
   "Add a Google Books API key for book titles, covers, authors, and descriptions. Wikidata works automatically as the final metadata fallback.":
     "Ajoutez une clé API Google Books pour obtenir les titres, couvertures, auteurs et descriptions des livres. Wikidata fonctionne automatiquement comme dernière source de métadonnées de secours.",
+  "Tell me when an episode is out": "Me prévenir quand un épisode sort",
   "A new episode is out. Open Harbor to download it.":
     "Un nouvel épisode est sorti. Ouvrez Harbor pour le télécharger.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":

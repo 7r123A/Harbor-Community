@@ -35,13 +35,15 @@ class HarborAlarm : BroadcastReceiver() {
             var next = Long.MAX_VALUE
             val edit = prefs.edit()
             for (group in listOf("sports","tv","downloads")) {
+                // A match is over soon, an episode is as new the next morning.
+                val late = if (group == "downloads") 86400000L else 1800000L
                 val replace = request?.optString("group") == group
                 if (replace && request!!.optBoolean("enabled")) {
                     // Deliver due reminders before a periodic schedule refresh can discard them.
                     val old = JSONArray(prefs.getString(group,"[]"))
                     for (i in 0 until old.length()) {
                         val event = old.getJSONObject(i)
-                        if (now - event.getLong("at") in 0L until 1800000L)
+                        if (now - event.getLong("at") in 0L until late)
                             deliver(context,group,event)
                     }
                 }
@@ -51,7 +53,7 @@ class HarborAlarm : BroadcastReceiver() {
                     val event = events.getJSONObject(i)
                     val at = event.getLong("at")
                     if (at <= now) {
-                        if (!replace && now - at < 1800000L) deliver(context,group,event)
+                        if (!replace && now - at < late) deliver(context,group,event)
                     } else {
                         next = minOf(next, at)
                         pending.put(event)

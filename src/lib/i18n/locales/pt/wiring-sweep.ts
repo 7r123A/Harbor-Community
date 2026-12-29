@@ -479,6 +479,7 @@ const wiringSweep: Record<string, string> = {
   "Auto-download": "Download automático",
   "Episodes that air after you add a series grab themselves":
     "Os episódios que forem ao ar depois que você adicionar uma série serão baixados automaticamente",
+  "Tell me when an episode is out": "Avise-me quando sair um episódio",
   "A new episode is out. Open Harbor to download it.":
     "Saiu um novo episódio. Abra o Harbor para baixá-lo.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":

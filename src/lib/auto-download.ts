@@ -21,6 +21,8 @@ export type AutoDlSeries = {
   grabbedCount: number;
   grabbedKeys: string[];
   nextAirDate: number | null;
+  /** The dates after the next one, so a phone can go on telling while Harbor stays closed. */
+  laterAirDates: number[];
   /** The last air date a check has passed. */
   airedAt: number | null;
   /** An episode that has aired is not saved yet. */
@@ -55,6 +57,9 @@ function normalize(e: Partial<AutoDlSeries> & { id: string }): AutoDlSeries {
       ? e.grabbedKeys.filter((k) => typeof k === "string")
       : [],
     nextAirDate: typeof e.nextAirDate === "number" ? e.nextAirDate : null,
+    laterAirDates: Array.isArray(e.laterAirDates)
+      ? e.laterAirDates.filter((d) => typeof d === "number")
+      : [],
     airedAt: typeof e.airedAt === "number" ? e.airedAt : null,
     waiting: e.waiting === true,
     imdbId: typeof e.imdbId === "string" ? e.imdbId : null,
@@ -105,6 +110,7 @@ export function addAutoDownload(meta: Meta): AutoDlSeries {
     grabbedCount: 0,
     grabbedKeys: [],
     nextAirDate: null,
+    laterAirDates: [],
     airedAt: null,
     waiting: false,
     imdbId: meta.id.startsWith("tt") ? meta.id : null,

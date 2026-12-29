@@ -518,6 +518,7 @@ const surfaces: Record<string, string> = {
   "Auto-download": "Автозагрузка",
   "Episodes that air after you add a series grab themselves":
     "Новые серии, вышедшие после добавления сериала, скачиваются автоматически",
+  "Tell me when an episode is out": "Сообщать о выходе серии",
   "A new episode is out. Open Harbor to download it.":
     "Вышла новая серия. Откройте Harbor, чтобы скачать её.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":

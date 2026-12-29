@@ -4,13 +4,24 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { episodeAlerts } from "../src/lib/auto-download/alerts.ts";
 import { AFTER_AIR_MS } from "../src/lib/auto-download/schedule.ts";
+import * as platform from "../src/lib/platform.ts";
 import { flushPromises, hookHarness } from "./helpers/hook-harness.ts";
 
 const NOW = Date.parse("2027-01-01T12:00:00Z");
 const HOUR = 3_600_000;
 
 function series(title: string, nextAirDate: number | null, patch: object = {}): any {
-  return { id: title, title, nextAirDate, stop: { kind: "off" }, grabbedCount: 0, ...patch };
+  return {
+    id: title,
+    title,
+    nextAirDate,
+    laterAirDates: [],
+    airedAt: null,
+    waiting: false,
+    stop: { kind: "off" },
+    grabbedCount: 0,
+    ...patch,
+  };
 }
 
 test("each waiting series gets one alert, soonest first", () => {
@@ -22,12 +33,57 @@ test("each waiting series gets one alert, soonest first", () => {
     series("Enough", NOW + HOUR, { stop: { kind: "count", value: 2, from: 0 }, grabbedCount: 2 }),
   ];
   assert.deepEqual(episodeAlerts(list, "out", NOW), [
-    { at: NOW + HOUR + AFTER_AIR_MS, title: "Sooner", body: "out" },
-    { at: NOW + 2 * HOUR + AFTER_AIR_MS, title: "Later", body: "out" },
+    {
+      at: NOW + HOUR + AFTER_AIR_MS,
+      title: "Sooner",
+      body: "out",
+      deepLink: "harbor://detail/series/Sooner",
+    },
+    {
+      at: NOW + 2 * HOUR + AFTER_AIR_MS,
+      title: "Later",
+      body: "out",
+      deepLink: "harbor://detail/series/Later",
+    },
   ]);
 });
 
-function mount(options: { android: boolean; background: boolean; list: any[] }) {
+test("a date without a time is announced after the evening in New York", () => {
+  const midnight = Date.parse("2027-01-02T00:00:00Z");
+  const evening = Date.parse("2027-01-03T02:00:00Z");
+  const at = (patch: object) => episodeAlerts([series("Show", null, patch)], "", NOW)[0]?.at;
+  assert.equal(at({ nextAirDate: midnight }), evening + AFTER_AIR_MS);
+  const passed = { airedAt: midnight - 24 * HOUR };
+  assert.equal(at({ ...passed, waiting: true }), evening - 24 * HOUR + AFTER_AIR_MS);
+  assert.equal(at(passed), undefined);
+});
+
+test("the episodes after the next one are announced too, up to the limit", () => {
+  const dates = { laterAirDates: [NOW + 2 * HOUR, NOW + 3 * HOUR] };
+  const count = (patch: object) =>
+    episodeAlerts([series("Show", NOW + HOUR, { ...dates, ...patch })], "", NOW).length;
+  assert.equal(count({}), 3);
+  assert.equal(count({ stop: { kind: "count", value: 3, from: 4 }, grabbedCount: 5 }), 2);
+});
+
+/** The real platform.ts, as it answers on Android with or without the mark of the TV build. */
+function android(tvBuild: boolean) {
+  const globals: any = globalThis;
+  const internals = { platform: "android" };
+  globals.window = Object.assign(globals.window ?? {}, {
+    __TAURI_INTERNALS__: {},
+    __TAURI_OS_PLUGIN_INTERNALS__: internals,
+  });
+  globals.document = {
+    documentElement: {
+      dataset: {},
+      hasAttribute: (name: string) => tvBuild && name === "data-harbor-tv-build",
+    },
+  };
+  return platform;
+}
+
+function mount(options: { platform?: object; background: boolean; list: any[] }) {
   const requests: any[] = [];
   const run = hookHarness("src/components/auto-download-alerts.tsx", "AutoDownloadAlerts", {
     "@tauri-apps/api/core": {
@@ -38,7 +94,10 @@ function mount(options: { android: boolean; background: boolean; list: any[] }) 
       episodeAlerts: (list: any[], body: string) => episodeAlerts(list, body, NOW),
     },
     "@/lib/i18n": { useT: () => (text: string) => text },
-    "@/lib/platform": { usesAndroidMpv: () => options.android },
+    "@/lib/platform": options.platform ?? {
+      usesAndroidMpv: () => false,
+      isAndroidTv: () => false,
+    },
     "@/lib/settings": {
       useSettings: () => ({ settings: { androidBackground: options.background } }),
     },
@@ -47,7 +106,11 @@ function mount(options: { android: boolean; background: boolean; list: any[] }) 
 }
 
 test("the phone is told again only when an alert changes, and cleared when switched off", async () => {
-  const app = mount({ android: true, background: true, list: [series("Show", NOW + HOUR)] });
+  const app = mount({
+    platform: android(false),
+    background: true,
+    list: [series("Show", NOW + HOUR)],
+  });
   app.run.render();
   app.options.list = [series("Show", NOW + HOUR, { lastCheckedAt: NOW })];
   app.run.render();
@@ -67,10 +130,17 @@ test("the phone is told again only when an alert changes, and cleared when switc
 });
 
 test("computers and TVs set no alarm", async () => {
-  const app = mount({ android: false, background: true, list: [series("Show", NOW + HOUR)] });
-  app.run.render();
-  await flushPromises();
-  assert.equal(app.requests.length, 0);
+  const list = [series("Show", NOW + HOUR)];
+  const tv = android(true);
+  assert.equal(tv.usesAndroidMpv(), true);
+  for (const app of [
+    mount({ background: true, list }),
+    mount({ platform: tv, background: true, list }),
+  ]) {
+    app.run.render();
+    await flushPromises();
+    assert.equal(app.requests.length, 0);
+  }
 });
 
 test("the phone side knows the group the page sends", () => {

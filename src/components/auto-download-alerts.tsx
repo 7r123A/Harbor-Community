@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useAutoDownload } from "@/lib/auto-download";
 import { episodeAlerts } from "@/lib/auto-download/alerts";
 import { useT } from "@/lib/i18n";
-import { usesAndroidMpv } from "@/lib/platform";
+import { isAndroidTv, usesAndroidMpv } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 
 /**
@@ -23,7 +23,8 @@ export function AutoDownloadAlerts() {
   const request = JSON.stringify({ action: "alarms", group: "downloads", enabled, events });
 
   useEffect(() => {
-    if (!usesAndroidMpv()) return;
+    // The TV build has the native player too, but nobody reads notifications there.
+    if (!usesAndroidMpv() || isAndroidTv()) return;
     void invoke("android_system", { request: JSON.parse(request) }).catch(() =>
       console.warn("Android auto-download alerts unavailable"),
     );

@@ -189,6 +189,53 @@ test("pairing with a code sends neither the code nor the token", async () => {
   assert.equal(wire.join().includes(token), false);
 });
 
+test("a typed address pairs with a device the account already knows", async () => {
+  for (const saved of ["", "192.168.1.99"]) {
+    const h = host();
+    server = { hello: hostHello, receive: h.receive };
+    pairWith({ host: saved, synced: true });
+    const session = new trust.LanPairSession({ ...target, id: "" }, ME);
+    assert.equal((await session.open()).ok, true);
+    const done = await session.submit(h.pairing.current()!.code);
+    assert.equal(done.ok, true, `saved address: "${saved}"`);
+    const peer = trust.pairedHarbor(HOST.id);
+    assert.equal(peer?.host, target.host);
+    assert.equal(peer?.synced, undefined);
+    assert.notEqual(peer?.token, TOKEN);
+  }
+});
+
+test("adding a fully paired device for streaming only says that it lost the rest", async () => {
+  for (const [saved, limited] of [
+    [{ synced: true }, true],
+    [{ synced: true, streamingOnly: true }, undefined],
+    [null, undefined],
+  ] as const) {
+    trust.forgetPairing(HOST.id);
+    const h = host();
+    server = { hello: hostHello, receive: h.receive };
+    if (saved) pairWith(saved);
+    const session = new trust.LanPairSession({ ...target, id: "" }, ME, true);
+    assert.equal((await session.open()).ok, true);
+    const done = await session.submit(h.pairing.current()!.code);
+    assert.ok(done.ok);
+    assert.equal(done.limited, limited);
+    assert.equal(trust.pairedHarbor(HOST.id)?.streamingOnly, true);
+  }
+});
+
+test("a device paired by hand can be paired again at its new address", async () => {
+  const h = host();
+  server = { hello: hostHello, receive: h.receive };
+  pairWith({ host: "192.168.1.99" });
+  const session = new trust.LanPairSession({ ...target, id: "" }, ME);
+  await session.open();
+  assert.equal((await session.submit("WRONG1")).ok, false);
+  assert.equal(trust.pairedHarbor(HOST.id)?.token, TOKEN, "nothing changes without the code");
+  assert.equal((await session.submit(h.pairing.current()!.code)).ok, true);
+  assert.equal(trust.pairedHarbor(HOST.id)?.host, target.host);
+});
+
 test("code pairing still works with a Harbor that has not been updated, from either side", async () => {
   const h = host();
   const strip = (msg: any) => ({ ...msg, pub: undefined });

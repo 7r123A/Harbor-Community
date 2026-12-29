@@ -30,6 +30,7 @@ import {
   finishPlaybackTrace,
   markPlaybackTrace,
 } from "@/lib/perf/playback-trace";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { cancelDownload, downloadsSnapshot, enqueueDownload } from "@/lib/download/downloads-store";
 import { contextDownloadTask } from "@/lib/download/contextual-preparation";
@@ -46,6 +47,10 @@ import { episodePanelQueueMode } from "./queue-mode";
 import { episodeDownloadAction, sharedPlaybackTorrentRisk } from "./download-action";
 import { playLocalAware } from "@/lib/local-library/playback";
 import { localPlayerSrc } from "@/lib/local-library/player-src";
+import {
+  createServerCopyPlayerSrc,
+  planSeriesEpisodePlayback,
+} from "@/lib/local-library/episode-playback";
 import { useT } from "@/lib/i18n";
 import { EpisodeRow } from "./episode-row";
 import { SeasonStepper } from "@/views/detail/season-stepper";
@@ -97,6 +102,7 @@ export function EpisodePanel({
   currentEpisode,
   currentStreamUrl,
   currentStreamRef,
+  currentServerId,
   currentImdbId,
   currentIsAnime,
   corner = "top-right",
@@ -120,6 +126,7 @@ export function EpisodePanel({
   currentEpisode: PlayEpisode | undefined;
   currentStreamUrl?: string;
   currentStreamRef?: PlayerStreamRef | null;
+  currentServerId?: string;
   currentImdbId?: string;
   currentIsAnime?: boolean;
   corner?: PanelCorner;
@@ -176,6 +183,7 @@ export function EpisodePanel({
   const [expandedEp, setExpandedEp] = useState<string | null>(null);
   const [pickingFor, setPickingFor] = useState<PlayEpisode | null>(null);
   const [downloadFor, setDownloadFor] = useState<PlayEpisode | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
   const notificationsEnabled = settings.autoPreDownloadNotifications !== false;
@@ -250,6 +258,7 @@ export function EpisodePanel({
     : (nextEp ?? null);
   const preDownloadIsAired = !!preDownloadEpisode && isNextAired(false, preDownloadEpisode.airDate);
   const preDownloadKey = `${meta.id}:${preDownloadEpisode?.season ?? ""}:${preDownloadEpisode?.episode ?? ""}:${currentStreamUrl ?? ""}:${currentStreamRef?.addonId ?? ""}:${currentStreamRef?.infoHash ?? ""}:${currentStreamRef?.releaseGroup ?? ""}`;
+  useEffect(() => setPickError(null), [pickingFor]);
   useEffect(() => {
     if (!open) {
       manualPlayRevisionRef.current += 1;
@@ -311,29 +320,66 @@ export function EpisodePanel({
         onClose();
         return;
       }
-      const streamFlow = () => {
-        if (manualMode) {
-          setPickingFor(ep);
-        } else {
-          onClose();
-          openPicker(playbackMeta, ep, { autoPlay: true });
-        }
+      const playLocalAwareFlow = () => {
+        const streamFlow = () => {
+          if (manualMode) {
+            setPickingFor(ep);
+          } else {
+            onClose();
+            openPicker(playbackMeta, ep, { autoPlay: true });
+          }
+        };
+        playLocalAware({
+          meta,
+          episode: ep,
+          mode: settings.localPlaybackMode,
+          source: "manual",
+          playLocal: (e, o) => {
+            onClose();
+            replacePlayerSrc({
+              ...localPlayerSrc(e, currentIsAnime, ep),
+              startFromZero: o?.fromStart,
+            });
+          },
+          playStream: streamFlow,
+          setMode: (m) => update({ localPlaybackMode: m }),
+        });
       };
-      playLocalAware({
-        meta,
+      void planSeriesEpisodePlayback({
+        meta: playbackMeta,
         episode: ep,
-        mode: settings.localPlaybackMode,
-        source: "manual",
-        playLocal: (e, o) => {
-          onClose();
-          replacePlayerSrc({
-            ...localPlayerSrc(e, currentIsAnime, ep),
-            startFromZero: o?.fromStart,
-          });
+        imdbId: ep.imdbId ?? currentImdbId,
+        settings,
+        currentServerId: currentServerId ?? null,
+      }).then(
+        (plan) => {
+          if (!stillCurrent()) return;
+          if (plan.decision.kind !== "home-server") {
+            playLocalAwareFlow();
+            return;
+          }
+          void createServerCopyPlayerSrc(plan, plan.decision.copy, {
+            meta: playbackMeta,
+            episode: ep,
+          }).then(
+            (src) => {
+              if (!stillCurrent()) return;
+              if (!src) {
+                playLocalAwareFlow();
+                return;
+              }
+              onClose();
+              replacePlayerSrc(src);
+            },
+            () => {
+              if (stillCurrent()) playLocalAwareFlow();
+            },
+          );
         },
-        playStream: streamFlow,
-        setMode: (m) => update({ localPlaybackMode: m }),
-      });
+        () => {
+          if (stillCurrent()) playLocalAwareFlow();
+        },
+      );
     };
     // Only pay for a file-existence check when an episode has a completed download.
     const hasFinishedDownload = downloadsSnapshot().some(
@@ -364,7 +410,13 @@ export function EpisodePanel({
   };
   const handlePickStream = async (stream: ScoredStream) => {
     if (!pickingFor || roomGuest) return;
-    if (!stream.url && stream.externalUrl) return;
+    if (opensPage(stream)) {
+      setPickError(
+        t("This source opens a website and cannot be played here. Choose another source."),
+      );
+      return;
+    }
+    setPickError(null);
     const ep = pickingFor;
     const playbackTraceId = beginPlaybackTrace(
       stream.url ? "direct" : debrids.length > 0 ? "debrid" : "p2p",
@@ -498,7 +550,7 @@ export function EpisodePanel({
   const handleDownloadStream = async (stream: ScoredStream) => {
     const ep = downloadFor;
     if (!ep || resolvingFor) return;
-    if (!stream.url && stream.externalUrl) {
+    if (opensPage(stream)) {
       setDownloadError(
         t("This source opens a website and cannot be downloaded. Choose another source."),
       );
@@ -677,6 +729,7 @@ export function EpisodePanel({
               <StreamsView
                 meta={playbackMeta}
                 episode={pickingFor}
+                error={pickError}
                 onBack={() => setPickingFor(null)}
                 onClose={onClose}
                 onPick={handlePickStream}

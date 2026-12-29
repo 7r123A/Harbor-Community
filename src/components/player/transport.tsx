@@ -21,7 +21,12 @@ import { PipChrome } from "./transport/pip-chrome";
 import { playerTitleLines } from "./transport/title-lines";
 import { fmtTime } from "./transport/transport-utils";
 import {
+  canTogglePhoneToolPin,
   controlsInSlot,
+  hasPhoneTools,
+  notifyPlayerChromeChanged,
+  phoneToolList,
+  togglePhoneToolPin,
   PLAYER_CHROME_CHANGED_EVENT,
   readPlayerChromeConfig,
   writePlayerChromeConfig,
@@ -30,6 +35,7 @@ import {
   type TimeFormat,
 } from "@/lib/player-chrome";
 import { renderControl, type ControlContext } from "./transport/control-renderer";
+import { PhoneTools } from "./transport/phone-tools";
 import { SongIdToast } from "@/components/song-id-toast";
 import { useCastModalPlay } from "./use-cast-modal-play";
 import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
@@ -188,6 +194,7 @@ export function Transport({
   const [chapterMenuOpen, setChapterMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [extraMenuOpen, setExtraMenuOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [chromeConfig, setChromeConfig] = useState<PlayerChromeConfig>(() =>
     readPlayerChromeConfig("default"),
   );
@@ -224,6 +231,7 @@ export function Transport({
         anime4kMenuOpen ||
         chapterMenuOpen ||
         moreOpen ||
+        toolsOpen ||
         extraMenuOpen,
     );
   }, [
@@ -234,6 +242,7 @@ export function Transport({
     anime4kMenuOpen,
     chapterMenuOpen,
     moreOpen,
+    toolsOpen,
     extraMenuOpen,
     onMenuOpenChange,
   ]);
@@ -489,6 +498,27 @@ export function Transport({
       </div>
     );
   };
+  const phoneTools = phone && hasPhoneTools(chromeConfig);
+  const moreMenu = extras?.androidTools && (
+    <MoreMenu
+      {...extras.androidTools}
+      bare={phoneTools}
+      visible={visible}
+      onOpenChange={setMoreOpen}
+    />
+  );
+  const toolCtx: ControlContext = { ...ctx, inPhoneTools: true };
+  const toggleToolPin = (id: PlayerControlId) => {
+    const current = readPlayerChromeConfig("default");
+    if (!canTogglePhoneToolPin(current, id)) return t("playerTools.full");
+    const next = togglePhoneToolPin(current, id);
+    const saved = writePlayerChromeConfig("default", next);
+    if (!saved.ok) return saved.error;
+    setChromeConfig(next);
+    // Everyone else reads it from storage.
+    notifyPlayerChromeChanged("default");
+    return null;
+  };
   const bottomBar = (
     <div
       data-tv-control-bar
@@ -511,6 +541,18 @@ export function Transport({
         {slotControls("bottom-right").map((c) => (
           <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
         ))}
+        {phoneTools && (
+          <PhoneTools
+            tools={phoneToolList(chromeConfig)}
+            renderTool={(id) => renderControl(id, toolCtx)}
+            more={moreMenu}
+            visible={visible}
+            fadeClassName={fadeClassName}
+            open={toolsOpen}
+            onOpenChange={setToolsOpen}
+            onTogglePin={toggleToolPin}
+          />
+        )}
       </div>
     </div>
   );
@@ -535,9 +577,7 @@ export function Transport({
         </div>
         <div className="relative flex items-start gap-2">
           <div className="pointer-events-auto flex items-start gap-2">
-            {extras?.androidTools && (
-              <MoreMenu {...extras.androidTools} visible={visible} onOpenChange={setMoreOpen} />
-            )}
+            {!phoneTools && moreMenu}
             {slotControls("top-right").map((c) => (
               <Fragment key={c.id}>{renderFadedControl(c.id)}</Fragment>
             ))}
@@ -547,6 +587,7 @@ export function Transport({
 
       <div
         data-phone-transport={phone || undefined}
+        data-phone-tools={phoneTools || undefined}
         ref={controlsRef}
         dir="ltr"
         className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2.5 ${

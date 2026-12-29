@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -13,9 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { installDeps } from "./helpers/capstan-deps.mjs";
 
-const deps = fileURLToPath(new URL("../android-extension-compat/tools/deps.sh", import.meta.url));
 const posix = (path) => path.replaceAll("\\", "/");
 
 function gitShell() {
@@ -35,17 +33,17 @@ function extract(t, folder, { stubs = {}, env: extraEnv = {} } = {}) {
   const bin = join(root, "bin");
   const lib = join(root, "zip", "dex-tools-v2.4", "lib");
   const layer = join(root, folder);
-  for (const dir of [bin, lib, join(layer, "tools")]) mkdirSync(dir, { recursive: true });
-  copyFileSync(deps, join(layer, "tools", "deps.sh"));
+  for (const dir of [bin, lib]) mkdirSync(dir, { recursive: true });
 
-  writeFileSync(join(lib, "dex-tools-v2.4.jar"), "main jar");
-  writeFileSync(join(lib, "asm-9.6.jar"), "asm jar");
+  const dexTools = { "asm-9.6.jar": "asm jar", "dex-tools-v2.4.jar": "main jar" };
+  for (const [name, content] of Object.entries(dexTools)) writeFileSync(join(lib, name), content);
   writeFileSync(join(lib, "notes.txt"), "not a jar");
   const zip = join(root, "dex-tools.zip");
   execFileSync(windowsTar, ["--format", "zip", "-cf", zip, "-C", join(root, "zip"), "."]);
+  installDeps(layer, { jar: "jar\n", zip: readFileSync(zip), dexTools });
 
   const stub = (name, body) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
-  for (const name of ["basename", "cp", "cut", "dirname", "grep", "mkdir", "rm", "tar"]) {
+  for (const name of ["cp", "cut", "dirname", "mkdir", "mv", "rm", "sha256sum", "tar"]) {
     stub(name, `exec /usr/bin/${name} "$@"`);
   }
   stub(
@@ -53,10 +51,6 @@ function extract(t, folder, { stubs = {}, env: extraEnv = {} } = {}) {
     `while [ "$1" != "-o" ]; do shift; done
 case "$2" in *.zip) /usr/bin/cp "${posix(zip)}" "$2" ;; *) echo jar > "$2" ;; esac`,
   );
-  const pins = [...readFileSync(deps, "utf8").matchAll(/^ *verify ([0-9a-f]{64}) ".*\/(.+)"$/gm)];
-  assert.ok(pins.length > 0);
-  const sums = pins.map(([, sum, file]) => `  *${file}) echo "${sum}  $1" ;;`).join("\n");
-  stub("sha256sum", `case "$1" in\n${sums}\nesac`);
   for (const [name, body] of Object.entries(stubs)) stub(name, body);
 
   const env = { ...process.env, ...extraEnv };
@@ -65,13 +59,10 @@ case "$2" in *.zip) /usr/bin/cp "${posix(zip)}" "$2" ;; *) echo jar > "$2" ;; es
   const run = spawnSync(shell, ["tools/deps.sh"], { cwd: layer, env, encoding: "utf8" });
 
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  const dexTools = join(layer, "tools", "dex-tools");
-  assert.deepEqual(readdirSync(dexTools), ["lib"]);
-  assert.deepEqual(readdirSync(join(dexTools, "lib")).sort(), [
-    "asm-9.6.jar",
-    "dex-tools-v2.4.jar",
-  ]);
-  assert.equal(readFileSync(join(dexTools, "lib", "dex-tools-v2.4.jar"), "utf8"), "main jar");
+  const unpacked = join(layer, "tools", "dex-tools");
+  assert.deepEqual(readdirSync(unpacked), ["lib"]);
+  assert.deepEqual(readdirSync(join(unpacked, "lib")).sort(), Object.keys(dexTools));
+  assert.equal(readFileSync(join(unpacked, "lib", "dex-tools-v2.4.jar"), "utf8"), "main jar");
   return run.stdout;
 }
 

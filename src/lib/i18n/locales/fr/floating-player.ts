@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Enregistrée pour ce titre : {speed}",
   "player.noAudioDetected":
     "Aucun son détecté. La vidéo est peut-être muette ou utilise un format audio non pris en charge.",
   "player.mayNotPlay": "Cet appareil risque de ne pas pouvoir lire ce flux. Essayez-en un autre.",
@@ -10,4 +11,13 @@ export default {
   "floatingPlayer.playbackSpeed": "Vitesse de lecture",
   "floatingPlayer.playerError": "Impossible de modifier la lecture. Réessayez cette commande.",
   "floatingPlayer.chooseChapter": "Choisir un chapitre",
+  "playerTools.title": "Outils du lecteur",
+  "playerTools.hint": "Maintenir pour épingler à la barre",
+  "playerTools.full": "La barre est pleine, retirez d'abord un outil",
+  "playerTools.editHint": "Toucher pour épingler ou retirer",
+  "playerTools.cast": "Caster",
+  "playerTools.clip": "Garder un clip",
+  "playerTools.mini": "Mini-lecteur",
+  "playerTools.links": "Liens du flux",
+  "playerTools.draw": "Dessiner",
 };

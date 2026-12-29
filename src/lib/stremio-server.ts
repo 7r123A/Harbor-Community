@@ -78,7 +78,10 @@ export function fetchFromServer(
   if (isTauri) return safeFetchBytes(url, init, timeoutMs, undefined, true);
   // The deadline also covers reading the body, so it is left running after the headers arrive.
   const ctrl = new AbortController();
-  const stop = () => ctrl.abort();
+  const stop = () => {
+    init.signal?.removeEventListener("abort", stop);
+    ctrl.abort();
+  };
   if (init.signal?.aborted) stop();
   init.signal?.addEventListener("abort", stop, { once: true });
   setTimeout(stop, timeoutMs);
@@ -131,11 +134,23 @@ export async function restartCastServer(): Promise<string | null> {
   }
 }
 
+/** Whether the remote server answers. One that nothing may stand in for gets until the deadline. */
+export async function awaitRemoteServerReady(timeoutMs: number): Promise<boolean> {
+  const remote = remoteStreamServerUrl();
+  if (!remote) return false;
+  const deadline = Date.now() + timeoutMs;
+  while (!(await httpProbe(true, remote))) {
+    if (!remoteStreamServerStrict() || Date.now() >= deadline) return false;
+    await new Promise((r) => window.setTimeout(r, READY_WAIT_POLL_MS));
+  }
+  return true;
+}
+
 export async function awaitCastServerReady(timeoutMs = 5000): Promise<boolean> {
   const remote = remoteStreamServerUrl();
   if (!remote && pinnedEngine()) return false;
   if (remote) {
-    if (await probeStremioServer(true)) return true;
+    if (await awaitRemoteServerReady(timeoutMs)) return true;
     if (remoteStreamServerStrict()) return false;
   }
   if (!isTauri) return probeStremioServer(!!remote, bundledServerUrl());

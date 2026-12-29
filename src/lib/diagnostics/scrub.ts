@@ -2,10 +2,17 @@ const REDACTED = "[REDACTED]";
 
 // Bundle origins only; Harbor's local servers on 127.0.0.1/localhost carry tokens in their URLs.
 const BUNDLE_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"];
-const NETWORK_URL = /\b(?:https?|ftp|rtsp|rtmp|smb|wss?|tauri|asset):\/\/[^\s"'<>()]+/gi;
+// JSON may escape the slashes (`https:\/\/host\/path`).
+const NETWORK_URL = /[a-z][a-z0-9+.-]{0,30}:\\?\/\\?\/[^\s"'<>]+/gi;
+// A socket address with nothing after the port carries no secret, so it stays readable.
+const SOCKET_ADDRESS = /^(?:tcp|udp|tls):\/\/[^/?#@]+$/i;
 const FRAME_SUFFIX = /:\d+(?::\d+)?$/;
 const HAS_PATH = /^[a-z][a-z0-9+.-]*:\/\/[^/]+\/./i;
 const RANGE_PREFIX = "content-range: bytes ";
+
+/** A machine's name on a home network or tailnet can identify the user, so reports don't carry it. */
+export const PRIVATE_HOST =
+  /^(?!localhost$|\[)[^.]+\.?$|\.(?:local|localdomain|lan|home|internal|home\.arpa|fritz\.box|ts\.net)\.?$/i;
 
 type Rule = [RegExp, string | ((match: string, ...groups: string[]) => string)];
 
@@ -61,17 +68,44 @@ function userFolder(root: string, end: string): Rule {
   ];
 }
 
-// Port of log_privacy.rs `scrub` (vectors in tests/backend-privacy.test.ts), plus app frames and code names.
+const SECRET_NAME = String.raw`(?:rd|tb|ad|pm|dl|aiSearch|aiGroq|jina|keenable|songIdAi|audd(?:Api)?)Key|tvdbPin|x-[a-z0-9-]{0,40}(?:auth|key|secret|token)[a-z0-9-]{0,40}|auth[_-]?key|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|client[_-]?secret|secret|token|password|passwd|pwd|username`;
+// Quoted, these can hold several words or fields, which the unquoted rules would only cut at the first.
+const QUOTED_NAME = `${SECRET_NAME}|authorization|cookie`;
+
+// Port of log_privacy.rs `scrub` (shared vectors in tests/fixtures/diagnostic-*.json), plus app frames and code names.
 const RULES: Rule[] = [
+  // An encoded address, such as `mediaURL=` in a relative request path.
+  [/([a-z][a-z0-9+.-]{0,30}%(?:25)*3A(?:%(?:25)*2F){2})[^\s"'<>&]+/gi, `$1${REDACTED}`],
+  // The name (`dn`) says what was watched, and trackers carry passkeys.
+  [/magnet:\?[^\s"'<>]+/gi, `magnet:?${REDACTED}`],
   [
     /\b(GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)\s+\S+(\s+HTTP\/\d(?:\.\d)?)/gi,
     (_m, verb, version) => `${verb} ${REDACTED}${version}`,
   ],
   [
-    /\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|api-key|location|referer|path)\s*:\s*[^\r\n]*/gim,
+    /\b(authorization|proxy-authorization|cookie|set-cookie|x-[a-z0-9-]{0,40}(?:auth|key|secret|token)[a-z0-9-]{0,40}|api-key|location|referer|path)\s*:\s*[^\r\n]*/gim,
     (m, name) => `${name}: ${/: bearer /i.test(m) ? "Bearer " : ""}${REDACTED}`,
   ],
   [/\b(?:Added|Replaced) cookie[^\r\n]*/gim, `cookie ${REDACTED}`],
+  [
+    new RegExp(
+      String.raw`(${QUOTED_NAME})(["']?\s*[:=]\s*)("(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?)`,
+      "gi",
+    ),
+    (_m, key, sep, value) => `${key}${sep}${value[0]}${REDACTED}${value[0]}`,
+  ],
+  // The same inside JSON that was stringified again, where a quote is `\"` and one inside the value `\\\"`.
+  [
+    new RegExp(
+      String.raw`(${QUOTED_NAME})(\\"\s*:\s*)\\"(?:[^"\\\r\n]|\\\\(?:\\["\\]|[^"\\]))*(?:\\")?`,
+      "gi",
+    ),
+    (_m, key, sep) => `${key}${sep}\\"${REDACTED}\\"`,
+  ],
+  [
+    new RegExp(String.raw`(${SECRET_NAME})((?:%(?:25)*22)?%(?:25)*3[AD])[^\s"'&]+`, "gi"),
+    (_m, key, sep) => `${key}${sep}${REDACTED}`,
+  ],
   [/bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, `Bearer ${REDACTED}`],
   [
     /(authorization"?\s*[:=]\s*"?)(bearer\s+|basic\s+)?([^"'\s,;&})]+)/gi,
@@ -86,7 +120,10 @@ const RULES: Rule[] = [
     (_m, head) => head + REDACTED,
   ],
   [
-    /((?:rd|tb|ad|pm|dl|aiSearch|aiGroq|jina|keenable|songIdAi|audd)Key|tvdbPin|auth[_-]?key|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|client[_-]?secret|secret|token|password|passwd|pwd)("?\s*[:=]\s*"?)([^"'\s,;&})]+)/gi,
+    new RegExp(
+      String.raw`(${SECRET_NAME})(\\*["']?\s*[:=]\s*\\*["']?)(?:\\*[^\\"'\s,;&})])+`,
+      "gi",
+    ),
     (_m, key, sep) => `${key}${sep}${REDACTED}`,
   ],
   [/[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}/g, "<email>"],
@@ -98,6 +135,19 @@ const RULES: Rule[] = [
   [
     /([A-Za-z]:[\\/]+Users[\\/]+|\/Users\/+|\/home\/+)([^\\/\s"']+)/gi,
     (_m, root) => `${root}<user>`,
+  ],
+  [
+    /(^|[\s"'=([,;:]|file:\/\/)((?:\/run)?\/media\/+)[^\\/\s"']+(\/)/gim,
+    (_m, before, root, after) => `${before}${root}<user>${after}`,
+  ],
+  [
+    /(^|[\s"'=([,;])(\\{2,4}(?:\?\\{1,2}UNC\\{1,2})?)[^\\/\s"'?.<][^\\/\s"']*(\\)/gim,
+    (_m, before, root, after) => `${before}${root}<local>${after}`,
+  ],
+  // `.home` and `.internal` read as code outside a URL, so only a URL's host is checked for those.
+  [
+    /\b(?:[a-z0-9_-]{1,63}\.){1,8}(?:local|localdomain|lan|home\.arpa|fritz\.box|ts\.net)(\.?(?:[^\w.(-]|$))/gi,
+    (_m, after) => `<local>${after}`,
   ],
   [
     /([A-Za-z]%3A(?:%5C|%2F)+Users(?:%5C|%2F)+|%2FUsers%2F|%2Fhome%2F)((?:(?!%2F|%5C)[^\\/\s"'])+)/gi,
@@ -120,7 +170,7 @@ const RULES: Rule[] = [
   ],
   [/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "<ip>"],
   [/(?<![\w:])\w*(?::\w*){3,}/g, hideIpv6],
-  // Base64 (also `_` for base64url) before path segments, unlike Rust, so `/` inside a token cannot leave its head.
+  // Base64 (also `_` for base64url) before path segments, so `/` inside a token cannot leave its head.
   [
     /[A-Za-z0-9+/_]{32,}={0,2}/g,
     (value, offset, whole) =>
@@ -145,7 +195,20 @@ const RULES: Rule[] = [
 
 /** No app file needs a %-escape, so an escaped path is cut too: it could spell `/api-proxy/` another way. */
 function isAppFile(pathname: string): boolean {
-  return !pathname.includes("%") && !/\/api-proxy[/;\\]/i.test(pathname);
+  return !/[%()]|:\/\/|\/api-proxy[/;\\]/i.test(pathname);
+}
+
+/** Length of `raw` without the closing bracket or escaped quote around it; brackets inside the address stay in it. */
+function urlLength(raw: string): number {
+  let tail = raw.length;
+  while (")]}\\,;:.!?".includes(raw[tail - 1])) tail -= 1;
+  let open = 0;
+  for (let at = 0; at < raw.length; at += 1) {
+    if (raw[at] === "(") open += 1;
+    else if (raw[at] === ")") open -= 1;
+    if (at >= tail && (open < 0 || raw[at] === "\\")) return at;
+  }
+  return raw.length;
 }
 
 function scrubUrl(raw: string, origins: readonly string[]): { text: string; kept: boolean } {
@@ -160,7 +223,11 @@ function scrubUrl(raw: string, origins: readonly string[]): { text: string; kept
     if (origins.includes(origin) && isAppFile(parsed.pathname))
       return { text: `${origin}${parsed.pathname}${frame}`, kept: true };
     if (!parsed.host) return { text: REDACTED, kept: false };
-    return { text: `${parsed.protocol}//${parsed.host}/${REDACTED}`, kept: false };
+    const host = PRIVATE_HOST.test(parsed.hostname)
+      ? `<local>${parsed.port && `:${parsed.port}`}`
+      : parsed.host;
+    const path = SOCKET_ADDRESS.test(url) ? "" : `/${REDACTED}`;
+    return { text: `${parsed.protocol}//${host}${path}`, kept: false };
   } catch {
     return { text: REDACTED, kept: false };
   }
@@ -169,11 +236,15 @@ function scrubUrl(raw: string, origins: readonly string[]): { text: string; kept
 function maskUrls(text: string): { text: string; kept: string[] } {
   const origins = appOrigins();
   const kept: string[] = [];
-  const out = text.replace(NETWORK_URL, (raw) => {
-    const url = scrubUrl(raw, origins);
-    if (!url.kept) return url.text;
+  const out = text.replace(NETWORK_URL, (match) => {
+    // The user-folder rules below cover local files.
+    if (/^file:/i.test(match)) return match;
+    const end = urlLength(match);
+    const after = match.slice(end);
+    const url = scrubUrl(match.slice(0, end).replaceAll("\\/", "/"), origins);
+    if (!url.kept) return url.text + after;
     kept.push(url.text);
-    return `\uE000${kept.length - 1}\uE001`;
+    return `\uE000${kept.length - 1}\uE001${after}`;
   });
   return { text: out, kept };
 }

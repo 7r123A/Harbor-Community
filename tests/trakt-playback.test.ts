@@ -134,7 +134,9 @@ test("Trakt playback keeps the playback id and the TMDB alias for cross-source m
   assert.deepEqual(items[1].altIds, ["tmdb:tv:987"]);
 });
 
-test("Trakt keeps a finished series checkpoint as an advancement input", async () => {
+test("Trakt keeps a finished series checkpoint as an advancement input", async (t) => {
+  // The cache drops finished checkpoints after 180 days, so the clock stays near the fixture's.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-01") });
   const pausedAt = "2026-09-29T10:30:00.000Z";
   const h = playback([
     {

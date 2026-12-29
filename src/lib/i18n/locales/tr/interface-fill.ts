@@ -365,6 +365,8 @@ export default {
   "` or Esc to close": "Kapatmak için ` veya Esc",
   "Download preparation timed out. Choose another source.":
     "İndirme hazırlığı zaman aşımına uğradı. Başka bir kaynak seçin.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Bu kaynak bir web sitesi açtığı için burada oynatılamaz. Başka bir kaynak seçin.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Bu kaynak bir web sitesi açtığı için indirilemez. Başka bir kaynak seçin.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -391,6 +393,10 @@ export default {
   "Turn off pre-download notifications": "Önceden indirme bildirimlerini kapat",
   "Turn on pre-download notifications": "Önceden indirme bildirimlerini aç",
   "Toggle off and on to retry": "Yeniden denemek için kapatıp açın",
+  "Tell me when an episode is ready?": "Bir bölüm hazır olduğunda haber verilsin mi?",
+  "New episodes ready to watch: {count}": "İzlenmeye hazır yeni bölümler: {count}",
+  "Could not be downloaded: {episodes}": "İndirilemedi: {episodes}",
+  "{episode} is ready to watch": "{episode} izlenmeye hazır",
   "Download completed": "İndirme tamamlandı",
   "Download queued · {pct}%": "İndirme kuyruğa alındı · %{pct}",
   "Searching in the background": "Arka planda aranıyor",
@@ -1996,6 +2002,8 @@ export default {
     "Spotify parça, albüm, sanatçı veya oynatma listesi bağlantısı yapıştırın. Oynatma önizlemelerle sınırlı olabilir.",
   "Check the link and try again.": "Bağlantıyı kontrol edip tekrar deneyin.",
   "Load player": "Oynatıcıyı yükle",
+  "Open this link on your phone or computer.":
+    "Bu bağlantıyı telefonunuzda veya bilgisayarınızda açın.",
   "Could not open link.": "Bağlantı açılamadı.",
   "music.habit.onRepeat": "Tekrar tekrar",
   "music.habit.onRepeat.subtitle": "Dönüp dolaşıp dinlediğiniz sanatçılar",

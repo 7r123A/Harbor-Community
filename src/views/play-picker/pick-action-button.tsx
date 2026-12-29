@@ -2,6 +2,7 @@ import { Check, Download, ExternalLink, Loader2 } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
 import type { DebridStore } from "@/lib/debrid/types";
 import { useT } from "@/lib/i18n";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { directStreamAvailable } from "@/lib/torrent/stremio-stream";
 import { anyStreamCached, hasUncachedMarker } from "./picker-utils";
@@ -25,7 +26,7 @@ export function pickAction(
     anyStreamCached(stream) ||
     isPreviouslyPlayed;
   return {
-    externalOnly: !stream.url && !stream.infoHash && !!stream.externalUrl,
+    externalOnly: opensPage(stream),
     isCached,
     queueTarget: debrids.find((d) => d.queueCache),
     canStream: !isCached && directStreamAvailable(stream),

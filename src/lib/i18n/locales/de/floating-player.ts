@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Für diesen Titel gespeichert: {speed}",
   "player.noAudioDetected":
     "Kein Ton erkannt. Das Video ist möglicherweise stumm oder verwendet ein nicht unterstütztes Audioformat.",
   "player.mayNotPlay":
@@ -12,4 +13,13 @@ export default {
   "floatingPlayer.playerError":
     "Die Wiedergabe konnte nicht aktualisiert werden. Versuche es erneut.",
   "floatingPlayer.chooseChapter": "Kapitel auswählen",
+  "playerTools.title": "Player-Werkzeuge",
+  "playerTools.hint": "Halten, um an die Leiste zu heften",
+  "playerTools.full": "Die Leiste ist voll, nimm zuerst etwas weg",
+  "playerTools.editHint": "Tippen, um anzuheften oder zu lösen",
+  "playerTools.cast": "Streamen",
+  "playerTools.clip": "Clip speichern",
+  "playerTools.mini": "Mini-Player",
+  "playerTools.links": "Stream-Links",
+  "playerTools.draw": "Zeichnen",
 };

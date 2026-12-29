@@ -14,31 +14,8 @@ import { currentPlayerActions } from "@/lib/player-actions";
 import { continueActualPlayback } from "@/lib/player/continue-playback";
 
 async function prepareServer(src: PlayerSrc, positionMs: number): Promise<PlayerSrc> {
-  const context = src.homeServer;
-  if (!context) throw new Error("This is not home-server playback.");
-  const [{ mediaServerConnections }, { mediaServerItems }, { createMediaServerPlayerSrc }] =
-    await Promise.all([
-      import("@/lib/media-server/connections"),
-      import("@/lib/media-server/index-store"),
-      import("@/lib/media-server/playback"),
-    ]);
-  const connection = mediaServerConnections().find((item) => item.id === context.connectionId);
-  const item = (await mediaServerItems(context.connectionId)).find(
-    (entry) => entry.id === context.itemId,
-  );
-  if (!connection || !item || !item.versions.some((version) => version.id === context.versionId)) {
-    throw new Error("This home-server copy is no longer available.");
-  }
-  return createMediaServerPlayerSrc({
-    meta: src.meta,
-    imdbId: src.imdbId,
-    episode: src.episode,
-    connection,
-    item,
-    versionId: context.versionId,
-    quality: context.quality,
-    startPositionMs: positionMs,
-  });
+  const { prepareHomeServerSrc } = await import("@/lib/media-server/playback-target");
+  return prepareHomeServerSrc(src, positionMs);
 }
 
 export function useLastPlaybackContinuation() {

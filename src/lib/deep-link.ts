@@ -1,5 +1,6 @@
 import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
 import { focusWindow } from "@/lib/window";
+import { usesAndroidMpv } from "@/lib/platform";
 import { emitTogetherInvite, parseTogetherDeepLink } from "@/lib/together/invite";
 import { isMalCallback, receiveMalCallback } from "@/lib/mal/callback";
 import {
@@ -13,6 +14,10 @@ const EVENT = "harbor:deeplink-install";
 const OPEN_EVENT = "harbor:deeplink-open";
 const OPEN_LIST_EVENT = "harbor:deeplink-open-list";
 const PROFILE_EDIT_EVENT = "harbor:deeplink-profile-edit";
+/** For a notification that only has to bring Harbor to the front. */
+export const SHOW_HARBOR_LINK = "harbor://show";
+/** Such a notification was clicked. */
+export const SHOWN_EVENT = "harbor:shown-from-notification";
 
 type DeepLinkDetail = { rawUrl: string };
 type DeepLinkOpen = { type: string; id: string; videoId?: string };
@@ -157,8 +162,9 @@ export function parseStremioOpen(url: string): DeepLinkOpen | null {
   return null;
 }
 
-export function shareDeepLink(type: string, id: string): string {
-  return `harbor://detail/${encodeURIComponent(type)}/${encodeURIComponent(id)}`;
+export function shareDeepLink(type: string, id: string, videoId?: string): string {
+  const title = `harbor://detail/${encodeURIComponent(type)}/${encodeURIComponent(id)}`;
+  return videoId ? `${title}/${encodeURIComponent(videoId)}` : title;
 }
 
 export function parseHarborOpen(url: string): DeepLinkOpen | null {
@@ -217,7 +223,37 @@ function saveLaunchSeen(map: Record<string, number>): void {
   }
 }
 
-export async function startDeepLinkBridge(): Promise<() => void> {
+/** Android's side says with this event that a link opened Harbor, and keeps links until it is asked. */
+const ANDROID_LINK_EVENT = "harbor:android-link";
+
+function listenAndroidLinks(open: (url: string) => boolean, failed: () => void): () => void {
+  const take = async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const { urls = [] } = await invoke<{ urls?: string[] }>("android_system", {
+      request: { action: "link" },
+    });
+    for (const url of urls) {
+      let opened = false;
+      try {
+        opened = open(url);
+      } catch {
+        // A link with broken escapes. It must not stop the ones after it.
+      }
+      if (!opened) failed();
+    }
+  };
+  const onLink = () => void take().catch(() => console.warn("Android link unavailable"));
+  window.addEventListener(ANDROID_LINK_EVENT, onLink);
+  // The link that started Harbor. After this turn, when the app listens for what it opens.
+  const first = setTimeout(onLink);
+  return () => {
+    clearTimeout(first);
+    window.removeEventListener(ANDROID_LINK_EVENT, onLink);
+  };
+}
+
+/** `failed` is called for a link that Android gave to Harbor and that Harbor cannot open. */
+export async function startDeepLinkBridge(failed: () => void = () => {}): Promise<() => void> {
   const isTauri =
     typeof window !== "undefined" && ("__TAURI__" in window || "__TAURI_INTERNALS__" in window);
   if (!isTauri) {
@@ -227,28 +263,30 @@ export async function startDeepLinkBridge(): Promise<() => void> {
   }
   try {
     const mod = await import("@tauri-apps/plugin-deep-link");
-    const handle = (urls: string[]) => {
-      for (const u of urls) {
-        if (typeof u !== "string" || u.length === 0) continue;
-        if (receiveMalCallback(u)) continue;
-        if (routeTogetherInvite(u)) continue;
-        const open = parseStremioOpen(u) || parseHarborOpen(u);
-        if (open) {
-          emitDeepLinkOpen(open);
-          continue;
-        }
-        const list = parseHarborList(u);
-        if (list) {
-          emitDeepLinkOpenList(list);
-          continue;
-        }
-        if (routeMusic(u)) continue;
-        if (isProfileEditUrl(u)) {
-          emitOpenProfileEdit();
-          continue;
-        }
-        if (shouldForward(u)) emitDeepLinkInstall(u);
+    const openLink = (u: string): boolean => {
+      if (receiveMalCallback(u)) return true;
+      if (routeTogetherInvite(u)) return true;
+      const open = parseStremioOpen(u) || parseHarborOpen(u);
+      if (open) {
+        emitDeepLinkOpen(open);
+        return true;
       }
+      const list = parseHarborList(u);
+      if (list) {
+        emitDeepLinkOpenList(list);
+        return true;
+      }
+      if (routeMusic(u)) return true;
+      if (isProfileEditUrl(u)) {
+        emitOpenProfileEdit();
+        return true;
+      }
+      if (!shouldForward(u)) return false;
+      emitDeepLinkInstall(u);
+      return true;
+    };
+    const handle = (urls: string[]) => {
+      for (const u of urls) if (typeof u === "string" && u.length > 0) openLink(u);
     };
     const unlisten = makeSafeTauriUnlisten(await mod.onOpenUrl(handle));
     const { listen } = await import("@tauri-apps/api/event");
@@ -281,10 +319,9 @@ export async function startDeepLinkBridge(): Promise<() => void> {
         const u = e.payload;
         if (typeof u !== "string" || !u) return;
         const open = parseHarborOpen(u);
-        if (open) {
-          emitDeepLinkOpen(open);
-          void focusWindow();
-        }
+        if (open) emitDeepLinkOpen(open);
+        if (u === SHOW_HARBOR_LINK) window.dispatchEvent(new Event(SHOWN_EVENT));
+        if (open || u === SHOW_HARBOR_LINK) void focusWindow();
       }),
     );
     let lastCap = "";
@@ -349,7 +386,9 @@ export async function startDeepLinkBridge(): Promise<() => void> {
         if (fresh.length > 0) handle(fresh);
       }
     } catch {}
+    const stopAndroidLinks = usesAndroidMpv() ? listenAndroidLinks(openLink, failed) : () => {};
     return () => {
+      stopAndroidLinks();
       try {
         unlisten();
       } catch {}

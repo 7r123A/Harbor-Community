@@ -72,6 +72,10 @@ test("the real hero play and prefetch preserve a saved episode absent from the l
     inSession: false,
     settings: { instantPlay: false },
     animePlayEpisode,
+    activeRef: { current: true },
+    launchGenerationRef: { current: 0 },
+    capturePlaybackActor: () => ({ id: "test" }),
+    isPlaybackActorCurrent: () => true,
     openPicker: (_meta: unknown, ep: unknown) => requested.push(ep),
     prefetchSegments: (_meta: unknown, ep: unknown) => requested.push(ep),
   };

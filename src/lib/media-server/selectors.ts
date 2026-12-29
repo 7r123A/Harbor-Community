@@ -22,6 +22,37 @@ export function identityKey(identity: MediaIdentity, kind: "movie" | "series"): 
   return null;
 }
 
+/**
+ * Server copies whose title identity is strong enough to start without the
+ * viewer choosing them. A guessed IMDb id (name + year fallback) is only good
+ * for showing choices manually; automatic start needs the metadata id itself,
+ * a verified IMDb id, or a matching TMDB id on the server item.
+ */
+export function autoEligibleServerCopies(
+  copies: PlayableCopy[],
+  items: MediaServerItem[],
+  metaId: string,
+  imdbId: string | null | undefined,
+  imdbVerified: boolean,
+): PlayableCopy[] {
+  if (/^tt\d+$/.test(metaId)) return copies;
+  if (imdbVerified && /^tt\d+$/.test(imdbId ?? "")) return copies;
+  const tmdbMatch = metaId.match(/^tmdb:(?:movie|tv|series):(\d+)$/);
+  if (!tmdbMatch) return [];
+  const tmdbId = Number(tmdbMatch[1]);
+  const verifiedItems = new Set(
+    items
+      .filter((item) => item.identity.tmdbId === tmdbId)
+      .map((item) => `${item.connectionId}:${item.id}`),
+  );
+  return copies.filter(
+    (copy) =>
+      !!copy.connectionId &&
+      !!copy.itemId &&
+      verifiedItems.has(`${copy.connectionId}:${copy.itemId}`),
+  );
+}
+
 export function groupMediaServerTitles(items: MediaServerItem[]): MediaServerTitle[] {
   const groups = new Map<string, { title: MediaServerTitle; physical: Set<string> }>();
   const seriesByConnectionAndId = new Map(
@@ -88,6 +119,15 @@ export function groupMediaServerTitles(items: MediaServerItem[]): MediaServerTit
       group.title.progress = item.progress;
   }
   return [...groups.values()].map((group) => group.title);
+}
+
+/** `imdbId` must identify the title, never a single episode. */
+export function mediaServerIdentityFor(metaId: string, imdbId?: string | null): MediaIdentity {
+  const tmdb = metaId.match(/^tmdb:(?:movie|tv|series):(\d+)$/);
+  return {
+    tmdbId: tmdb ? Number(tmdb[1]) : undefined,
+    imdbId: imdbId ?? (metaId.startsWith("tt") ? metaId : undefined),
+  };
 }
 
 export function matchingServerItems(

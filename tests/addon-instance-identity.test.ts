@@ -36,11 +36,18 @@ const manifest = {
     status: 200,
     headers: new Headers(),
     json: async () =>
-      group ? { ...manifest, id: `com.test.group.${group}`, name: `Group ${group}` } : manifest,
+      group
+        ? { ...manifest, id: `com.test.group.${group}`, name: `Group ${group}` }
+        : { ...manifest, description: `from ${url}` },
   };
 };
 
-import { installFromUrl, loadInstalled } from "@/lib/addon-store";
+import {
+  addonStoreSnapshot,
+  fetchInstalledAddons,
+  installFromUrl,
+  loadInstalled,
+} from "@/lib/addon-store";
 
 const TB = "https://torrentio.invalid/tb/manifest.json";
 const AD = "https://torrentio.invalid/ad/manifest.json";
@@ -52,6 +59,22 @@ test("a second configuration of one addon id keeps both installs", async () => {
   assert.deepEqual(
     loadInstalled().map((a) => a.transportUrl),
     [TB, AD],
+  );
+});
+
+test("two configurations of one addon id each get their own manifest back", async () => {
+  localStorage.clear();
+  await installFromUrl(TB);
+  await installFromUrl(AD, { newInstance: true });
+  // A storage without room keeps the addons but not their manifests.
+  const { installed } = addonStoreSnapshot();
+  const name = [...storage].find(([, value]) => value === installed)![0];
+  const bare = loadInstalled().map((a) => ({ ...a, manifest: undefined }));
+  localStorage.setItem(name, JSON.stringify(bare));
+  await fetchInstalledAddons();
+  assert.deepEqual(
+    loadInstalled().map((a) => a.manifest?.description),
+    [`from ${TB}`, `from ${AD}`],
   );
 });
 

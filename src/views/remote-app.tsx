@@ -30,7 +30,7 @@ import { HarborMark } from "@/components/icons/harbor-mark";
 import type { CastDeviceInfo } from "@/lib/cast";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
 import { useRemoteClient } from "@/lib/remote/use-remote-client";
-import { steppedVolume } from "@/lib/remote/volume-step";
+import { useVolumeSteps } from "@/lib/remote/volume-step";
 import type {
   RemoteCastDevice,
   RemoteNavKey,
@@ -740,8 +740,9 @@ function RemoteBody({
             <button
               type="button"
               aria-label={t("Volume up")}
+              disabled={view.target.kind === "cast"}
               onClick={() => onVolumeStep(0.1)}
-              className="flex items-center justify-center text-ink active:bg-white/[0.1]"
+              className="flex items-center justify-center text-ink active:bg-white/[0.1] disabled:opacity-40"
             >
               <Plus size={22} strokeWidth={1.7} />
             </button>
@@ -751,8 +752,9 @@ function RemoteBody({
             <button
               type="button"
               aria-label={t("Volume down")}
+              disabled={view.target.kind === "cast"}
               onClick={() => onVolumeStep(-0.1)}
-              className="flex items-center justify-center text-ink active:bg-white/[0.1]"
+              className="flex items-center justify-center text-ink active:bg-white/[0.1] disabled:opacity-40"
             >
               <Minus size={22} strokeWidth={1.7} />
             </button>
@@ -791,6 +793,7 @@ export function RemoteSurface({
     typeof window !== "undefined" &&
     !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const watching = !!snapshot.mediaId && !snapshot.idle;
+  const stepVolume = useVolumeSteps(snapshot, sendCommand);
   useRegisterSheet(confirmBack);
 
   useEffect(() => {
@@ -883,13 +886,7 @@ export function RemoteSurface({
                   positionSec: Math.max(0, snapshot.positionSec + delta),
                 })
               }
-              onVolumeStep={(delta) => {
-                const from = snapshot.muted ? { ...snapshot, volume: 0 } : snapshot;
-                const next = steppedVolume(from, delta);
-                if (next === null) return;
-                sendCommand({ action: "setVolume", volume: next });
-                if (next > 0 && snapshot.muted) sendCommand({ action: "setMuted", muted: false });
-              }}
+              onVolumeStep={stepVolume}
               onMute={() => sendCommand({ action: "setMuted", muted: !snapshot.muted })}
               onPrevEpisode={() => sendCommand({ action: "prevEpisode" })}
               onNextEpisode={() => sendCommand({ action: "nextEpisode" })}

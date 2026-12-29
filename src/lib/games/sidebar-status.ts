@@ -13,11 +13,7 @@ export type SidebarStatusIcon =
 export function sidebarStatus(game: QuickGame, running = false) {
   if (running)
     return { icon: "running" as const, tone: "ready", key: "games.custom.running", progress: null };
-  // A ROM can be present without a configured player.
-  const badge =
-    game.source === "retro" && game.local.available && !game.ready
-      ? { badge: "needsSetup", tone: "attention", progress: null }
-      : quickGameBadge(game);
+  const badge = quickGameBadge(game);
   if (badge) {
     const icon: SidebarStatusIcon =
       badge.badge === "paused"

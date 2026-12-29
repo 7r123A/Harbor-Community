@@ -913,3 +913,148 @@ test("a two-page spread reports a page range in Discord", async () => {
   await h.advance();
   assert.equal(h.last().state, "Pages 14-15/24");
 });
+
+const episode = {
+  title: "Breaking Bad",
+  metaId: "tt0903747",
+  metaType: "series",
+  season: 5,
+  episode: 14,
+  episodeTitle: "Ozymandias",
+  episodeDescription: "Everyone copes with radically changed circumstances. ".repeat(4),
+  rating: 10,
+  year: "2008",
+  paused: false,
+  positionSec: 10,
+  durationSec: 2800,
+};
+
+/** The line in the member list. Discord starts it with the verb of the activity's type, whichever
+ * field follows, and discord_rp.rs picks the details for a card that asks for nothing. */
+function statusLine({ activityType, statusDisplayType, name, details, state }) {
+  const verb = activityType === "listening" ? "Listening to" : "Watching";
+  const field = statusDisplayType ?? (name ? "name" : "details");
+  return `${verb} ${{ name, details, state }[field] ?? "Harbor"}`;
+}
+
+test("a watch party names the show and episode, and is in the lobby on Home", async () => {
+  const h = harness();
+  h.api.configureDiscord({ ...h.config, showDescription: true });
+  h.api.setPartyPresence({ id: "party", size: 3 });
+  h.api.setPlaybackPresence(episode);
+  await h.advance();
+  assert.equal(h.last().state, "Breaking Bad · S5 E14 · Ozymandias");
+  h.api.setPlaybackPresence({ ...episode, paused: true });
+  await h.advance();
+  assert.match(h.last().state, /Ozymandias · Paused$/);
+  h.api.setPlaybackPresence(null);
+  h.api.setBrowsePresence({ details: "Startseite", idle: true });
+  await h.advance();
+  assert.equal(h.last().state, "In the lobby");
+  h.api.setBrowsePresence({ details: "Browsing Dune", name: "Dune" });
+  await h.advance();
+  assert.equal(h.last().state, "Browsing Dune");
+});
+
+test("a paused card says so even with a description", async () => {
+  const h = harness();
+  for (const language of ["en", "ar"]) {
+    h.api.configureDiscord({ ...h.config, language, showDescription: true });
+    h.api.setPlaybackPresence({ ...episode, paused: true });
+    await h.advance();
+    const { state } = h.last();
+    assert.ok(state.includes(h.phrases.rpcText(language).paused), state);
+    assert.ok(state.includes("Everyone copes"), state);
+    assert.ok(Array.from(state).length <= 128, state);
+  }
+});
+
+test("looking at a title's page doesn't read as watching it", async () => {
+  const h = harness();
+  h.api.configureDiscord(h.config);
+  h.api.setBrowsePresence({ details: "Browsing Dune", name: "Dune" });
+  await h.advance();
+  assert.equal(statusLine(h.last()), "Watching Harbor");
+  assert.equal(h.last().details, "Browsing Dune");
+});
+
+test("the status line never says a verb after Discord's own", async () => {
+  const h = harness();
+  const page = { details: "Browsing Dune", name: "Dune" };
+  const home = { details: "Browsing home", idle: true };
+  const guide = { details: "Browsing the TV guide", state: "Live TV" };
+  const cards = [
+    ["a film", { playback: episode }, "Watching Breaking Bad", "Watching Breaking Bad"],
+    ["a title's page", { browse: page }, "Watching Harbor", "Watching Harbor"],
+    ["home", { browse: home }, "Watching Harbor", "Watching Harbor"],
+    ["the TV guide", { browse: guide }, "Watching Harbor", "Watching Harbor"],
+    ["manga", { reading: h.manga }, "Watching Berserk", "Watching Berserk"],
+    // A party shows no music card.
+    ["music", { music: h.song }, "Listening to Blinding Lights", "Watching Harbor"],
+  ];
+  const party = { id: "party", size: 3 };
+  for (const [
+    what,
+    { playback = null, browse = null, reading = null, music = null },
+    ...lines
+  ] of cards)
+    for (const [inParty, line] of [
+      [null, lines[0]],
+      [party, lines[1]],
+    ])
+      for (const hideTitle of [false, true]) {
+        h.api.configureDiscord({ ...h.config, hideTitle });
+        h.api.setPartyPresence(inParty);
+        h.api.setPlaybackPresence(playback);
+        h.api.setBrowsePresence(browse);
+        h.api.setReadingPresence(reading);
+        h.api.setMusicPresence(music);
+        await h.advance(20_000);
+        const hidden = music && !inParty ? "Listening to Harbor" : "Watching Harbor";
+        const where = `${what}${inParty ? " in a party" : ""}${hideTitle ? ", hidden" : ""}`;
+        assert.equal(statusLine(h.last()), hideTitle ? hidden : line, where);
+      }
+});
+
+test("a long line keeps its length in every script and never ends at an abbreviation", async () => {
+  const h = harness();
+  h.api.configureDiscord({ ...h.config, showDescription: true });
+  const stateOf = async (episodeDescription) => {
+    h.api.setPlaybackPresence({ ...episode, episodeDescription });
+    await h.advance();
+    return h.last().state;
+  };
+  assert.equal(
+    Array.from(await stateOf(`第1話 ${"魔法使いの少女が旅に出る".repeat(20)}`)).length,
+    128,
+  );
+  const doctor = `${"word ".repeat(18)}an answer from Dr. ${"House ".repeat(10)}`;
+  assert.match(await stateOf(doctor), /Dr\. House.*…$/);
+});
+
+test("titles Discord would reject are padded or cut to its limits", async () => {
+  const h = harness();
+  h.api.configureDiscord(h.config);
+  h.api.setPlaybackPresence({ title: "X", paused: false, positionSec: 0, durationSec: 0 });
+  await h.advance();
+  for (const field of ["name", "details", "largeText"])
+    assert.ok(Array.from(h.last()[field]).length >= 2, field);
+  h.api.setPlaybackPresence(null);
+  h.api.setMusicPresence({ ...h.song, title: "a ".repeat(100), artist: "b ".repeat(100) });
+  await h.advance();
+  for (const field of ["details", "state"])
+    assert.ok(Array.from(h.last()[field]).length <= 128, field);
+});
+
+test("no badge is described or linked while posters are off", async () => {
+  const h = harness();
+  h.api.configureDiscord({ ...h.config, showPoster: false });
+  h.api.setPlaybackPresence({
+    ...episode,
+    smallImageUrl: "https://example.org/still.jpg",
+    episodeImdbUrl: "https://www.imdb.com/title/tt2301451/",
+  });
+  await h.advance();
+  for (const field of ["smallImageUrl", "smallText", "smallUrl"])
+    assert.equal(h.last()[field], undefined, field);
+});

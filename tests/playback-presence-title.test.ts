@@ -29,6 +29,7 @@ function createHarness(
   let dirty = false;
   const pending: Array<() => void> = [];
   const published: Array<Record<string, unknown>> = [];
+  const browsed: Array<Record<string, unknown>> = [];
   const lookups: string[] = [];
   const cardLookups: string[] = [];
   const cardLookup = (name: string, value: unknown) => () => {
@@ -95,6 +96,9 @@ function createHarness(
     "@/lib/discord/presence": {
       setPlaybackPresence: (payload: Record<string, unknown>) => {
         published.push(payload);
+      },
+      setBrowsePresence: (payload: Record<string, unknown>) => {
+        browsed.push(payload);
       },
       simklUrl: () => undefined,
       tmdbEpisodeUrl: () => undefined,
@@ -178,6 +182,7 @@ function createHarness(
 
   return {
     published,
+    browsed,
     lookups,
     cardLookups,
     resolve: (value: string | null) => release(value),
@@ -421,4 +426,11 @@ test("an anime card shows the season picked on its page, another show its episod
     assert.equal(card.season, season);
     assert.equal(card.posterUrl, poster);
   }
+});
+
+test("the TV guide over a channel is browsing, not something being watched", () => {
+  const h = createHarness();
+  h.render({ ...params("iptv:p:1", "Channel One"), liveGuideOpen: true });
+  assert.equal(h.published.at(-1), null);
+  assert.match(String(h.browsed.at(-1)?.details), /TV guide/);
 });

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
+  setBrowsePresence,
   setPlaybackPresence,
   simklUrl,
   tmdbEpisodeUrl,
@@ -796,13 +797,9 @@ export function usePlaybackPresence(params: {
       return;
     }
     if (liveGuideOpen) {
-      setPlaybackPresence({
-        title: "Browsing the TV guide",
-        subtitle: "Live TV",
-        paused: false,
-        positionSec: 0,
-        durationSec: 0,
-      });
+      // As playback it would read "Watching Browsing the TV guide".
+      setPlaybackPresence(null);
+      setBrowsePresence({ details: "Browsing the TV guide", state: "Live TV" });
       return;
     }
     const lead = src.liveProgram || src.meta.name || "Live TV";

@@ -112,8 +112,10 @@ export type BrowsePresence = {
   state?: string;
   largeImage?: string;
   largeText?: string;
-  /** Overrides the activity name shown in Discord's "Watching <name>" status line. */
+  /** The title on screen, to find its own card settings by. Only playback says "Watching <name>". */
   name?: string;
+  /** A screen of Harbor itself, not a title. A watch party there counts as waiting in the lobby. */
+  idle?: boolean;
   /** IMDb URL for a "View on IMDb" button. */
   imdbUrl?: string;
   /** SIMKL URL for a "View on SIMKL" button. */
@@ -187,22 +189,42 @@ async function call(cmd: string, args?: Record<string, unknown>): Promise<void> 
   }
 }
 
+/**
+ * What the member list shows. Discord puts the verb of the activity in front of it, "Watching" or
+ * "Listening to", so a line with a verb of its own must not stand there. "name" falls back to
+ * "Watching Harbor". A card without a choice shows its details, which then are a title.
+ */
+const STATUS_LINE = { statusDisplayType: "name" } as const;
+
 type Computed = { payload: Record<string, unknown> | null; key: string };
-type Base = { payload: Record<string, unknown>; key: string } | null;
+/** `summary` is the one line a watch party has for what plays; without it the party is in the lobby. */
+type Base = { payload: Record<string, unknown>; key: string; summary?: string } | null;
 
 // Artwork is optional: the native side falls back to the Harbor Discord asset when no
 // poster is supplied, so a presence without an image still carries the logo.
-// Discord allows 128 characters per line. A longer line ends at a whole sentence or
-// word, so the card never shows a half word.
+// Discord allows 128 characters per line. A longer line ends at a whole word, unless that
+// word starts far from the end: Chinese and Japanese have no spaces between words.
 function clipPresence(value: string, limit: number): string {
   const chars = Array.from(value);
   if (chars.length <= limit) return value;
-  const head = chars.slice(0, limit).join("");
-  const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
-  if (sentence + 1 >= Math.floor(limit * 0.6)) return head.slice(0, sentence + 1);
-  const space = head.lastIndexOf(" ");
-  const cut = space > 0 ? head.slice(0, space) : chars.slice(0, limit - 1).join("");
-  return `${cut.replace(/[\s,;:.\-\u2013\u2014]+$/u, "")}\u2026`;
+  const head = chars.slice(0, limit - 1);
+  const word = /[\s\p{P}]/u.test(chars[limit - 1]) ? head.length : head.lastIndexOf(" ");
+  const cut = word >= limit * 0.6 ? head.slice(0, word) : head;
+  return `${cut.join("").replace(/[\s,;:.\-\u2013\u2014]+$/u, "")}\u2026`;
+}
+
+const TEXT_FIELDS = ["name", "details", "state", "largeText", "smallText"];
+
+/** Discord drops the whole activity when one text has a single character ("X") or more than 128. */
+function fitText(payload: Record<string, unknown>): Record<string, unknown> {
+  const fitted = { ...payload };
+  for (const field of TEXT_FIELDS) {
+    const text = fitted[field];
+    if (typeof text !== "string") continue;
+    fitted[field] =
+      Array.from(text.trim()).length === 1 ? `${text.trim()}\u200B` : clipPresence(text, 128);
+  }
+  return fitted;
 }
 
 function getHarborButton(
@@ -405,11 +427,13 @@ function computeBase(): Base {
     if (hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: LP.watching,
           state: playback.paused ? LP.paused : undefined,
           paused: playback.paused,
         },
         key: `hide:${playback.paused}`,
+        summary: config.hideTitle ? undefined : LP.watching,
       };
     }
     const nowSec = Math.floor(Date.now() / 1000);
@@ -422,8 +446,7 @@ function computeBase(): Base {
     // period sits on the left instead of the right.
     const cardLang = cardLanguage === "app" ? config.language : cardLanguage;
     const isArabic = cardLang === "ar";
-    const epDescription =
-      rawDescription && isArabic ? `\u200F${rawDescription}\u200F` : rawDescription;
+    const description = showDescription ? rawDescription : undefined;
     // The name owns the first line, and the score follows it: for an episode that is the
     // episode's own score, so the description line stays pure text.
     const rating = ratingText(playback.rating);
@@ -439,9 +462,16 @@ function computeBase(): Base {
         ? String(playback.year)
         : undefined
       : playback.subtitle || (playback.year != null ? String(playback.year) : undefined);
+    // A paused card says so first: with a description it would otherwise look like a playing one.
     const stateBase =
-      showDescription && epDescription ? epDescription : playback.paused ? LP.paused : quietLine;
-    const state = stateBase ? clipPresence(stateBase, 128) : undefined;
+      [playback.paused ? LP.paused : undefined, description].filter(Boolean).join(" \u00b7 ") ||
+      quietLine;
+    const state =
+      stateBase && description && isArabic
+        ? `\u200F${clipPresence(stateBase, 126)}\u200F`
+        : stateBase
+          ? clipPresence(stateBase, 128)
+          : undefined;
     // The cover text names the show or movie with its year, for episodes too.
     const titlePart =
       playback.year != null ? `${playback.title} (${playback.year})` : playback.title;
@@ -498,8 +528,8 @@ function computeBase(): Base {
     const shownButtons = [...buttons.slice(0, 2 - getHarbor.length), ...getHarbor];
     const payload: Record<string, unknown> = {
       // The show or movie name becomes Discord's "Watching <name>" status line.
+      ...STATUS_LINE,
       name: clipPresence(playback.title, 128),
-      statusDisplayType: "name",
       details,
       state,
       posterUrl: showPoster ? cardImage(playback.posterUrl, fitPoster) : undefined,
@@ -507,9 +537,10 @@ function computeBase(): Base {
       // opens the episode itself.
       largeUrl: titleHref,
       smallImageUrl: (showPoster && playback.smallImageUrl) || undefined,
-      smallUrl: episodeHref,
+      // Without posters there is no badge to hover or click.
+      smallUrl: showPoster ? episodeHref : undefined,
       largeText,
-      smallText,
+      smallText: showPoster ? smallText : undefined,
       buttons: shownButtons,
       startTs: live && showTimestamp ? nowSec - Math.floor(playback.positionSec) : undefined,
       endTs: live && showTimestamp ? nowSec + Math.floor(remaining) : undefined,
@@ -523,6 +554,14 @@ function computeBase(): Base {
         startTs: payload.startTs != null ? "ts" : null,
         endTs: payload.endTs != null ? "ts" : null,
       })}`,
+      summary: [
+        hasEpisode ? playback.title : titlePart,
+        hasEpisode ? `S${playback.season} E${playback.episode}` : undefined,
+        hasEpisode ? epTitle : undefined,
+        playback.paused ? LP.paused : undefined,
+      ]
+        .filter(Boolean)
+        .join(" \u00b7 "),
     };
   }
   // Keep the manga title first in Discord's collapsed Details display.
@@ -530,6 +569,7 @@ function computeBase(): Base {
     if (config.hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: L.readingMusic,
           state: reading.page > 0 ? readingPageLabel(reading) : undefined,
           activityType: "listening",
@@ -599,6 +639,7 @@ function computeBase(): Base {
     if (config.hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: L.listening,
           state: music.paused ? L.paused : undefined,
           activityType: "listening",
@@ -653,6 +694,7 @@ function computeBase(): Base {
     if (config.hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: L.reading,
           state: reading.page > 0 ? readingPageLabel(reading) : undefined,
         },
@@ -676,6 +718,7 @@ function computeBase(): Base {
         largeText: clipPresence(title, 128),
       },
       key: `read:${reading.title}|${state ?? ""}|${progress}|${poster ?? ""}`,
+      summary: title,
     };
   }
   // A category switched off hides its own card instead of falling back to browsing.
@@ -697,7 +740,7 @@ function computeBase(): Base {
     const LB = browseLang === config.language ? L : rpcText(browseLang);
     if (hideTitle)
       return {
-        payload: { details: L.browsing },
+        payload: { ...STATUS_LINE, details: LB.browsing },
         key: "browse:hide",
       };
     const isManga = browse.kind === "manga";
@@ -742,9 +785,8 @@ function computeBase(): Base {
     const state = [browse.state, rating, wishlist].filter(Boolean).join(" \u00b7 ");
     return {
       payload: {
-        // With no name, Discord shows the app name ("Watching Harbor") in the status line.
-        name: browse.name ? clipPresence(browse.name, 128) : undefined,
-        statusDisplayType: "name",
+        // Looking at a page isn't watching it, so the title stays out of the status line.
+        ...STATUS_LINE,
         details: clipPresence(details, 128),
         state: state ? clipPresence(state, 128) : undefined,
         posterUrl: poster,
@@ -754,6 +796,7 @@ function computeBase(): Base {
         buttons: buttons.slice(0, 2),
       },
       key: `browse:${browse.name ?? ""}|${browse.details ?? ""}|${state ?? ""}|${poster ?? ""}|${titleHref ?? ""}|${browse.largeText ?? ""}`,
+      summary: browse.idle ? undefined : details,
     };
   }
   if (party) {
@@ -770,14 +813,12 @@ function compute(): Computed {
   if (party) {
     const headcount = Math.max(1, party.size);
     const payload: Record<string, unknown> = base ? { ...base.payload } : {};
-    let context = base && !config.hideTitle ? (payload.details as string | undefined) : undefined;
-    if (context && context.startsWith(L.browsing)) context = undefined;
-    if (context && playback && !config.hideTitle) {
-      const sub = payload.state as string | undefined;
-      if (sub) context = `${context} · ${sub}`;
-    }
+    const context = base?.summary;
     const people = headcount === 1 ? "1 👤" : `${headcount} 👥`;
     payload.details = `${L.party} · ${people}`;
+    // The details now are the party's own line, so a title that stood there is in the state.
+    if (!context) Object.assign(payload, STATUS_LINE);
+    else payload.statusDisplayType ??= "state";
     payload.state = context ?? L.lobby;
     payload.buttons =
       party.joinUrl && config.showPartyJoin
@@ -788,12 +829,12 @@ function compute(): Computed {
         : getHarborButton();
     const live = typeof payload.startTs === "number";
     return {
-      payload,
+      payload: fitText(payload),
       key: `party:${party.id}:${headcount}:${context ?? ""}:${party.joinUrl ?? ""}:${live ? "live" : "x"}`,
     };
   }
   if (!base) return { payload: null, key: "clear" };
-  return { payload: { buttons: getHarborButton(), ...base.payload }, key: base.key };
+  return { payload: fitText({ buttons: getHarborButton(), ...base.payload }), key: base.key };
 }
 
 function flush(): void {

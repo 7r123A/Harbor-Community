@@ -323,7 +323,7 @@ export function useDiscordPresence(): void {
       return;
     }
     if (!launched) {
-      setBrowsePresence({ details: screenText(lang, "launch") });
+      setBrowsePresence({ details: screenText(lang, "launch"), idle: true });
       return;
     }
     if (hint) {
@@ -389,7 +389,11 @@ export function useDiscordPresence(): void {
         cancelled = true;
       };
     }
-    setBrowsePresence({ details: screenText(lang, SCREEN_BY_KIND[topKind] ?? "launch") });
+    const screen = SCREEN_BY_KIND[topKind] ?? "launch";
+    setBrowsePresence({
+      details: screenText(lang, screen),
+      idle: screen === "home" || screen === "launch",
+    });
   }, [
     topKind,
     service,

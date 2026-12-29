@@ -57,13 +57,15 @@ import { BpAwardDetailDialog } from "./detail/bp-award-detail-dialog";
 import { BpCrewRow } from "./detail/bp-crew-row";
 import { BpDetailHero } from "./detail/bp-detail-hero";
 import { BpFactsDialog } from "./detail/bp-facts-dialog";
-import { bpResumeMark, savedAnimeEpisode } from "./detail/bp-resume-mark";
+import { bpLinkedEpisode, bpResumeMark, savedAnimeEpisode } from "./detail/bp-resume-mark";
 import { useBpGroundFade } from "./detail/use-bp-ground-fade";
 import { BpVideosRow } from "./detail/bp-videos-row";
 import { BpWatchOnRow } from "./detail/bp-watch-on-row";
 
 type DetailProps = {
   metaId: string;
+  /** The episode a link named. */
+  videoId?: string;
   pageActive: boolean;
   onSelect: (m: Meta) => void;
   onSources: (
@@ -91,11 +93,14 @@ export function BpDetail(props: DetailProps) {
 
 function AnimeTitle(props: ResolvedTitle) {
   const anime = useBpAnimeDetail(props.data.meta, { pageActive: props.pageActive });
-  return <TitlePage {...props} anime={anime} />;
+  // An anime id counts through the whole entry, so only the full id names the episode.
+  const linked = anime.episodes.find((ep) => !!props.videoId && ep.streamId === props.videoId);
+  return <TitlePage {...props} anime={linked ? { ...anime, nextUpId: linked.id } : anime} />;
 }
 
 function TitlePage({
   metaId,
+  videoId,
   onSelect,
   onSources,
   data,
@@ -135,11 +140,26 @@ function TitlePage({
   const savedEpisode = anime?.owns
     ? savedAnimeEpisode(cwEntry, anime.episodes, (ep) => anime.progressFor(ep).watched)
     : null;
-  const mark = savedEpisode
+  const linkedEpisode = useMemo(
+    () => bpLinkedEpisode(meta, videoId, episodeIds),
+    [meta, videoId, episodeIds],
+  );
+  const linkedAnime = anime?.episodes.find((ep) => !!videoId && ep.streamId === videoId);
+  const savedMark = savedEpisode
     ? { ep: bpAnimePlayEpisode(savedEpisode), resumed: true }
     : isSeries && anime?.resume
       ? anime.resume
       : videoMark;
+  const linkedPlay = linkedAnime
+    ? bpAnimePlayEpisode(linkedAnime)
+    : anime?.owns
+      ? undefined
+      : linkedEpisode;
+  const mark =
+    linkedPlay &&
+    (linkedPlay.season !== savedMark.ep?.season || linkedPlay.episode !== savedMark.ep?.episode)
+      ? { ep: linkedPlay, resumed: false }
+      : savedMark;
   // animeDetails remaps an ova or a side entry onto its main series, so the
   // tracker key is the canonical kitsu id and never the shell the user arrived
   // under. Filing a status against the shell writes it onto the wrong title on
@@ -162,6 +182,7 @@ function TitlePage({
     tvId: tmdbDetail?.kind === "tv" ? tmdbDetail.id : null,
     imdbId,
     cwEntry,
+    linked: linkedEpisode,
     enabled: isSeries && !anime?.owns,
   });
   const inLibrary = useInLocalLibrary(meta?.id, [imdbId]);

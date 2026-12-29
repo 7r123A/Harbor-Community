@@ -62,6 +62,7 @@ function harness(initial: DownloadItem[] = []) {
         return "queued";
       },
     },
+    "./active-transfers": { bytesCame() {}, trackTransfer: (job: Promise<unknown>) => job },
     "./season-pack": {
       streamForSeasonPackEpisode: (stream: unknown) => stream,
       seasonPackFileMatchesEpisode: () => true,

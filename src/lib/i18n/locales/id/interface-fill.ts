@@ -367,6 +367,8 @@ export default {
   "` or Esc to close": "` atau Esc untuk menutup",
   "Download preparation timed out. Choose another source.":
     "Waktu persiapan unduhan habis. Pilih sumber lain.",
+  "This entry only opens the page of a title. Choose another source.":
+    "Entri ini hanya membuka halaman judul. Pilih sumber lain.",
   "This source opens a website and cannot be played here. Choose another source.":
     "Sumber ini membuka situs web dan tidak bisa diputar di sini. Pilih sumber lain.",
   "This source opens a website and cannot be downloaded. Choose another source.":

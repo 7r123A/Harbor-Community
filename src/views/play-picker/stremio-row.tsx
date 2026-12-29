@@ -11,7 +11,7 @@ import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { bidiLines } from "@/lib/bidi";
 import { INTENT_PREWARM_DELAY_MS } from "@/lib/streams/p2p-prewarm";
-import { opensPage } from "@/lib/streams/opens-page";
+import { opensPage, pageLabel } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { EditionChip } from "./edition-chip";
 
@@ -143,8 +143,8 @@ export function StremioRow({
             if (!preparing && !queued) onPlay();
           }}
           aria-disabled={preparing || queued}
-          aria-label={page ? t("Open in browser") : download ? downloadLabel : t("Play")}
-          title={page ? t("Open in browser") : undefined}
+          aria-label={page ? t(pageLabel(stream)) : download ? downloadLabel : t("Play")}
+          title={page ? t(pageLabel(stream)) : undefined}
           className={
             page
               ? `flex shrink-0 items-center justify-center rounded-full border border-ink/[0.06] bg-ink/[0.04] text-ink transition-[transform,background-color] duration-150 ease-out hover:bg-ink/[0.08] active:scale-[0.96] active:duration-100 max-sm:h-12 max-sm:w-12 max-sm:min-w-0 motion-reduce:transition-none ${
@@ -164,7 +164,7 @@ export function StremioRow({
           {page ? (
             <>
               <ExternalLink size={download ? 16 : 24} strokeWidth={2.2} aria-hidden="true" />
-              {download && <span className="max-sm:sr-only">{t("Open in browser")}</span>}
+              {download && <span className="max-sm:sr-only">{t(pageLabel(stream))}</span>}
             </>
           ) : preparing ? (
             <>

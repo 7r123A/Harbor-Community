@@ -365,6 +365,7 @@ export const DEFAULT: Settings = {
   localSubtitleFolder: "",
   localSubtitleToastPosition: "top",
   preferredAudioLangs: ["English", "Japanese"],
+  rememberAudioTrack: true,
   subFontSize: 32,
   subFontColor: "#FFFFFF",
   subBorderColor: "#000000",

@@ -62,6 +62,14 @@ export function RemoteOpenBridge() {
     return () => window.removeEventListener("harbor:remote-set-profile", onSetProfile);
   }, [selectProfile]);
   useEffect(() => {
+    const onSearch = () => {
+      if (!isBigPictureActive() || player) return;
+      if (getBigPictureState().stack.at(-1)?.kind !== "search") pushBigPicture({ kind: "search" });
+    };
+    window.addEventListener("harbor:open-search", onSearch);
+    return () => window.removeEventListener("harbor:open-search", onSearch);
+  }, [player]);
+  useEffect(() => {
     const onOpen = (e: Event) => {
       const d = (e as CustomEvent<RemoteOpen>).detail;
       if (!d) return;

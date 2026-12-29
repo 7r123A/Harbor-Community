@@ -2,7 +2,7 @@ import { Ban } from "../icons";
 import { useState } from "react";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
-import { Section } from "../shared";
+import { Section, ToggleRow } from "../shared";
 import { SettingRow } from "../kit";
 import { LanguagesPicker } from "../streaming-panel";
 import { ALL_LANGUAGE_NAMES } from "@/lib/subtitles/language";
@@ -26,6 +26,20 @@ export function AudioLanguageTab() {
           value={settings.preferredAudioLangs}
           onChange={(langs) => update({ preferredAudioLangs: langs })}
           options={AUDIO_LANGUAGE_OPTIONS}
+        />
+      </Section>
+
+      <Section
+        title={t("Choosing an audio track")}
+        subtitle={t("Which audio track Harbor lands on when a file has more than one.")}
+      >
+        <ToggleRow
+          label={t("Remember the audio track I pick")}
+          sub={t(
+            "When you choose an audio track by hand, Harbor tries the same track in later episodes of this show and when you play it again. Language, label and audio format are matched; if the track is missing, your preferred audio languages decide. The language you pick is still remembered for this show, even when this setting is off.",
+          )}
+          value={settings.rememberAudioTrack}
+          onChange={(v) => update({ rememberAudioTrack: v })}
         />
       </Section>
 

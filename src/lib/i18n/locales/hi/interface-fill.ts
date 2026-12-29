@@ -360,6 +360,8 @@ export default {
   "` or Esc to close": "बंद करने के लिए ` या Esc दबाएँ",
   "Download preparation timed out. Choose another source.":
     "डाउनलोड तैयार करने का समय खत्म हो गया। दूसरा स्रोत चुनें।",
+  "This entry only opens the page of a title. Choose another source.":
+    "यह प्रविष्टि केवल किसी शीर्षक का पेज खोलती है। कोई दूसरा स्रोत चुनें।",
   "This source opens a website and cannot be played here. Choose another source.":
     "यह स्रोत वेबसाइट खोलता है और इसे यहाँ चलाया नहीं जा सकता। दूसरा स्रोत चुनें।",
   "This source opens a website and cannot be downloaded. Choose another source.":

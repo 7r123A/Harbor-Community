@@ -6,6 +6,7 @@ import type { TrackInfo } from "../src/lib/player/bridge";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { selectPlaybackAudio } from "../src/lib/player/audio-choice";
+import { resolveAudioTrack, trackPreferences } from "../src/lib/player/track-preferences";
 import {
   selectedSubtitleCacheName,
   subtitleCacheOriginFingerprint,
@@ -323,7 +324,19 @@ test("unavailable remembered audio produces honest one-time feedback after decod
   const errors: string[] = [];
   const scope = {
     rememberedAudio: { id: "1", lang: "ara", title: "Arabic" },
-    src: { url: "fixture.mkv" },
+    rememberedAudioAt: 0,
+    readPlayerPrefs: () => null,
+    resolveAudioTrack,
+    trackPreferences,
+    playbackSrc: { url: "fixture.mkv", meta: { id: "fixture" } },
+    settings: {
+      rememberAudioTrack: true,
+      preferredAudioLangs: ["English"],
+      preferredSubLangs: ["English"],
+      preferredLanguages: ["English"],
+      trackBlockWords: [],
+    },
+    src: { url: "fixture.mkv", meta: { id: "fixture" } },
     snap: {
       firstFrameReady: false,
       audioTracks: [

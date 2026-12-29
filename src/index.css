@@ -6968,8 +6968,11 @@ html:not([data-input-modality="pointer"]) [data-settings-search-field]:has(input
 .hset-rail-category.is-flat.is-on {
   color: var(--color-ink);
 }
-[dir="rtl"] .hset-rail-category[aria-expanded="false"] .hset-category-caret {
-  transform: rotate(135deg);
+[dir="rtl"] .hset-category-caret {
+  transform: rotate(45deg);
+}
+[dir="rtl"] .hset-rail-category[aria-expanded="true"] .hset-category-caret {
+  transform: rotate(-45deg);
 }
 .hset-category-pages {
   padding: 0 6px 6px;

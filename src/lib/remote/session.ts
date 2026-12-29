@@ -5,6 +5,10 @@ import { writePlayerPrefs } from "@/lib/player-prefs";
 import { isPlaybackRate } from "@/lib/seek-step";
 import { injectHostNav } from "./inject-host-nav";
 import { tvFocus } from "@/lib/keyboard-navigation";
+import { topBackLayer } from "@/lib/back-layer";
+import { isBigPictureActive } from "@/lib/big-picture";
+import { isPlayerInteractionLocked } from "@/lib/player/interaction-lock";
+import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { setSleepMode } from "@/lib/sleep-timer-store";
 import { readActiveProfileIdentity, readAllProfilesIdentity } from "@/lib/profiles";
 import {
@@ -24,6 +28,7 @@ import {
   type RemoteCommand,
   type RemoteEpisodeRef,
   type RemoteLibrary,
+  type RemoteNavKey,
   type RemoteTrackers,
   type RemoteSnapshot,
   type RemoteSourceInfo,
@@ -53,6 +58,8 @@ export type RemotePlaybackBinding = {
   maxVolume?: number;
   /** Show the in-player volume HUD (same as wheel / hotkeys). */
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  /** Nothing in this player moves by arrow keys, so a remote's ring can seek and pause. */
+  ringSeeks?: { backSec: number; forwardSec: number } | null;
   /** Show the in-player speed HUD (same as the menu / hotkeys). */
   onSpeedFeedback?: (rate: number) => void;
 };
@@ -404,11 +411,41 @@ export function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
     hasPrevEpisode: !!b.onPrevEpisode && !!b.hasPrevEpisode,
     hasNextEpisode: !!b.onNextEpisode && !!b.hasNextEpisode,
     ...subtitleFlags(b),
+    ...(isBigPictureActive()
+      ? {}
+      : { backCloses: windowOnTop() ? ("window" as const) : ("player" as const) }),
     textEntry: readHostTextEntry(),
     profile: readActiveProfileIdentity(),
     profiles: readAllProfilesIdentity(),
     updatedAt: Date.now(),
   };
+}
+
+const windowOnTop = () => typeof document !== "undefined" && topBackLayer() !== null;
+
+/** Steps that follow each other quickly add up, also before the player says where it is now. */
+const SEEK_RUN_MS = 1000;
+let lastStep: { url: string; toSec: number; at: number } | null = null;
+
+/** The remote's ring in a player without a highlight. False when the key is not for the film. */
+async function ringInPlayer(key: RemoteNavKey): Promise<boolean> {
+  const b = binding;
+  if (!b?.src || !b.ringSeeks || windowOnTop()) return false;
+  if (key === "select") {
+    await dispatchRemoteCommand({ action: "togglePlayback" });
+    return true;
+  }
+  if (key !== "left" && key !== "right") return false;
+  const now = Date.now();
+  const shown = b.castDevice ? b.castPositionSec : getPlaybackPosition();
+  const from =
+    lastStep?.url === b.src.url && now - lastStep.at < SEEK_RUN_MS ? lastStep.toSec : shown;
+  const end = b.snap.durationSec > 0 ? b.snap.durationSec : Infinity;
+  const step = key === "left" ? -b.ringSeeks.backSec : b.ringSeeks.forwardSec;
+  const toSec = Math.max(0, Math.min(end, from + step));
+  lastStep = { url: b.src.url, toSec, at: now };
+  await dispatchRemoteCommand({ action: "seek", positionSec: toSec });
+  return true;
 }
 
 export async function dispatchRemoteCommand(command: RemoteCommand): Promise<void> {
@@ -423,10 +460,13 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "nav": {
+      // The ring and Back act on what is on the screen, so the player's lock holds for them too.
+      if (isPlayerInteractionLocked()) return;
       if (command.key === "select" && armFocusedTextEntry()) {
         notify();
         return;
       }
+      if (await ringInPlayer(command.key)) return;
       injectHostNav(command.key);
       return;
     }
@@ -445,7 +485,8 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "openSearch": {
-      if (typeof window === "undefined") return;
+      // Search would cover the button that unlocks the player.
+      if (typeof window === "undefined" || isPlayerInteractionLocked()) return;
       window.dispatchEvent(new Event("harbor:open-search"));
       let tries = 0;
       const focusSearchField = () => {

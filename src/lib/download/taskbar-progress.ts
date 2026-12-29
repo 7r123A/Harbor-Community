@@ -4,15 +4,21 @@ import { downloadsSnapshot, subscribeDownloads, type DownloadItem } from "./down
 type BarStatus = "none" | "normal" | "indeterminate" | "paused";
 type Bar = { status: BarStatus; progress?: number };
 
+/** How far these downloads are together, or null while no size is known. */
+export function downloadPercent(items: DownloadItem[]): number | null {
+  const sized = items.filter((d) => typeof d.totalBytes === "number" && d.totalBytes > 0);
+  if (sized.length === 0) return null;
+  const total = sized.reduce((n, d) => n + (d.totalBytes ?? 0), 0);
+  const got = sized.reduce((n, d) => n + d.receivedBytes, 0);
+  return Math.max(0, Math.min(100, Math.round((got / total) * 100)));
+}
+
 function compute(items: DownloadItem[]): Bar {
   const active = items.filter((d) => d.status === "downloading" || d.status === "paused");
   if (active.length === 0) return { status: "none" };
   const running = active.some((d) => d.status === "downloading");
-  const sized = active.filter((d) => typeof d.totalBytes === "number" && d.totalBytes > 0);
-  if (sized.length === 0) return { status: running ? "indeterminate" : "paused" };
-  const total = sized.reduce((n, d) => n + (d.totalBytes ?? 0), 0);
-  const got = sized.reduce((n, d) => n + d.receivedBytes, 0);
-  const progress = Math.max(0, Math.min(100, Math.round((got / total) * 100)));
+  const progress = downloadPercent(active);
+  if (progress === null) return { status: running ? "indeterminate" : "paused" };
   return { status: running ? "normal" : "paused", progress };
 }
 

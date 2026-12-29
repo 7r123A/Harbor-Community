@@ -291,6 +291,7 @@ export const SETTING_SCOPES: Record<keyof Settings, SettingScope> = {
   localSubtitleFolder: "device",
   localSubtitleToastPosition: "platform",
   preferredAudioLangs: "shared",
+  rememberAudioTrack: "platform",
   subFontSize: "platform",
   subFontColor: "platform",
   subBorderColor: "platform",

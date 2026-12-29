@@ -76,6 +76,7 @@ const accountSync: Record<string, string> = {
   "devices.forgetEverywhere": "Tüm cihazlarımda unut",
   "devices.forgetEverywhereHint":
     "Kaybettiğiniz veya sattığınız bir cihaz için: yeniden eşleştirene kadar hiçbir cihazınız ona bağlanmaz.",
+  "This changes all your devices": "Bu, tüm cihazlarınızı değiştirir",
 };
 
 export default accountSync;

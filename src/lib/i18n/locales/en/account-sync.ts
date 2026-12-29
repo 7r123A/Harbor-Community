@@ -77,6 +77,7 @@ const accountSync: Record<string, string> = {
   "devices.forgetEverywhere": "Forget on all my devices",
   "devices.forgetEverywhereHint":
     "For a device you lost or sold: none of your devices connect to it until you pair it again.",
+  "This changes all your devices": "This changes all your devices",
 };
 
 export default accountSync;

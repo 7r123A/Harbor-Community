@@ -14,6 +14,7 @@ import {
   type PlayerChromeConfig,
   type PlayerControlConfig,
   type PlayerControlId,
+  type PlayerSlot,
   type ThemeId,
 } from "./player-chrome";
 import { iconFileBytes, MAX_ICON_BYTES, playerIconUrl } from "./player-icon-file";
@@ -84,6 +85,44 @@ function newId(): string {
   return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+// A version without the phone's tools panel draws nothing for a slot it does not know, and layouts
+// reach those through the account and exported files. Outside the app a tool therefore keeps the
+// place it had on the bar, with a mark that it belongs in the panel.
+type StoredControl = PlayerControlConfig & { inTools?: boolean };
+const TOP_TOOLS: readonly PlayerControlId[] = [
+  "stats",
+  "screenshot",
+  "gif-record",
+  "clip-record",
+  "pip",
+];
+
+function barSlot(id: PlayerControlId): PlayerSlot {
+  return TOP_TOOLS.includes(id) ? "top-right" : CONTROL_META[id].defaultSlot;
+}
+
+export function portableConfig(config: PlayerChromeConfig): PlayerChromeConfig {
+  if (!config.controls.some((c) => c.slot === "tools")) return config;
+  return {
+    ...config,
+    controls: config.controls.map((c): StoredControl =>
+      c.slot === "tools"
+        ? {
+            ...c,
+            slot: barSlot(c.id),
+            inTools: true,
+          }
+        : c,
+    ),
+  };
+}
+
+function fromPortable(control: StoredControl): PlayerControlConfig {
+  const { inTools, ...rest } = control;
+  // An older version keeps the mark when somebody moves the tool there. That move wins.
+  return inTools === true && rest.slot === barSlot(rest.id) ? { ...rest, slot: "tools" } : rest;
+}
+
 export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConfig {
   const baseline = baselineFor(theme);
   if (!input || typeof input !== "object") return baseline;
@@ -93,7 +132,7 @@ export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConf
   for (const c of Array.isArray(partial.controls) ? partial.controls : []) {
     if (!c || !Object.hasOwn(CONTROL_META, c.id) || present.has(c.id)) continue;
     present.add(c.id);
-    merged.push(c);
+    merged.push(fromPortable(c));
   }
   for (const base of baseline.controls) {
     if (!present.has(base.id)) merged.push(base);
@@ -116,6 +155,7 @@ export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConf
   }
   return {
     ...(partial.phoneLayout === true ? { phoneLayout: true } : {}),
+    ...(partial.phoneTools === true ? { phoneTools: true } : {}),
     controls: merged,
     customIcons,
     panels,
@@ -215,7 +255,8 @@ function setItemPlain(key: string, value: string): boolean {
 function writeDb(db: ProfileDb, rescue = true): SaveResult {
   let json: string;
   try {
-    json = JSON.stringify(packIcons(db));
+    const profiles = db.profiles.map((p) => ({ ...p, config: portableConfig(p.config) }));
+    json = JSON.stringify(packIcons({ ...db, profiles }));
   } catch {
     return { ok: false, error: t("Could not serialize profile (a value may be circular).") };
   }
@@ -404,7 +445,7 @@ export function exportProfileJson(profileId: string): string | null {
   const p = db.profiles.find((x) => x.id === profileId);
   if (!p) return null;
   return JSON.stringify(
-    { harborProfileVersion: 1, name: p.name, themeId: p.themeId, config: p.config },
+    { harborProfileVersion: 1, name: p.name, themeId: p.themeId, config: portableConfig(p.config) },
     null,
     2,
   );

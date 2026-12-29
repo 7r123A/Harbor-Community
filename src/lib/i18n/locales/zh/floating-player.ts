@@ -10,4 +10,13 @@ export default {
   "floatingPlayer.playbackSpeed": "播放速度",
   "floatingPlayer.playerError": "无法更改播放。请重试该操作。",
   "floatingPlayer.chooseChapter": "选择章节",
+  "playerTools.title": "播放器工具",
+  "playerTools.hint": "长按可固定到控制栏",
+  "playerTools.full": "控制栏已满，请先移除一个",
+  "playerTools.editHint": "点按可固定或取消固定",
+  "playerTools.cast": "投屏",
+  "playerTools.clip": "保存片段",
+  "playerTools.mini": "迷你播放器",
+  "playerTools.links": "视频流链接",
+  "playerTools.draw": "绘制",
 };

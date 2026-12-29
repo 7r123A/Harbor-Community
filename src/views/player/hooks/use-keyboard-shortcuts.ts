@@ -968,6 +968,7 @@ export function useKeyboardShortcuts(params: {
         const slow = slowRef.current;
         const on =
           slow?.metaId === metaId && slow.rates.some((r) => Math.abs(r - snap.rate) < 0.001);
+        if (!on) slowRef.current = null;
         return on ? slow : null;
       };
       const setSteppedRate = (r: number) => {
@@ -996,8 +997,11 @@ export function useKeyboardShortcuts(params: {
         if (e.repeat) return;
         const slow = slowNow();
         const r = slow ? slow.before : slowSpeedToggleRate(snap.rate, halfSpeedRate);
-        slowRef.current = slow ? null : { metaId, before: snap.rate, rates: [r] };
+        if (slow) slowRef.current = null;
+        // The title was saved at the slow speed, by an older version for example, so this ends it.
+        else if (Math.abs(snap.rate - halfSpeedRate) < 0.001) writePlayerPrefs(metaId, { rate: r });
         // A passing look at a scene, so it is not saved as this title's speed.
+        else slowRef.current = { metaId, before: snap.rate, rates: [r] };
         bridgeRef.current?.setRate(r);
         onSpeedFeedback?.(r);
         return;

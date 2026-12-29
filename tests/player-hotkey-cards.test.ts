@@ -167,6 +167,66 @@ test("the speed keys fine tune the slow speed without saving it for the title", 
   assert.deepEqual(saved.at(-1), ["tt1", { rate: 1.95 }]);
 });
 
+test("a title that opens at the slow speed leaves it for good", () => {
+  const saved: unknown[] = [];
+  const snap = { status: "playing", rate: 0.5, durationSec: 100 };
+  const setRate = (rate: number) => (snap.rate = rate);
+  const keys = keyboard(
+    {
+      metaId: "tt1",
+      snap,
+      bridgeRef: { current: { capabilities: () => ({ engine: "mpv" }), setRate } },
+    },
+    {
+      halfSpeedRate: 0.5,
+      speedUpStep: 0.25,
+      speedDownStep: 0.25,
+      hotkeys: { playerHalfSpeed: "h", playerSpeedUp: "u", playerSpeedDown: "j" },
+    },
+    undefined,
+    saved,
+  );
+  keys.press("h");
+  assert.equal(snap.rate, 1);
+  assert.deepEqual(saved, [["tt1", { rate: 1 }]], "it does not open at 0.5 again");
+  keys.press("u");
+  assert.deepEqual(saved.at(-1), ["tt1", { rate: 1.25 }]);
+  keys.press("h");
+  keys.press("h");
+  assert.equal(snap.rate, 1.25, "from here the key works as usual");
+  assert.equal(saved.length, 2);
+});
+
+test("a speed passed during the slow speed is saved once the menu has ended it", () => {
+  const saved: unknown[] = [];
+  const snap = { status: "playing", rate: 1, durationSec: 100 };
+  const setRate = (rate: number) => (snap.rate = rate);
+  const keys = keyboard(
+    {
+      metaId: "tt1",
+      snap,
+      bridgeRef: { current: { capabilities: () => ({ engine: "mpv" }), setRate } },
+    },
+    {
+      halfSpeedRate: 0.5,
+      speedUpStep: 0.25,
+      speedDownStep: 0.25,
+      hotkeys: { playerHalfSpeed: "h", playerSpeedUp: "u", playerSpeedDown: "j" },
+    },
+    undefined,
+    saved,
+  );
+  for (const key of ["h", "u"]) keys.press(key);
+  assert.equal(snap.rate, 0.75);
+  snap.rate = 1.25; // Picked in the menu.
+  for (const key of ["j", "j", "j"]) keys.press(key);
+  assert.equal(snap.rate, 0.5);
+  assert.deepEqual(
+    saved.map((entry: any) => entry[1].rate),
+    [1, 0.75, 0.5],
+  );
+});
+
 test("hiding pause and resume pop-ups keeps playback and other feedback working", () => {
   for (const status of ["playing", "paused"]) {
     let toggles = 0;

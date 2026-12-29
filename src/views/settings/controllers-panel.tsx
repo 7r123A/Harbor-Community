@@ -5,14 +5,8 @@ import { DEFAULT } from "@/lib/settings/defaults";
 import { Gamepad2 } from "./icons";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
-import {
-  confirmButton,
-  detectLayout,
-  padName,
-  type ControllerConfirm,
-  type Layout,
-} from "@/lib/gamepad/layout";
-import { useGamepads } from "@/lib/gamepad/store";
+import { confirmButton, padName, type ControllerConfirm, type Layout } from "@/lib/gamepad/layout";
+import { useGamepadLayout, useGamepads } from "@/lib/gamepad/store";
 import { isAndroid } from "@/lib/platform";
 import { ROW_DESC, Section, Segmented, ToggleRow } from "./shared";
 import { SettingGroup, SettingRow } from "./kit";
@@ -213,7 +207,7 @@ export function ControllersPanel() {
 function MapGroup({ heading, rows }: { heading: string; rows: MapRow[] }) {
   const t = useT();
   const { settings } = useSettings();
-  const connected = detectLayout(useGamepads().map((pad) => pad.name));
+  const connected = useGamepadLayout();
   const layouts: Layout[] = connected ? [connected] : ["xbox", "ps"];
   const kindOn = (glyph: MapRow["glyph"], layout: Layout): GlyphKind => {
     if (glyph !== "confirm" && glyph !== "back") return glyph;

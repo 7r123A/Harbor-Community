@@ -111,6 +111,37 @@ test("on a Nintendo pad A, on the right, selects and plays", async () => {
   }
 });
 
+test("each pad goes by its own make while another one is connected", async () => {
+  const pad = await gamepadHook({ pads: ["Xbox Wireless Controller", NINTENDO_PAD] });
+  const [xbox, nintendo] = [0, 1];
+  try {
+    pad.press("south", xbox);
+    assert.equal(pad.selecting(), true, "the pointer clicks with the same button");
+    pad.release("south", xbox);
+    assert.equal(pad.selecting(), false);
+    pad.press("east", xbox);
+    assert.equal(pad.selecting(), false);
+    pad.press("east", nintendo);
+    assert.equal(pad.selecting(), true);
+    pad.press("south", nintendo);
+    assert.deepEqual(pad.heard(), ["page: select", "page: back", "page: select", "page: back"]);
+  } finally {
+    pad.close();
+  }
+});
+
+test("a button ends what it began, also when a Nintendo pad is connected in between", async () => {
+  const pad = await gamepadHook({ player: film });
+  try {
+    pad.press("south");
+    await pad.connect(NINTENDO_PAD);
+    pad.release("south");
+    assert.deepEqual(pad.heard(true), ["film: Space", "film: Space up"], "no speed left up");
+  } finally {
+    pad.close();
+  }
+});
+
 test("the choice of confirm button beats what the pad's name suggests", async () => {
   const swapped = await gamepadHook({ settings: { controllerConfirm: "east" } });
   swapped.press("east");
@@ -176,6 +207,38 @@ test("Back leaves the film with a moved shortcut, once nothing in it closed on E
     assert.deepEqual(pad.heard(), ["film: Escape"], "the menu took it");
   } finally {
     pad.close();
+  }
+});
+
+test("Back with a moved shortcut closes a window over the film and stays in it", async () => {
+  const windows = {
+    // As modal-shell.tsx does it: the press ends there, and nothing says that it was taken.
+    "stops the press": (event: Event) => event.stopImmediatePropagation(),
+    "tells nobody": () => {},
+  };
+  for (const [how, answer] of Object.entries(windows)) {
+    const pad = await gamepadHook({
+      player: film,
+      settings: { hotkeys: { playerClose: "q" } },
+      html: `<div role="dialog" aria-modal="true" style="position:fixed"></div>`,
+    });
+    try {
+      const over = pad.document.querySelector("[role=dialog]")!;
+      const close = (event: Event) => {
+        if ((event as KeyboardEvent).key !== "Escape" || !over.isConnected) return;
+        answer(event);
+        over.remove();
+      };
+      pad.window.addEventListener("keydown", close, true);
+      pad.press("east");
+      pad.release("east");
+      assert.equal(over.isConnected, false, how);
+      assert.ok(!pad.heard().includes("film: q"), `the film stays: ${how}`);
+      pad.press("east");
+      assert.deepEqual(pad.heard(), ["film: Escape", "film: q"], "the next one leaves");
+    } finally {
+      pad.close();
+    }
   }
 });
 

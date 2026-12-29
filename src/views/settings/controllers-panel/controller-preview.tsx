@@ -4,11 +4,11 @@ import { useT } from "@/lib/i18n";
 import { setGamepadCapture, useGamepadCapture } from "@/lib/gamepad/capture";
 import { buttonLabel } from "@/lib/gamepad/layout";
 import { useLiveButtons } from "@/lib/gamepad/live";
-import { useGamepads } from "@/lib/gamepad/store";
+import { useGamepadLayout, useGamepads } from "@/lib/gamepad/store";
 import { isBackKey } from "@/lib/keyboard-navigation/geometry";
 import { Segmented } from "../shared";
 import { S_LABEL, SButton, SSection } from "../ui";
-import { ControllerSvg, detectLayout, type Layout } from "./controller-svg";
+import { ControllerSvg, type Layout } from "./controller-svg";
 
 const HOLD_TO_EXIT_MS = 900;
 
@@ -19,7 +19,8 @@ export function ControllerPreview({ enabled }: { enabled: boolean }) {
   const gamepads = useGamepads();
   const testing = useGamepadCapture();
   const connected = gamepads.length > 0;
-  const layout = pinned ?? detectLayout(gamepads.map((p) => p.name)) ?? "xbox";
+  const inHand = useGamepadLayout();
+  const layout = pinned ?? inHand ?? "xbox";
   const active = enabled && connected;
 
   useEffect(() => () => setGamepadCapture(false), []);

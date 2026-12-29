@@ -20,7 +20,7 @@ type Options = {
   settings?: Partial<typeof SETTINGS>;
   /** The film that is playing, or null for Harbor's pages. */
   player?: object | null;
-  /** Names of the connected pads. */
+  /** Names of the connected pads. The place in the list is the pad's id. */
   pads?: string[];
   /** Whether Big Picture takes a direction or button. */
   bigPicture?: (action: string, repeat: boolean) => boolean;
@@ -41,6 +41,25 @@ export async function gamepadHook({
   const { window } = dom;
   Object.assign(window, { __TAURI_INTERNALS__: {} });
   const heard: string[] = [];
+  let selecting = false;
+  const { document, KeyboardEvent, Event, HTMLElement, HTMLDialogElement } = window;
+  const layers = hookHarness(
+    "src/lib/back-layer.ts",
+    "closeTopBackLayer",
+    {
+      "./back-intercept": { hasBackHandlers: () => false },
+      "./keyboard-navigation/geometry": { isVisible: () => true },
+    },
+    {
+      window,
+      document,
+      KeyboardEvent,
+      Event,
+      HTMLElement,
+      HTMLDialogElement,
+      getComputedStyle: window.getComputedStyle.bind(window),
+    },
+  );
   const using = { ...SETTINGS, ...settings };
   let film = player;
   let says!: (event: object) => void;
@@ -61,6 +80,9 @@ export async function gamepadHook({
       "@/lib/remote/inject-host-nav": {
         injectHostNav: (way: string) => heard.push(`page: ${way}`),
       },
+      "@/lib/back-layer": {
+        closeTopBackLayer: (otherwise: () => void) => layers.render(otherwise),
+      },
       "@/lib/tauri-unlisten": { makeSafeTauriUnlisten: (off: unknown) => off },
       "@/lib/player/docked-navigation": dock,
       "@/lib/settings": { useSettings: () => ({ settings: using }) },
@@ -71,8 +93,13 @@ export async function gamepadHook({
       },
       "./big-picture-nav": { navigateBigPicture: bigPicture },
       "./capture": { isGamepadCaptured: () => false },
-      "./store": { publishGamepads() {} },
-      "./live": { resetLiveGamepad() {}, setLiveAxis() {}, setLiveButton() {} },
+      "./store": { noteGamepadInHand() {}, publishGamepads() {} },
+      "./live": {
+        resetLiveGamepad() {},
+        setLiveAxis() {},
+        setLiveButton() {},
+        setLiveSelect: (on: boolean) => (selecting = on),
+      },
       "./web-source": { startWebGamepadSource: () => () => {} },
       "./layout": layout,
       "./mapping": mapping,
@@ -100,14 +127,23 @@ export async function gamepadHook({
   hook.render();
   const settle = (ms = 0) => new Promise((done) => setTimeout(done, ms));
   await settle();
-  const button = (name: string, pressed: boolean) =>
-    says({ payload: { kind: "button", button: name, pressed } });
+  const button = (id: number, name: string, pressed: boolean) =>
+    says({ payload: { kind: "button", id, button: name, pressed } });
   return {
     window,
     document: window.document,
     settle,
-    press: (name: string) => button(name, true),
-    release: (name: string) => button(name, false),
+    /** A press on the first pad, or on the one with that id. */
+    press: (name: string, id = 0) => button(id, name, true),
+    release: (name: string, id = 0) => button(id, name, false),
+    /** Another pad is connected while the others stay. */
+    connect: async (name: string) => {
+      pads = [...pads, name];
+      says({ payload: { kind: "connected", id: pads.length - 1, name } });
+      await settle();
+    },
+    /** Whether the button that selects is down for the pointer. */
+    selecting: () => selecting,
     push: (axis: string, value: number) => says({ payload: { kind: "axis", axis, value } }),
     says: (payload: object) => says({ payload }),
     play: (next: object | null) => {

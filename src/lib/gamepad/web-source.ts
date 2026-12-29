@@ -97,7 +97,8 @@ export function hatButtons(pad: GamepadShape): GpButton[] {
 }
 
 export type WebGamepadHandlers = {
-  onButton: (button: GpButton, pressed: boolean) => void;
+  /** `pad` is the id it has in `onPads`. */
+  onButton: (button: GpButton, pressed: boolean, pad: number) => void;
   onAxis: (axis: GpAxis, value: number) => void;
   onPads: (pads: GamepadInfo[]) => void;
   /** Gate input dispatch (e.g. on window focus loss). Defaults to always allowed. */
@@ -113,8 +114,9 @@ export function startWebGamepadSource(h: WebGamepadHandlers): () => void {
 
   const inputAllowed = h.inputAllowed ?? (() => true);
   // What Harbor was told, over all pads together: a second pad lying still must neither release
-  // a button held on the first nor bring its stick back to the middle.
-  let held = new Set<GpButton>();
+  // a button held on the first nor bring its stick back to the middle. A button stays with the pad
+  // it was pressed on.
+  let held = new Map<GpButton, number>();
   let sticks = new Map<GpAxis, number>();
   // Buttons that were down while Harbor was not listening. Each counts again once released.
   let stale = new Set<GpButton>();
@@ -133,17 +135,17 @@ export function startWebGamepadSource(h: WebGamepadHandlers): () => void {
     }
   };
 
-  const tell = (down: Set<GpButton>, moved: Map<GpAxis, number>) => {
-    const released = [...held].filter((button) => !down.has(button));
-    const pressed = [...down].filter((button) => !held.has(button));
+  const tell = (down: Map<GpButton, number>, moved: Map<GpAxis, number>) => {
+    const released = [...held].filter(([button]) => !down.has(button));
+    const pressed = [...down].filter(([button]) => !held.has(button));
     const axes = [...new Set([...sticks.keys(), ...moved.keys()])]
       .map((axis) => [axis, moved.get(axis) ?? 0] as const)
       .filter(([axis, value]) => value !== (sticks.get(axis) ?? 0));
-    held = down;
+    held = new Map([...down].map(([button, pad]) => [button, held.get(button) ?? pad]));
     sticks = moved;
     if (released.length || pressed.length || axes.length) lastInput = performance.now();
-    for (const button of released) h.onButton(button, false);
-    for (const button of pressed) h.onButton(button, true);
+    for (const [button, pad] of released) h.onButton(button, false, pad);
+    for (const [button, pad] of pressed) h.onButton(button, true, pad);
     for (const [axis, value] of axes) h.onAxis(axis, value);
   };
 
@@ -151,14 +153,17 @@ export function startWebGamepadSource(h: WebGamepadHandlers): () => void {
     if (stopped) return;
     const active = readPads().filter((pad): pad is Gamepad => !!pad?.connected && mine(pad));
 
-    const down = new Set<GpButton>();
+    const down = new Map<GpButton, number>();
     const moved = new Map<GpAxis, number>();
     for (const pad of active) {
+      const press = (name: GpButton) => {
+        if (!down.has(name)) down.set(name, WEB_ID_BASE + pad.index);
+      };
       pad.buttons.forEach((btn, i) => {
         const name = STANDARD_BUTTONS[i];
-        if (name && (btn.pressed || btn.value >= PRESS_THRESHOLD)) down.add(name);
+        if (name && (btn.pressed || btn.value >= PRESS_THRESHOLD)) press(name);
       });
-      for (const name of hatButtons(pad)) down.add(name);
+      hatButtons(pad).forEach(press);
       pad.axes.forEach((value, i) => {
         const name = STANDARD_AXES[i];
         if (!name || Math.abs(value) < REST) return;
@@ -177,8 +182,8 @@ export function startWebGamepadSource(h: WebGamepadHandlers): () => void {
       for (const button of stale) down.delete(button);
       tell(down, moved);
     } else {
-      stale = down;
-      tell(new Set(), new Map());
+      stale = new Set(down.keys());
+      tell(new Map(), new Map());
     }
 
     polling = active.length > 0 && !document.hidden;

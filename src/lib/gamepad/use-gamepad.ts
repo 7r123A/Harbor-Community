@@ -2,6 +2,7 @@ import { injectHostNav } from "@/lib/remote/inject-host-nav";
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { closeTopBackLayer } from "@/lib/back-layer";
 import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
 import { playsInHarbor } from "@/lib/player/docked-navigation";
 import { useSettings } from "@/lib/settings";
@@ -12,8 +13,8 @@ import { isGamepadCaptured } from "./capture";
 import { actingButton, confirmButton, detectLayout } from "./layout";
 import { gamepadPointerActive, setGamepadPointer } from "./pointer";
 import { stickDirection } from "./stick";
-import { publishGamepads } from "./store";
-import { resetLiveGamepad, setLiveAxis, setLiveButton } from "./live";
+import { noteGamepadInHand, publishGamepads } from "./store";
+import { resetLiveGamepad, setLiveAxis, setLiveButton, setLiveSelect } from "./live";
 import { startWebGamepadSource } from "./web-source";
 import type { GamepadEventPayload, GamepadInfo, GpAxis, GpButton } from "./protocol";
 import {
@@ -44,7 +45,7 @@ function controlsUp(): boolean {
   );
 }
 
-function press(type: "keydown" | "keyup", key: PlayerKey): boolean {
+export function press(type: "keydown" | "keyup", key: PlayerKey): boolean {
   return window.dispatchEvent(new KeyboardEvent(type, { ...key, bubbles: true, cancelable: true }));
 }
 
@@ -171,6 +172,9 @@ export function useGamepad(): void {
     const stick = { x: 0, y: 0, dir: null as Dir | null };
     let volume: "neg" | "pos" | null = null;
     const heldKeys = new Map<GpButton, PlayerKey>();
+    // What each button that is down was taken for, by pad and place. Letting it go ends just that,
+    // whatever has been connected or set since.
+    const acting = new Map<string, GpButton>();
 
     const stopRepeat = (id: string) => {
       const r = repeats.get(id);
@@ -199,6 +203,8 @@ export function useGamepad(): void {
       for (const id of repeats.keys()) stopRepeat(id);
       for (const key of heldKeys.values()) press("keyup", key);
       heldKeys.clear();
+      acting.clear();
+      setLiveSelect(false);
       Object.assign(stick, { x: 0, y: 0, dir: null });
       volume = null;
     };
@@ -249,19 +255,33 @@ export function useGamepad(): void {
       const id = PLAYER_BUTTON[button];
       const key = id && playerKey(id, cfgRef.current.hotkeys ?? {});
       if (button === "east") {
-        // Menus close on Escape whatever key the user gave to leaving the film.
-        if (tap(ESCAPE) && key && key.key !== "Escape") tap(key);
+        // Windows and menus close on Escape whatever key the user gave to leaving the film, and
+        // not each of them says that it took the press.
+        const leave = () => key && tap(key);
+        if (key?.key === "Escape") tap(ESCAPE);
+        else if (!closeTopBackLayer(leave) && tap(ESCAPE)) leave();
       } else if (key && PLAYER_HELD.has(button)) {
         heldKeys.set(button, key);
         press("keydown", key);
       } else if (key) tap(key);
     };
 
-    const onButton = (physical: GpButton, pressed: boolean) => {
-      const button = actingButton(
-        physical,
-        confirmButton(cfgRef.current.confirm, detectLayout(allPads().map((pad) => pad.name))),
-      );
+    /** The button that selects differs between makes, so it goes by the pad that was pressed. */
+    const actsAs = (pad: number, physical: GpButton) => {
+      const names = allPads().filter(({ id }) => id === pad);
+      const layout = detectLayout(names.map(({ name }) => name));
+      return actingButton(physical, confirmButton(cfgRef.current.confirm, layout));
+    };
+
+    const onButton = (pad: number, physical: GpButton, pressed: boolean) => {
+      const place = `${pad}:${physical}`;
+      const button = pressed ? actsAs(pad, physical) : acting.get(place);
+      if (!button) return;
+      if (pressed) {
+        acting.set(place, button);
+        noteGamepadInHand(pad);
+      } else acting.delete(place);
+      if (button === "south") setLiveSelect(pressed);
       if (!pressed) {
         stopRepeat(`btn:${button}`);
         const key = heldKeys.get(button);
@@ -322,7 +342,7 @@ export function useGamepad(): void {
           break;
         case "button":
           setLiveButton(p.button, p.pressed);
-          onButton(p.button, p.pressed);
+          onButton(p.id, p.button, p.pressed);
           break;
         case "axis":
           setLiveAxis(p.axis, p.value);
@@ -336,9 +356,9 @@ export function useGamepad(): void {
     });
 
     const stopWebSource = startWebGamepadSource({
-      onButton: (button, isPressed) => {
+      onButton: (button, isPressed, pad) => {
         setLiveButton(button, isPressed);
-        onButton(button, isPressed);
+        onButton(pad, button, isPressed);
       },
       onAxis: (axis, value) => {
         setLiveAxis(axis, value);

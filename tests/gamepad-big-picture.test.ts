@@ -5,7 +5,7 @@ import test from "node:test";
 import { createElement } from "react";
 import * as bigPicture from "../src/lib/big-picture.tsx";
 import * as layout from "../src/lib/gamepad/layout.ts";
-import { publishGamepads } from "../src/lib/gamepad/store.ts";
+import * as store from "../src/lib/gamepad/store.ts";
 import { useNewPad } from "../src/lib/gamepad/use-new-pad.ts";
 import { evaluateModule, withDomPage, type DomPage } from "./helpers/module-dom.ts";
 
@@ -118,8 +118,8 @@ test("a pad is news once, and again when the handheld changes its mode", () =>
       return null;
     };
     const connect = (...names: string[]) =>
-      act(() => publishGamepads(names.map((name, i) => ({ id: 1000 + i, name }))));
-    publishGamepads([{ id: 1000, name: "Built in" }]);
+      act(() => store.publishGamepads(names.map((name, i) => ({ id: 1000 + i, name }))));
+    store.publishGamepads([{ id: 1000, name: "Built in" }]);
     try {
       await render(createElement(Watch));
       assert.deepEqual(news, [], "there from the start");
@@ -136,11 +136,10 @@ test("a pad is news once, and again when the handheld changes its mode", () =>
 test("hints name the button that is printed on the connected pad", () =>
   withDomPage(async ({ render, act, document }) => {
     let controllerConfirm = "auto";
-    const pads = { names: [] as string[] };
     const { usePadButtons } = evaluateModule("src/lib/gamepad/use-pad-buttons.ts", {
       "@/lib/settings": { useSettings: () => ({ settings: { controllerConfirm } }) },
       "./layout": layout,
-      "./store": { useGamepads: () => pads.names.map((name) => ({ name })) },
+      "./store": store,
     });
     const Hint = () => {
       const pad = usePadButtons();
@@ -150,7 +149,7 @@ test("hints name the button that is printed on the connected pad", () =>
       return createElement("p", null, text);
     };
     const shows = async (names: string[], confirm = "auto") => {
-      pads.names = names;
+      await act(() => store.publishGamepads(names.map((name, id) => ({ id, name }))));
       controllerConfirm = confirm;
       await render(createElement(Hint, { key: names.join() + confirm }));
       await act(() => {});
@@ -162,6 +161,16 @@ test("hints name the button that is printed on the connected pad", () =>
     assert.equal(await shows(["Nintendo Switch Pro Controller"]), "A,B");
     assert.equal(await shows(["Nintendo Switch Pro Controller"], "south"), "B,A");
     assert.equal(await shows(["Xbox Wireless Controller"], "east"), "B,A");
+    // With several connected they follow the hand.
+    await shows(["DualSense Wireless Controller", "Nintendo Switch Pro Controller"]);
+    for (const [id, text] of [
+      [1, "A,B"],
+      [0, "×,○"],
+    ] as const) {
+      await act(() => store.noteGamepadInHand(id));
+      assert.equal(document.querySelector("p")!.textContent, text);
+    }
+    await act(() => store.publishGamepads([]));
   }));
 
 test("nothing but the reader asks the browser to announce pads", () => {

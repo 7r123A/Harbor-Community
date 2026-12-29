@@ -4,10 +4,17 @@ import type { GpAxis, GpButton } from "./protocol";
 export type LiveGamepad = {
   buttons: Partial<Record<GpButton, boolean>>;
   axes: Record<GpAxis, number>;
+  /** The button that selects is down. Which one that is depends on the pad it is on. */
+  select: boolean;
   seq: number;
 };
 
-const EMPTY: LiveGamepad = { buttons: {}, axes: { lx: 0, ly: 0, rx: 0, ry: 0 }, seq: 0 };
+const EMPTY: LiveGamepad = {
+  buttons: {},
+  axes: { lx: 0, ly: 0, rx: 0, ry: 0 },
+  select: false,
+  seq: 0,
+};
 let state: LiveGamepad = EMPTY;
 const listeners = new Set<() => void>();
 
@@ -17,24 +24,26 @@ function emit(): void {
 
 export function setLiveButton(button: GpButton, pressed: boolean): void {
   if (!!state.buttons[button] === pressed) return;
-  state = {
-    buttons: { ...state.buttons, [button]: pressed },
-    axes: state.axes,
-    seq: state.seq + 1,
-  };
+  state = { ...state, buttons: { ...state.buttons, [button]: pressed }, seq: state.seq + 1 };
+  emit();
+}
+
+export function setLiveSelect(pressed: boolean): void {
+  if (state.select === pressed) return;
+  state = { ...state, select: pressed, seq: state.seq + 1 };
   emit();
 }
 
 export function setLiveAxis(axis: GpAxis, value: number): void {
   const v = Math.max(-1, Math.min(1, value));
   if (Math.abs(state.axes[axis] - v) < 0.004) return;
-  state = { buttons: state.buttons, axes: { ...state.axes, [axis]: v }, seq: state.seq + 1 };
+  state = { ...state, axes: { ...state.axes, [axis]: v }, seq: state.seq + 1 };
   emit();
 }
 
 export function resetLiveGamepad(): void {
   if (state === EMPTY) return;
-  state = { buttons: {}, axes: { lx: 0, ly: 0, rx: 0, ry: 0 }, seq: state.seq + 1 };
+  state = { ...EMPTY, seq: state.seq + 1 };
   emit();
 }
 
@@ -57,6 +66,14 @@ export function useLiveButtons(): LiveGamepad["buttons"] {
     },
     () => state.buttons,
     () => EMPTY.buttons,
+  );
+}
+
+export function useLiveSelect(): boolean {
+  return useSyncExternalStore(
+    subscribeLive,
+    () => state.select,
+    () => false,
   );
 }
 

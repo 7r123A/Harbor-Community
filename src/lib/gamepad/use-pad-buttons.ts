@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useSettings } from "@/lib/settings";
-import { confirmButton, detectLayout, type Layout } from "./layout";
+import { confirmButton, type Layout } from "./layout";
 import type { FaceButton } from "./protocol";
-import { useGamepads } from "./store";
+import { useGamepadLayout } from "./store";
 
 export type PadButtons = {
   layout: Layout;
@@ -13,9 +13,8 @@ export type PadButtons = {
 
 /** What to name in a hint, or null while no controller is connected. */
 export function usePadButtons(): PadButtons | null {
-  const pads = useGamepads();
   const { settings } = useSettings();
-  const layout = detectLayout(pads.map((pad) => pad.name));
+  const layout = useGamepadLayout();
   const confirm = confirmButton(settings.controllerConfirm, layout);
   return useMemo(
     () => layout && { layout, select: confirm, back: confirm === "south" ? "east" : "south" },

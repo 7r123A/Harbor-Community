@@ -23,6 +23,7 @@ type FakePad = {
   buttons: { pressed: boolean; touched: boolean; value: number }[];
 };
 
+const NINTENDO = "Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)";
 const XBOX_MODE = "Xbox Wireless Controller (Vendor: 045e Product: 02e0)";
 const OTHER_MODE = "Handheld Gamepad (Vendor: 2020 Product: 0111)";
 
@@ -133,6 +134,31 @@ function page(userAgent: string, handlers: Partial<WebGamepadHandlers> = {}) {
     },
   };
 }
+
+test("a button belongs to the pad it was pressed on until it is let go", () => {
+  const told: string[] = [];
+  const at = page(ANDROID, {
+    onButton: (button, pressed, pad) => told.push(`${pad} ${button} ${pressed ? "down" : "up"}`),
+  });
+  try {
+    const [first, second] = [fakePad(XBOX_MODE), fakePad(NINTENDO, "standard", 1)];
+    at.plug(first);
+    at.plug(second);
+    at.run();
+    at.press(second, 0);
+    at.run();
+    at.press(first, 0);
+    at.run();
+    at.press(second, 0, false);
+    at.press(first, 1);
+    at.run();
+    at.press(first, 0, false);
+    at.run();
+    assert.deepEqual(told, ["1001 south down", "1000 east down", "1001 south up"]);
+  } finally {
+    at.close();
+  }
+});
 
 test("Android reads every pad itself, whichever mode the handheld is in", () => {
   const rule = webGamepadRule(ANDROID)!;

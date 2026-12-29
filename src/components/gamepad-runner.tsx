@@ -3,11 +3,12 @@ import { createPortal } from "react-dom";
 import { GamepadCursor } from "@/components/gamepad-cursor";
 import { tvHover } from "@/lib/keyboard-navigation";
 import { useGamepadCapture } from "@/lib/gamepad/capture";
-import { confirmButton, detectLayout } from "@/lib/gamepad/layout";
-import { liveAxes, subscribeLive, useLiveButtons } from "@/lib/gamepad/live";
+import { liveAxes, subscribeLive, useLiveButtons, useLiveSelect } from "@/lib/gamepad/live";
+import { playerKey } from "@/lib/gamepad/mapping";
 import { gamepadPointerActive, setGamepadPointer } from "@/lib/gamepad/pointer";
 import { useGamepads } from "@/lib/gamepad/store";
-import { CLOSE_CONTROLLER_KEYBOARD, useGamepad } from "@/lib/gamepad/use-gamepad";
+import { CLOSE_CONTROLLER_KEYBOARD, press, useGamepad } from "@/lib/gamepad/use-gamepad";
+import { isAndroid, isMobilePhoneLayout } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 
@@ -51,11 +52,7 @@ export function GamepadRunner() {
   const capturedRef = useRef(captured);
   capturedRef.current = captured;
   const padConnected = pads.length > 0;
-  const confirm = confirmButton(
-    settings.controllerConfirm,
-    detectLayout(pads.map((pad) => pad.name)),
-  );
-  const select = !!buttons[confirm];
+  const select = useLiveSelect();
 
   // Mirroring every :hover rule means walking every rule in every stylesheet. These styles
   // only do anything once a pad is driving hover, and re-running the walk per inserted
@@ -316,6 +313,15 @@ export function GamepadRunner() {
     }
     const stage = target?.closest<HTMLElement>("[data-player-click-stage]");
     if (stage) {
+      // On a phone a tap on the film only shows the controls. The button is still Play there.
+      const play =
+        isAndroid() &&
+        isMobilePhoneLayout() &&
+        playerKey("playerPlayPause", settings.hotkeys ?? {});
+      if (play) {
+        press("keydown", play);
+        return () => void press("keyup", play);
+      }
       stage.dispatchEvent(
         new MouseEvent("mousedown", {
           bubbles: true,

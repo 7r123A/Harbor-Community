@@ -54,6 +54,10 @@ function fixture() {
       },
     },
     "@tauri-apps/plugin-opener": { revealItemInDir: async () => {} },
+    "@/lib/download/active-transfers": {
+      bytesCame() {},
+      trackTransfer: (job: Promise<unknown>) => job,
+    },
     "@/lib/download/video-download": {
       startDownload: (
         id: string,

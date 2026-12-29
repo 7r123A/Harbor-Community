@@ -20,6 +20,7 @@ import {
   downloadsSnapshot,
   enqueueDownload,
 } from "@/lib/download/downloads-store";
+import { bytesCame, trackTransfer } from "./active-transfers";
 import { seasonPackFileMatchesEpisode, streamForSeasonPackEpisode } from "./season-pack";
 
 const MAX_CONCURRENT = 2;
@@ -169,7 +170,7 @@ async function downloadPackViaEngine(
   return result;
 }
 
-export async function downloadSeasonFromPack({
+async function runSeasonFromPack({
   meta,
   episodes,
   stream,
@@ -244,7 +245,7 @@ export async function downloadSeasonFromPack({
   return result;
 }
 
-export async function downloadSeasonPerEpisode({
+async function runSeasonPerEpisode({
   meta,
   episodes,
   addons,
@@ -298,9 +299,33 @@ export async function downloadSeasonPerEpisode({
           }
         }
         settled += 1;
+        bytesCame();
         onProgress?.(settled, targets.length);
       }),
     ),
   );
   return result;
+}
+
+type FromPack = Parameters<typeof runSeasonFromPack>[0];
+type PerEpisode = Parameters<typeof runSeasonPerEpisode>[0];
+
+// The whole season counts as one download, also while the next episode still looks for a source.
+export const downloadSeasonFromPack = (request: FromPack) => tracked(request, runSeasonFromPack);
+export const downloadSeasonPerEpisode = (request: PerEpisode) =>
+  tracked(request, runSeasonPerEpisode);
+
+/** Also stops from Android's notification, where the picker that started it may be gone. */
+function tracked<R extends { signal: AbortSignal }>(
+  request: R,
+  run: (request: R) => Promise<SeasonDownloadResult>,
+): Promise<SeasonDownloadResult> {
+  const own = new AbortController();
+  const stop = () => own.abort();
+  if (request.signal.aborted) stop();
+  request.signal.addEventListener("abort", stop, { once: true });
+  const job = run({ ...request, signal: own.signal }).finally(() =>
+    request.signal.removeEventListener("abort", stop),
+  );
+  return trackTransfer(job, stop);
 }

@@ -4,7 +4,7 @@ import { loadStoredSettings } from "../../settings/load";
 import { effectiveTmdbLanguage, get } from "./tmdb-client";
 import { tmdbBackdropUrl, tmdbPosterUrl } from "./tmdb-image-rungs";
 import { shouldUseEnglishTitle } from "./tmdb-title-fallback";
-import { aiPickTmdbTitle } from "../../metadata-ai-translation";
+import { aiPickTmdbTitle, freshness, isFresh, type Freshness } from "../../metadata-ai-translation";
 
 const PERSON_NAME_CACHE_MAX = 3000;
 const PERSON_CACHE_MAX = 10;
@@ -147,16 +147,17 @@ export function tmdbDepartmentLabelKey(department: string): string | undefined {
   return TMDB_DEPARTMENT_LABEL_KEYS[department];
 }
 
-const personCache = new Map<number, PersonDetail>();
+const personCache = new Map<number, { value: PersonDetail; fresh: Freshness }>();
 const personInflight = new Map<number, Promise<PersonDetail | null>>();
 
 export function tmdbPersonCached(personId: number): PersonDetail | undefined {
-  return personCache.get(personId);
+  const cached = personCache.get(personId);
+  return cached && isFresh(cached.fresh) ? cached.value : undefined;
 }
 
 export async function tmdbPerson(key: string, personId: number): Promise<PersonDetail | null> {
   if (!key) return null;
-  const cached = personCache.get(personId);
+  const cached = tmdbPersonCached(personId);
   if (cached) return cached;
   if (personInflight.has(personId)) return personInflight.get(personId)!;
   const p = fetchPerson(key, personId).finally(() => personInflight.delete(personId));
@@ -211,17 +212,21 @@ async function fetchPerson(key: string, personId: number): Promise<PersonDetail 
     }
   }
 
+  const fresh = freshness();
   const toCredit = async (c: any): Promise<PersonCredit> => ({
     id: c.id,
     mediaType: c.media_type,
-    title: await aiPickTmdbTitle({
-      localized: c.title ?? c.name ?? "",
-      original: c.original_title ?? c.original_name ?? "",
-      english: englishCreditNames.get(`${c.media_type}:${c.id}`),
-      originalLanguage: c.original_language,
-      targetLanguage: lang,
-      translateTitles: settings.translateTitles,
-    }),
+    title: await aiPickTmdbTitle(
+      {
+        localized: c.title ?? c.name ?? "",
+        original: c.original_title ?? c.original_name ?? "",
+        english: englishCreditNames.get(`${c.media_type}:${c.id}`),
+        originalLanguage: c.original_language,
+        targetLanguage: lang,
+        translateTitles: settings.translateTitles,
+      },
+      fresh,
+    ),
     poster: tmdbPosterUrl(c.poster_path),
     background: tmdbBackdropUrl(c.backdrop_path),
     releaseInfo: (c.release_date ?? c.first_air_date)?.slice(0, 4),
@@ -239,6 +244,10 @@ async function fetchPerson(key: string, personId: number): Promise<PersonDetail 
     genreIds: Array.isArray(c.genre_ids) ? c.genre_ids : undefined,
   });
 
+  const [cast, crew] = await Promise.all([
+    Promise.all(rawCast.map(toCredit)),
+    Promise.all(rawCrew.map(toCredit)),
+  ]);
   const detail: PersonDetail = {
     id: raw.id,
     name,
@@ -250,10 +259,10 @@ async function fetchPerson(key: string, personId: number): Promise<PersonDetail 
     profilePath: raw.profile_path ?? null,
     imdbId: raw.external_ids?.imdb_id ?? null,
     homepage: raw.homepage ?? null,
-    cast: await Promise.all(rawCast.map(toCredit)),
-    crew: await Promise.all(rawCrew.map(toCredit)),
+    cast,
+    crew,
   };
-  lruSet(personCache, personId, detail, PERSON_CACHE_MAX);
+  lruSet(personCache, personId, { value: detail, fresh }, PERSON_CACHE_MAX);
   return detail;
 }
 

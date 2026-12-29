@@ -29,4 +29,7 @@ test("the picked season belongs to its own title and only a change is announced"
   assert.equal(seasonPosterVersion(), version);
   assert.equal(shownSeason("kitsu:5:12"), 3);
   assert.equal(shownSeason("kitsu:6"), undefined);
+  // Its page closed: a play from Home must not take the pick of an old visit.
+  setShownSeason("kitsu:5", undefined);
+  assert.equal(shownSeason("kitsu:5"), undefined);
 });

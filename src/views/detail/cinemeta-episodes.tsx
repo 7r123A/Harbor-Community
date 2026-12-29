@@ -223,6 +223,8 @@ export function CinemetaEpisodes({
   useEffect(() => {
     setShownSeason(meta.id, active);
   }, [meta.id, active]);
+  // A later play from Home must not take the season this visit left behind.
+  useEffect(() => () => setShownSeason(meta.id, undefined), [meta.id]);
   const userPickedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const handledHeatmapJump = useRef(heatmapJump?.nonce ?? 0);

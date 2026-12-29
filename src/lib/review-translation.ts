@@ -22,6 +22,8 @@ export const GOOGLE_QUERY_BUDGET = 1800;
 const MAX_SPLITS = 3;
 const GOOGLE_CONCURRENCY = 4;
 const GOOGLE_RETRIES = 2;
+// More texts than this in one request take Google longer than a page waits for them.
+const GOOGLE_GROUP = 24;
 const RETRY_BASE_MS = 400;
 const AI_BATCH = 8;
 const CACHE_LIMIT = 500;
@@ -168,33 +170,15 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 type GoogleResult = { ok: true; text: string } | { ok: false; tooLong: boolean };
 
-async function googleRequest(text: string, target: string, source: string): Promise<GoogleResult> {
-  const params = new URLSearchParams({
-    client: "dict-chrome-ex",
-    sl: source,
-    tl: target,
-    q: text,
-  });
+type GoogleReply = { ok: true; data: unknown } | { ok: false; tooLong: boolean };
+
+/** Google answers one entry for each text it is sent. */
+async function googleFetch(texts: string[], target: string, source: string): Promise<GoogleReply> {
+  const params = new URLSearchParams({ client: "dict-chrome-ex", sl: source, tl: target });
+  for (const text of texts) params.append("q", text);
   for (let attempt = 0; ; attempt++) {
     const res = await withGoogleSlot(() => safeFetch(`${GOOGLE_URL}?${params}`)).catch(() => null);
-    if (res?.ok) {
-      const data = (await res.json().catch(() => null)) as unknown;
-      const first = Array.isArray(data) ? data[0] : null;
-      // With an explicit source language, Chrome returns a flat array of strings.
-      if (typeof first === "string") return { ok: true, text: first };
-      if (!Array.isArray(first)) return { ok: false, tooLong: false };
-      // [ "translated", "detected" ] from translate_a/t; older translate_a/single replies with
-      // an array of [translated, original, ...] segments.
-      if (typeof first[0] === "string") return { ok: true, text: first[0] };
-      if (Array.isArray(first[0]))
-        return {
-          ok: true,
-          text: first
-            .map((segment) => (Array.isArray(segment) ? String(segment[0] ?? "") : ""))
-            .join(""),
-        };
-      return { ok: false, tooLong: false };
-    }
+    if (res?.ok) return { ok: true, data: (await res.json().catch(() => null)) as unknown };
     const status = res?.status ?? 0;
     if (status === 400 || status === 413 || status === 414) return { ok: false, tooLong: true };
     // Rate limits, server errors and dropped connections get a couple of spaced-out retries.
@@ -204,13 +188,35 @@ async function googleRequest(text: string, target: string, source: string): Prom
   }
 }
 
+async function googleRequest(text: string, target: string, source: string): Promise<GoogleResult> {
+  const reply = await googleFetch([text], target, source);
+  if (!reply.ok) return reply;
+  const first = Array.isArray(reply.data) ? reply.data[0] : null;
+  // With an explicit source language, Chrome returns a flat array of strings.
+  if (typeof first === "string") return { ok: true, text: first };
+  if (!Array.isArray(first)) return { ok: false, tooLong: false };
+  // [ "translated", "detected" ] from translate_a/t; older translate_a/single replies with
+  // an array of [translated, original, ...] segments.
+  if (typeof first[0] === "string") return { ok: true, text: first[0] };
+  if (Array.isArray(first[0]))
+    return {
+      ok: true,
+      text: first
+        .map((segment) => (Array.isArray(segment) ? String(segment[0] ?? "") : ""))
+        .join(""),
+    };
+  return { ok: false, tooLong: false };
+}
+
+// Google names Simplified Chinese "zh-CN".
+const googleTarget = (to: UiLanguage) => (to === "zh" ? "zh-CN" : to);
+
 async function googleTranslate(
   text: string,
   to: UiLanguage,
   sourceLanguage: string,
 ): Promise<string | null> {
-  // Google names Simplified Chinese "zh-CN".
-  const target = to === "zh" ? "zh-CN" : to;
+  const target = googleTarget(to);
   const source = wellFormed(text);
   const translateChunk = async (
     chunk: string,
@@ -245,6 +251,47 @@ async function pool<T>(items: T[], limit: number, task: (item: T) => Promise<voi
     while (next < items.length) await task(items[next++]!);
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+async function googleTranslateGroup(texts: string[], to: UiLanguage): Promise<(string | null)[]> {
+  const alone = (text: string) => googleTranslate(text, to, "auto").catch(() => null);
+  if (texts.length === 1) return [await alone(texts[0]!)];
+  const reply = await googleFetch(texts.map(wellFormed), googleTarget(to), "auto");
+  if (!reply.ok) return reply.tooLong ? Promise.all(texts.map(alone)) : texts.map(() => null);
+  const data = Array.isArray(reply.data) ? reply.data : [];
+  if (data.length !== texts.length) return texts.map(() => null);
+  return data.map((entry: unknown) => {
+    const answer: unknown = Array.isArray(entry) ? entry[0] : entry;
+    return typeof answer === "string" ? answer : null;
+  });
+}
+
+/**
+ * Short texts, such as the titles of a row, sent to Google many to a request instead of one
+ * each. `onAnswer` hears every request's answers, all null for one that failed.
+ */
+export function googleTranslateTogether(
+  texts: string[],
+  to: UiLanguage,
+  onAnswer: (answers: (string | null)[]) => void,
+): Array<Promise<string | null>> {
+  const groups: string[][] = [];
+  let room = 0;
+  for (const text of texts) {
+    const size = encodedLength(wellFormed(text)) + "&q=".length;
+    const open = groups.at(-1);
+    if (open && size <= room && open.length < GOOGLE_GROUP) open.push(text);
+    else {
+      groups.push([text]);
+      room = GOOGLE_QUERY_BUDGET;
+    }
+    room -= size;
+  }
+  return groups.flatMap((group) => {
+    const request = googleTranslateGroup(group, to);
+    void request.then(onAnswer);
+    return group.map((_, i) => request.then((translated) => translated[i] ?? null));
+  });
 }
 
 /** Translates tagged texts with the AI provider; `instructions` must describe the <rN> tags. */

@@ -34,12 +34,12 @@ function trim(map: Map<string, unknown>): void {
   while (map.size > MAX_TITLES) map.delete(map.keys().next().value!);
 }
 
-/** The season picked on a title's page. */
-export function setShownSeason(metaId: string, season: number): void {
+/** The season picked on a title's page, or undefined once that page is closed. */
+export function setShownSeason(metaId: string, season: number | undefined): void {
   const key = posterMetaKey(metaId);
   if (!key || shownSeasons.get(key) === season) return;
   shownSeasons.delete(key);
-  shownSeasons.set(key, season);
+  if (season !== undefined) shownSeasons.set(key, season);
   trim(shownSeasons);
   notify();
 }
@@ -80,15 +80,6 @@ export function registerSeasonPosters(
     }
   }
   if (changed) notify();
-}
-
-export function registerSeasonPoster(
-  metaIds: Array<string | undefined>,
-  season: number | null | undefined,
-  url: string | null | undefined,
-): void {
-  if (season == null || !Number.isInteger(season) || season < 0 || !url) return;
-  registerSeasonPosters(metaIds, { [season]: url });
 }
 
 /** The best known poster for one season, from the first id that has it. */

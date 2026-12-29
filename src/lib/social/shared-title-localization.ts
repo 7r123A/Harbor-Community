@@ -8,7 +8,11 @@ import {
   tmdbEnglishTranslation,
   type TmdbTranslations,
 } from "@/lib/providers/tmdb/tmdb-title-fallback";
-import { aiPickTmdbTitle, aiTranslateOverview } from "@/lib/metadata-ai-translation";
+import {
+  aiPickTmdbOverview,
+  aiPickTmdbTitle,
+  aiTranslateOverview,
+} from "@/lib/metadata-ai-translation";
 import { pickLocalizedText } from "@/lib/localized-text";
 import { isTextInLanguage } from "@/lib/episode-text-language";
 
@@ -102,6 +106,11 @@ export async function localizeSharedTitle(
     ];
     if (!sourceNames.some((name) => name && names.has(key(name)))) return patch;
   }
+  const english = tmdbEnglishTranslation(raw.translations)?.overview;
+  // Asked for next to the name, so a slow translator is waited for once.
+  const tmdbOverview = preferences.translateDescriptions
+    ? aiPickTmdbOverview(raw.overview, english, { language })
+    : null;
   if (preferences.translateTitles) {
     const name = await aiPickTmdbTitle({
       localized: raw.title || raw.name || "",
@@ -113,20 +122,15 @@ export async function localizeSharedTitle(
     });
     if (name) patch.name = name;
   }
-  if (preferences.translateDescriptions) {
-    const englishOverview = tmdbEnglishTranslation(raw.translations)?.overview?.trim();
+  if (tmdbOverview) {
     const overview = pickLocalizedText(
       [
         { text: meta.description || "", score: 1 },
-        { text: raw.overview || "", score: 2 },
+        { text: await tmdbOverview, score: 2 },
       ],
       { lang: language },
     );
-    const translated = await aiTranslateOverview(overview, {
-      language,
-      englishFallback: !!englishOverview && overview?.trim() === englishOverview,
-    });
-    patch.description = translated || overview;
+    patch.description = (await aiTranslateOverview(overview, { language })) || overview;
   }
   return patch;
 }

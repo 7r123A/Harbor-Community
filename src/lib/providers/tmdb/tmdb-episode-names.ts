@@ -1,6 +1,7 @@
 import { lruSet } from "@/lib/cache";
 import { onMediaCacheClear, mediaCacheGeneration, MEDIA_TTL } from "@/lib/media-cache";
 import { registerCache } from "@/lib/memory-profiler";
+import { freshness, isFresh, type Freshness } from "@/lib/metadata-ai-translation";
 import { isGenericEpisodeName } from "../anime-episode-build";
 import { tmdbSeasonEpisodes } from "./tmdb-details";
 import { tmdbIdFromImdb } from "./tmdb-imdb-resolve";
@@ -9,7 +10,10 @@ import { tmdbStillUrl } from "./tmdb-image-rungs";
 import type { TmdbEpisodeText } from "./tmdb-episode-name-merge";
 
 const NAMES_MAX = 120;
-const namesCache = new Map<string, { value: Map<number, TmdbEpisodeText>; expires: number }>();
+const namesCache = new Map<
+  string,
+  { value: Map<number, TmdbEpisodeText>; expires: number; fresh: Freshness }
+>();
 const inflight = new Map<string, Promise<Map<number, TmdbEpisodeText>>>();
 onMediaCacheClear(() => {
   namesCache.clear();
@@ -36,13 +40,17 @@ export async function tmdbEpisodeNames(
   if (!key || !metaId || season < 1) return NO_NAMES;
   const cacheKey = `${key}:${metaId}:${season}:${effectiveTmdbLanguage() || "en"}`;
   const hit = namesCache.get(cacheKey);
-  if (hit && hit.expires > Date.now()) return hit.value;
+  if (hit && hit.expires > Date.now() && isFresh(hit.fresh)) return hit.value;
   const running = inflight.get(cacheKey);
   if (running) return running;
   const generation = mediaCacheGeneration();
+  const fresh = freshness();
   const run = (async () => {
     const tvId = await seriesTvId(key, metaId).catch(() => null);
-    const raw = tvId == null ? [] : await tmdbSeasonEpisodes(key, tvId, season).catch(() => []);
+    const raw =
+      tvId == null
+        ? []
+        : await tmdbSeasonEpisodes(key, tvId, season, undefined, { fresh }).catch(() => []);
     const out = new Map<number, TmdbEpisodeText>();
     for (const e of raw) {
       const name = e.name?.trim() ?? "";
@@ -58,7 +66,7 @@ export async function tmdbEpisodeNames(
       lruSet(
         namesCache,
         cacheKey,
-        { value: out, expires: Date.now() + MEDIA_TTL.recent },
+        { value: out, expires: Date.now() + MEDIA_TTL.recent, fresh },
         NAMES_MAX,
       );
     return out;

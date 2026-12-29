@@ -14,6 +14,7 @@ export function useLocalizedOverview(meta: Meta, resolveImdb = false): string | 
       key: settings.tmdbKey,
       language: settings.tmdbLanguage || "en",
       enabled: settings.translateDescriptions !== false,
+      translateMissing: settings.translateMissingText,
       resolveImdb,
     }),
     [
@@ -22,6 +23,7 @@ export function useLocalizedOverview(meta: Meta, resolveImdb = false): string | 
       settings.tmdbKey,
       settings.tmdbLanguage,
       settings.translateDescriptions,
+      settings.translateMissingText,
       resolveImdb,
     ],
   );
@@ -48,7 +50,8 @@ export function useLocalizedOverview(meta: Meta, resolveImdb = false): string | 
       const overview = await tmdbMetadataOverview(request.key, id, request.language);
       if (alive) setResolved({ request, overview });
     })().catch(() => {
-      /* Keep catalog text when localization is unavailable. */
+      // Keep catalog text when localization is unavailable; the translator may still know it.
+      if (alive) setResolved({ request, overview: undefined });
     });
     return () => {
       alive = false;
@@ -66,7 +69,7 @@ export function useLocalizedOverview(meta: Meta, resolveImdb = false): string | 
     if (!request.enabled || localized?.trim() || !meta.description?.trim()) return;
     if (canResolve && resolved?.request !== request) return;
     let alive = true;
-    void aiTranslateOverview(meta.description, { language: request.language })
+    void aiTranslateOverview(meta.description, { language: request.language, patient: true })
       .then((text) => {
         if (alive && text?.trim() && text.trim() !== meta.description?.trim()) {
           setAiFallback({ request, text: text.trim() });

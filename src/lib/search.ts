@@ -404,6 +404,7 @@ export async function searchAll(
     };
   }
   let enNameById: Map<number, string> | null = null;
+  const enOverviewById = new Map<number, string>();
   if (english) {
     const en = await english;
     signal?.throwIfAborted();
@@ -412,6 +413,8 @@ export async function searchAll(
       for (const r of en.results) {
         const n = (r as { title?: string; name?: string }).title ?? (r as { name?: string }).name;
         if (typeof r.id === "number" && n) enNameById.set(r.id, n);
+        const overview = (r as { overview?: string }).overview?.trim();
+        if (typeof r.id === "number" && overview) enOverviewById.set(r.id, overview);
       }
     }
   }
@@ -494,6 +497,11 @@ export async function searchAll(
       })
     );
   };
+  // TMDB leaves an overview empty when the language has none; its English one is translated then.
+  const overviewEntry = (raw: RawMovie | RawSeries) => ({
+    text: raw.overview?.trim() || enOverviewById.get(raw.id),
+    englishFallback: !raw.overview?.trim(),
+  });
   const [movieTitles, seriesTitles, movieOverviews, seriesOverviews] = await Promise.all([
     aiTranslateTitles(
       movies.map((m, i) => ({
@@ -509,27 +517,23 @@ export async function searchAll(
       })),
       metadataLanguage,
     ),
-    aiTranslateOverviews(
-      movies.map((m) => ({ text: m.description })),
-      metadataLanguage,
-    ),
-    aiTranslateOverviews(
-      series.map((m) => ({ text: m.description })),
-      metadataLanguage,
-    ),
+    aiTranslateOverviews(movieRaws.map(overviewEntry), metadataLanguage),
+    aiTranslateOverviews(seriesRaws.map(overviewEntry), metadataLanguage),
   ]);
   const applyTranslation = (
     metas: Meta[],
+    raws: Array<RawMovie | RawSeries>,
     titles: Array<string | undefined>,
     overviews: Array<string | undefined>,
   ): void => {
     metas.forEach((meta, i) => {
-      if (titles[i] && titles[i] !== meta.name) meta.name = titles[i]!;
-      if (overviews[i] && overviews[i] !== meta.description) meta.description = overviews[i];
+      if (titles[i]) meta.name = titles[i]!;
+      const overview = overviews[i];
+      if (overview && overview !== enOverviewById.get(raws[i]!.id)) meta.description = overview;
     });
   };
-  applyTranslation(movies, movieTitles, movieOverviews);
-  applyTranslation(series, seriesTitles, seriesOverviews);
+  applyTranslation(movies, movieRaws, movieTitles, movieOverviews);
+  applyTranslation(series, seriesRaws, seriesTitles, seriesOverviews);
 
   people.sort((a, b) => b.popularity - a.popularity);
 
@@ -537,17 +541,10 @@ export async function searchAll(
   const winner: Watchable | null = topRaw;
   if (winner) {
     const isMovie = winner.media_type === "movie";
+    // The winner is one of the rows above, so its texts were already waited for.
     const winnerMeta = isMovie
-      ? movieMeta(winner as RawMovie, enNameById?.get(winner.id), metadataLanguage)
-      : seriesMeta(winner as RawSeries, enNameById?.get(winner.id), metadataLanguage);
-    const [winnerTitle, winnerOverview] = await Promise.all([
-      aiTranslateTitles(
-        [{ text: winnerMeta.name, englishFallback: englishFallbackFor(winner, winnerMeta) }],
-        metadataLanguage,
-      ).then((list) => list[0]),
-      aiTranslateOverviews([{ text: winner.overview }], metadataLanguage).then((list) => list[0]),
-    ]);
-    if (winnerTitle && winnerTitle !== winnerMeta.name) winnerMeta.name = winnerTitle;
+      ? { ...movies[movieRaws.indexOf(winner as RawMovie)]! }
+      : { ...series[seriesRaws.indexOf(winner as RawSeries)]! };
     topMatch = {
       kind: isMovie ? "movie" : "series",
       meta: winnerMeta,
@@ -555,7 +552,7 @@ export async function searchAll(
       backdrop: winner.backdrop_path
         ? `https://image.tmdb.org/t/p/w1280${winner.backdrop_path}`
         : undefined,
-      overview: winnerOverview ?? winner.overview,
+      overview: winnerMeta.description ?? winner.overview,
       voteAverage: winner.vote_average,
     };
   }

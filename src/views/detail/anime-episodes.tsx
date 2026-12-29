@@ -408,6 +408,8 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
   useEffect(() => {
     if (pageSeason != null) setShownSeason(meta.id, pageSeason);
   }, [meta.id, pageSeason]);
+  // A later play from Home must not take the season this visit left behind.
+  useEffect(() => () => setShownSeason(meta.id, undefined), [meta.id]);
   const premiereEntry = useMemo(() => {
     if (
       tvdbPanel.panel?.activeType !== "aired" ||

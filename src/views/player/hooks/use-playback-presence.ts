@@ -10,7 +10,6 @@ import type { PlayerSnapshot } from "@/lib/player/bridge";
 import type { PlayerSrc } from "@/lib/view";
 import {
   lookupSeasonPoster,
-  registerSeasonPoster,
   registerSeasonPosters,
   seasonPosterVersion,
   shownSeason,
@@ -22,8 +21,10 @@ import { meta as cinemetaMeta } from "@/lib/cinemeta";
 import { imdbEpisodeId } from "@/lib/episode-reviews";
 import { harborImdbEpisodes, harborImdbEpisodesCached } from "@/lib/providers/harbor-imdb";
 import { useSettings } from "@/lib/settings";
+import type { DiscordLinkSite } from "@/lib/discord/title-profiles";
 import { useDiscordCardOn } from "@/lib/discord/account-link";
-import { tmdbFromImdbCached, tmdbIdFromImdb } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
+import { cardTmdbId } from "@/lib/discord/card-tmdb-id";
+import { tmdbFromImdbCached } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
 import { effectiveTmdbLanguage } from "@/lib/providers/tmdb/tmdb-client";
 import { tmdbLiteMeta, tmdbMetadataOverview } from "@/lib/providers/tmdb/tmdb-lite";
 import { get as tmdbGet } from "@/lib/providers/tmdb/tmdb-client";
@@ -37,11 +38,11 @@ import {
 import { aiTranslateOverview, aiTranslateTitle } from "@/lib/metadata-ai-translation";
 import { isGenericEpisodeName } from "@/lib/providers/anime-episode-build";
 import { tmdbEpisodeNames } from "@/lib/providers/tmdb/tmdb-episode-names";
-import { tmdbSearchTitle } from "@/lib/providers/tmdb/tmdb-catalogs";
 
 const POSITION_REFRESH_MS = 30000;
 const SEEK_DRIFT_SEC = 5;
 const ANIME_META_ID = /^(kitsu|mal|anilist):/;
+const linksByEpisodeId = (site: DiscordLinkSite) => site === "imdb" || site === "tmdb";
 
 export function usePlaybackPresence(params: {
   src: PlayerSrc;
@@ -60,8 +61,18 @@ export function usePlaybackPresence(params: {
   );
   // An anime episode can carry its provider's season number, which differs from the one
   // picked on the title's page, so its card uses the picked season.
-  const pickedSeason = isAnimeId(src.meta.id ?? "") ? shownSeason(src.meta.id) : undefined;
-  const cardSeason = pickedSeason ?? src.episode?.imdbSeason ?? season;
+  // The pick belongs to the season that was started from there: playing on into the next one
+  // leaves it behind.
+  const ownSeason = src.episode?.imdbSeason ?? season;
+  const [started, setStarted] = useState({ id: src.meta.id, season: ownSeason });
+  useEffect(() => {
+    setStarted((last) => (last.id === src.meta.id ? last : { id: src.meta.id, season: ownSeason }));
+  }, [src.meta.id, ownSeason]);
+  const pickedSeason =
+    isAnimeId(src.meta.id ?? "") && (started.season === ownSeason || started.id !== src.meta.id)
+      ? shownSeason(src.meta.id)
+      : undefined;
+  const cardSeason = pickedSeason ?? ownSeason;
   const seasonPosterMap = src.meta.seasonPosters ?? src.meta.app_extras?.seasonPosters;
   const metaIds = useMemo(
     () => [src.meta.id, src.imdbId, src.meta.imdb_id, src.episode?.sourceMetaId],
@@ -114,6 +125,16 @@ export function usePlaybackPresence(params: {
       (settings.discordTitleProfilesEnabled &&
         settings.discordTitleProfiles.some((profile) => profile.showDescription)));
 
+  // Harbor and SIMKL link an episode through its show's id; the other sites may need its own.
+  const wantsEpisodeId =
+    cardOn &&
+    ((settings.discordShowEpisodeLinkButton && linksByEpisodeId(settings.discordLinkSite)) ||
+      (settings.discordTitleProfilesEnabled &&
+        settings.discordTitleProfiles.some(
+          (profile) =>
+            (profile.showEpisodeLink ?? profile.showLinks) && linksByEpisodeId(profile.linkSite),
+        )));
+
   // Playing from Home carries an English title and overview. Resolve the localized
   // ones from TMDB so the card matches the detail page when a non-English
   // metadata language is selected.
@@ -148,7 +169,7 @@ export function usePlaybackPresence(params: {
     const raw = (preferredTitle ?? src.meta.name ?? "").trim();
     if (!raw) return;
     let cancelled = false;
-    void aiTranslateTitle(raw, { language: targetLanguage })
+    void aiTranslateTitle(raw, { language: targetLanguage, patient: true })
       .then((text) => {
         if (!cancelled && text?.trim() && text.trim() !== raw) {
           setTranslatedShowTitle(text.trim());
@@ -167,7 +188,7 @@ export function usePlaybackPresence(params: {
     if (!cardOn || targetBase === "en" || !episodeNameSource) return;
     if (isGenericEpisodeName(episodeNameSource)) return;
     let cancelled = false;
-    void aiTranslateTitle(episodeNameSource, { language: targetLanguage })
+    void aiTranslateTitle(episodeNameSource, { language: targetLanguage, patient: true })
       .then((text) => {
         if (!cancelled && text?.trim()) setTranslatedEpisodeTitle(text.trim());
       })
@@ -181,7 +202,7 @@ export function usePlaybackPresence(params: {
     setTranslatedEpisodeOverview(null);
     if (!cardOn || targetBase === "en" || !wantsDescription || !episodeOverviewSource) return;
     let cancelled = false;
-    void aiTranslateOverview(episodeOverviewSource, { language: targetLanguage })
+    void aiTranslateOverview(episodeOverviewSource, { language: targetLanguage, patient: true })
       .then((text) => {
         if (!cancelled && text?.trim()) setTranslatedEpisodeOverview(text.trim());
       })
@@ -263,16 +284,15 @@ export function usePlaybackPresence(params: {
   // Playing straight from Home can carry an episode without its description. Ask the
   // cached metadata for that episode's overview so the second Discord line still fills.
   useEffect(() => {
-    const metaId = src.meta.id ?? "";
     const s = src.episode?.imdbSeason ?? season;
     const e = src.episode?.imdbEpisode ?? episode;
     setFetchedOverview(null);
     if (!wantsDescription) return;
     if (s == null || e == null) return;
     if (src.episode?.overview?.trim()) return;
-    if (!metaId.startsWith("tt")) return;
+    if (!resolvedImdbId) return;
     let cancelled = false;
-    void cinemetaMeta(src.meta.type === "movie" ? "movie" : "series", metaId)
+    void cinemetaMeta(src.meta.type === "movie" ? "movie" : "series", resolvedImdbId)
       .then((m) => {
         if (cancelled || !m?.videos) return;
         const video = m.videos.find((v) => v.season === s && v.episode === e);
@@ -287,7 +307,7 @@ export function usePlaybackPresence(params: {
     };
   }, [
     wantsDescription,
-    src.meta.id,
+    resolvedImdbId,
     src.meta.type,
     src.episode?.overview,
     src.episode?.imdbSeason,
@@ -484,7 +504,7 @@ export function usePlaybackPresence(params: {
       src.meta.imdb_id?.startsWith("tt") ? src.meta.imdb_id.split(":")[0] : undefined,
     ];
     if (epImdb && !seriesIds.includes(epImdb)) return;
-    if (!cardOn || !seriesId || s == null || e == null) return;
+    if (!wantsEpisodeId || !seriesId || s == null || e == null) return;
     let cancelled = false;
     void imdbEpisodeId(seriesId, s, e)
       .then((id) => {
@@ -497,7 +517,7 @@ export function usePlaybackPresence(params: {
       cancelled = true;
     };
   }, [
-    cardOn,
+    wantsEpisodeId,
     resolvedImdbId,
     src.meta.id,
     src.meta.imdb_id,
@@ -512,55 +532,47 @@ export function usePlaybackPresence(params: {
   // A TMDB button needs the title's TMDB id, which a Cinemeta meta does not carry.
   useEffect(() => {
     const metaId = src.meta.id ?? "";
-    setTmdbId(metaId.startsWith("tmdb:") ? metaId : null);
-    if (!cardOn || !settings.tmdbKey) return;
-    if (metaId.startsWith("tmdb:")) return;
-    if (metaId.startsWith("tt")) {
-      const baseImdb = metaId.split(":")[0];
-      const cached = tmdbFromImdbCached(baseImdb);
-      if (cached !== undefined) {
-        setTmdbId(cached);
-        return;
-      }
-      let cancelled = false;
-      void tmdbIdFromImdb(
-        settings.tmdbKey,
-        baseImdb,
-        src.meta.type === "series" ? "series" : "movie",
-      )
-        .then((id) => {
-          if (!cancelled && id) setTmdbId(id);
-        })
-        .catch(() => {
-          /* no TMDB id: the button falls back to the other site */
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
-    if (metaId.startsWith("kitsu:")) {
-      const title = (src.meta.name ?? "").trim();
-      if (!title) return;
-      const year =
-        typeof src.meta.releaseInfo === "string"
-          ? Number(src.meta.releaseInfo.slice(0, 4))
-          : undefined;
-      let cancelled = false;
-      void tmdbSearchTitle(settings.tmdbKey, "series", title, year)
-        .then((meta) => {
-          if (!cancelled && meta?.id) {
-            const numeric = String(meta.id).split(":").pop();
-            if (numeric && /^\d+$/.test(numeric)) setTmdbId(`tmdb:tv:${numeric}`);
-          }
-        })
-        .catch(() => {
-          /* no TMDB id: the button falls back to the other site */
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
-  }, [cardOn, src.meta.id, src.meta.name, src.meta.type, src.meta.releaseInfo, settings.tmdbKey]);
+    const imdbId = [metaId, src.imdbId, src.meta.imdb_id]
+      .find((id) => id?.startsWith("tt"))
+      ?.split(":")[0];
+    const known = metaId.startsWith("tmdb:")
+      ? metaId
+      : cardOn && settings.tmdbKey && imdbId
+        ? tmdbFromImdbCached(imdbId)
+        : undefined;
+    setTmdbId(known ?? null);
+    // TMDB may not list an anime under its IMDb id, so a remembered "none" still leaves its name.
+    if (!cardOn || !settings.tmdbKey || known) return;
+    let cancelled = false;
+    void cardTmdbId(
+      settings.tmdbKey,
+      {
+        id: metaId,
+        type: src.meta.type,
+        name: src.meta.name,
+        releaseInfo: src.meta.releaseInfo,
+      },
+      imdbId,
+    )
+      .then((id) => {
+        if (!cancelled && id) setTmdbId(id);
+      })
+      .catch(() => {
+        /* no TMDB id: the button falls back to the other site */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    cardOn,
+    src.meta.id,
+    src.meta.name,
+    src.meta.type,
+    src.meta.releaseInfo,
+    src.imdbId,
+    src.meta.imdb_id,
+    settings.tmdbKey,
+  ]);
 
   // Each season can carry its own poster. Fetch it from TMDB so the Discord
   // cover changes when the season changes, instead of keeping the show poster.
@@ -578,7 +590,12 @@ export function usePlaybackPresence(params: {
         const match = data.seasons.find((x: any) => x.season_number === s);
         const url = tmdbPosterUrl(match?.poster_path ?? null);
         if (url) {
-          registerSeasonPoster([src.meta.id, src.imdbId, src.meta.imdb_id], s, url);
+          // The title's page may have picked another poster for this season; that one stays.
+          registerSeasonPosters(
+            [src.meta.id, src.imdbId, src.meta.imdb_id],
+            { [s]: url },
+            { fill: true },
+          );
           setSeasonPosterUrl(url);
         }
       })

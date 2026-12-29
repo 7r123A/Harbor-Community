@@ -1603,10 +1603,15 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
     .fixed *
   ) {
   --harbor-phone-scroll-end: calc(
-    var(--harbor-phone-nav-height) + var(--harbor-music-dock, 0px) + 12px
+    var(--harbor-phone-nav-height) + var(--harbor-music-dock, 0px) +
+      var(--harbor-remote-button, 0px) + 12px
   );
   padding-block-end: var(--harbor-phone-scroll-end);
   scroll-padding-block-end: var(--harbor-phone-scroll-end);
+}
+/* On a narrow phone the button of the remote would cover a part of them. */
+html[data-harbor-phone-nav] [data-floating-page-actions] {
+  margin-block-end: var(--harbor-remote-button, 0px);
 }
 
 /* Held above the tab bar this strip covered the settings behind it, and its buttons ran

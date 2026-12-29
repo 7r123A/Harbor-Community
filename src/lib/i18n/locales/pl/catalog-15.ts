@@ -408,6 +408,8 @@ const catalog15: Record<string, string> = {
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "Korzystasz z najnowszej kompilacji. W miarę wydawania nowych wersji wcześniejsze kompilacje będą pojawiać się tutaj.",
   "You're on the latest version.": "Masz najnowszą wersję.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} jest już dostępny, ale nie ma jeszcze wersji na to urządzenie.",
   "You're set.": "Wszystko gotowe.",
   "You've hidden every catalog that matched.": "Wszystkie pasujące katalogi są ukryte.",
   "You've hidden the one catalog that matched.": "Jedyny pasujący katalog jest ukryty.",
@@ -640,6 +642,7 @@ const catalog15: Record<string, string> = {
   "checking now": "trwa sprawdzanie",
   "checking other sources": "sprawdzanie innych źródeł",
   "checks any moment": "sprawdzi lada chwila",
+  "waits for the connection": "czeka na połączenie",
   "checks in {count}d": "sprawdzi za {count} dni",
   "checks in {count}h": "sprawdzi za {count} godz.",
   "checks in {count}m": "sprawdzi za {count} min",

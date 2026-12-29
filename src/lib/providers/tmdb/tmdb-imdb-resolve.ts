@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { lruSet } from "../../cache";
+import { isKeyRefused } from "./refused-key";
 import { get } from "./tmdb-client";
+
+type TitleType = "movie" | "series";
 
 const IMDB_CACHE_MAX = 3000;
 const IMDB_CACHE_KEY = "harbor.tmdb.imdb.v1";
@@ -11,8 +14,14 @@ let imdbLoaded = false;
 let imdbSaveTimer: number | null = null;
 
 const RETRY_MS = 60_000;
+// Longer than RETRY_MS, so that everything that failed together may be asked again by then.
+const RETRY_SHOWN_MS = 90_000;
+const RETRY_SHOWN_MAX_MS = 16 * RETRY_SHOWN_MS;
 /** Ids TMDB gave no answer about. They count as "none", so that nothing on screen waits for them. */
-const unanswered = new Map<string, { key: string; retryAt: number }>();
+const unanswered = new Map<string, { key: string; retryAt: number; type?: TitleType }>();
+let retryTimer: number | null = null;
+let retryWait = RETRY_SHOWN_MS;
+let watchingConnection = false;
 
 function known(ids: Map<string, string | null>, id: string): string | null | undefined {
   const value = ids.get(id);
@@ -25,10 +34,47 @@ function failedLately(id: string, key: string): boolean {
   return miss?.key === key && miss.retryAt > Date.now();
 }
 
-function noAnswer(id: string, key: string, notify: (id: string) => void): null {
-  lruSet(unanswered, id, { key, retryAt: Date.now() + RETRY_MS }, IMDB_CACHE_MAX);
+function noAnswer(
+  id: string,
+  key: string,
+  notify: (id: string) => void,
+  type?: TitleType,
+): undefined {
+  lruSet(unanswered, id, { key, retryAt: Date.now() + RETRY_MS, type }, IMDB_CACHE_MAX);
   notify(id);
-  return null;
+  retryLater();
+}
+
+function answered(id: string) {
+  unanswered.delete(id);
+  retryWait = RETRY_SHOWN_MS;
+}
+
+const onScreen = (id: string) => imdbSubs.has(id) || tmdbSubs.has(id);
+
+function retryLater() {
+  if (!watchingConnection) {
+    watchingConnection = true;
+    window.addEventListener?.("online", () => {
+      for (const miss of unanswered.values()) miss.retryAt = 0;
+      retryWait = RETRY_SHOWN_MS;
+      retryShown();
+    });
+  }
+  retryTimer ??= window.setTimeout(() => {
+    retryTimer = null;
+    retryWait = Math.min(retryWait * 2, RETRY_SHOWN_MAX_MS);
+    retryShown();
+  }, retryWait);
+}
+
+/** Cards look an id up once, so without this they keep the plain poster and no rating until reopened. */
+function retryShown() {
+  for (const [id, { key, type }] of unanswered) {
+    if (!onScreen(id) || isKeyRefused(key)) continue;
+    if (failedLately(id, key)) retryLater();
+    else void (id.startsWith("tt") ? tmdbIdFromImdb(key, id, type) : tmdbImdbId(key, id));
+  }
 }
 
 /** Only real ids: "none" is asked for again after a restart, as TMDB may have the id by now. */
@@ -115,24 +161,33 @@ export async function tmdbImdbId(key: string, metaId: string): Promise<string | 
   loadImdbCache();
   const cached = imdbCache.get(metaId);
   if (cached !== undefined || failedLately(metaId, key)) return cached ?? null;
-  if (inflightImdb.has(metaId)) return inflightImdb.get(metaId)!;
+  const request = `${key} ${metaId}`;
+  if (inflightImdb.has(request)) return inflightImdb.get(request)!;
   const p = (async () => {
     const data = await get<{ imdb_id?: string | null }>(key, `${kind}/${id}/external_ids`);
-    if (!data) return noAnswer(metaId, key, notifyImdb);
+    if (!data) return noAnswer(metaId, key, notifyImdb) ?? null;
+    answered(metaId);
     const imdb = data.imdb_id?.startsWith("tt") ? data.imdb_id : null;
     lruSet(imdbCache, metaId, imdb, IMDB_CACHE_MAX);
     persistImdbSoon();
     notifyImdb(metaId);
+    if (imdb && !tmdbFromImdbCached(imdb)) {
+      lruSet(tmdbCache, imdb, metaId, TMDB_CACHE_MAX);
+      persistTmdbSoon();
+      notifyTmdb(imdb);
+    }
     return imdb;
-  })().finally(() => inflightImdb.delete(metaId));
-  inflightImdb.set(metaId, p);
+  })().finally(() => inflightImdb.delete(request));
+  inflightImdb.set(request, p);
   return p;
 }
 
 const TMDB_CACHE_MAX = 3000;
 const TMDB_CACHE_KEY = "harbor.imdb.tmdb.v1";
 const tmdbCache = new Map<string, string | null>();
-const inflightTmdb = new Map<string, Promise<string | null>>();
+/** What TMDB listed under an IMDb id since the start. It can be both a film and a series. */
+const tmdbKinds = new Map<string, Record<TitleType, string | null>>();
+const inflightTmdb = new Map<string, Promise<void>>();
 const tmdbSubs = new Map<string, Set<() => void>>();
 let tmdbLoaded = false;
 let tmdbSaveTimer: number | null = null;
@@ -155,7 +210,12 @@ function persistTmdbSoon() {
   if (tmdbSaveTimer) clearTimeout(tmdbSaveTimer);
   tmdbSaveTimer = window.setTimeout(() => {
     try {
-      saveIds(TMDB_CACHE_KEY, tmdbCache);
+      // One id cannot stand for both kinds after a restart, so such a title is asked for again.
+      const ofOneKind = [...tmdbCache].filter(([id]) => {
+        const kinds = tmdbKinds.get(id);
+        return !kinds?.movie || !kinds.series;
+      });
+      saveIds(TMDB_CACHE_KEY, new Map(ofOneKind));
     } catch {
       /* ignore */
     }
@@ -213,35 +273,56 @@ export function useTmdbIdFromImdb(imdbId?: string): string | null | undefined {
   return v;
 }
 
+const knownTmdbId = (imdbId: string, type?: TitleType) =>
+  (type && tmdbKinds.get(imdbId)?.[type]) || tmdbCache.get(imdbId);
+
+/** Whether the id at hand is of the other kind and TMDB may have one of this kind as well. */
+function mayHaveOther(imdbId: string, type?: TitleType): boolean {
+  const id = tmdbCache.get(imdbId);
+  if (!id || !type || tmdbKinds.has(imdbId)) return false;
+  return !id.startsWith(type === "series" ? "tmdb:tv:" : "tmdb:movie:");
+}
+
 export async function tmdbIdFromImdb(
   key: string,
   imdbId: string,
-  type?: "movie" | "series",
+  type?: TitleType,
 ): Promise<string | null> {
   if (!imdbId.startsWith("tt") || !key) return null;
   loadTmdbCache();
-  const cached = tmdbCache.get(imdbId);
-  if (cached !== undefined || failedLately(imdbId, key)) return cached ?? null;
-  if (inflightTmdb.has(imdbId)) return inflightTmdb.get(imdbId)!;
-  const p = (async () => {
-    const data = await get<{
-      movie_results?: { id: number }[];
-      tv_results?: { id: number }[];
-    }>(key, `find/${imdbId}`, { external_source: "imdb_id" });
-    if (!data) return noAnswer(imdbId, key, notifyTmdb);
-    const movie = data.movie_results?.[0]?.id;
-    const tv = data.tv_results?.[0]?.id;
-    let resolved: string | null = null;
-    if (type === "series" && tv) resolved = `tmdb:tv:${tv}`;
-    else if (type === "movie" && movie) resolved = `tmdb:movie:${movie}`;
-    else if (tv && !movie) resolved = `tmdb:tv:${tv}`;
-    else if (movie) resolved = `tmdb:movie:${movie}`;
-    else if (tv) resolved = `tmdb:tv:${tv}`;
-    lruSet(tmdbCache, imdbId, resolved, TMDB_CACHE_MAX);
-    persistTmdbSoon();
-    notifyTmdb(imdbId);
-    return resolved;
-  })().finally(() => inflightTmdb.delete(imdbId));
-  inflightTmdb.set(imdbId, p);
-  return p;
+  const cached = knownTmdbId(imdbId, type);
+  const settled = cached !== undefined && !mayHaveOther(imdbId, type);
+  if (settled || failedLately(imdbId, key)) return cached ?? null;
+  const request = `${key} ${imdbId}`;
+  const p = inflightTmdb.get(request) ?? findTmdbId(key, imdbId, type);
+  if (!inflightTmdb.has(request)) {
+    inflightTmdb.set(request, p);
+    void p.finally(() => inflightTmdb.delete(request));
+  }
+  await p;
+  return knownTmdbId(imdbId, type) ?? null;
+}
+
+async function findTmdbId(key: string, imdbId: string, type?: TitleType): Promise<void> {
+  const data = await get<{
+    movie_results?: { id: number }[];
+    tv_results?: { id: number }[];
+  }>(key, `find/${imdbId}`, { external_source: "imdb_id" });
+  if (!data) return noAnswer(imdbId, key, notifyTmdb, type);
+  answered(imdbId);
+  const movieId = data.movie_results?.[0]?.id;
+  const tvId = data.tv_results?.[0]?.id;
+  const movie = movieId ? `tmdb:movie:${movieId}` : null;
+  const series = tvId ? `tmdb:tv:${tvId}` : null;
+  lruSet(tmdbKinds, imdbId, { movie, series }, TMDB_CACHE_MAX);
+  const resolved = (type === "series" && series) || movie || series;
+  lruSet(tmdbCache, imdbId, resolved, TMDB_CACHE_MAX);
+  persistTmdbSoon();
+  notifyTmdb(imdbId);
+  for (const id of [movie, series]) {
+    if (!id || tmdbImdbCached(id)) continue;
+    lruSet(imdbCache, id, imdbId, IMDB_CACHE_MAX);
+    persistImdbSoon();
+    notifyImdb(id);
+  }
 }

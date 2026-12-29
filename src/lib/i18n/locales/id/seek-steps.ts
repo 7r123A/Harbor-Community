@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "Seberapa besar pintasan Perlambat dan Percepat mengubah kecepatan setiap ditekan.",
   "Slow speed": "Kecepatan lambat",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "Kecepatan tujuan pintasan Alihkan kecepatan lambat dari kecepatan normal.",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "Kecepatan tujuan pintasan Alihkan kecepatan lambat dari kecepatan saat ini.",
   "Toggle slow speed": "Alihkan kecepatan lambat",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "Beralih antara kecepatan normal dan kecepatan lambat yang diatur di Perilaku (bawaan 0,5x).",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "Beralih antara kecepatan saat ini dan kecepatan lambat yang diatur di Perilaku (bawaan 0,5x).",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "Memperlambat pemutaran sebesar Langkah kecepatan di Perilaku (bawaan 0,25x).",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

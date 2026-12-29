@@ -211,6 +211,8 @@ function eventToMpvKey(e: KeyboardEvent): string {
 export function useKeyboardShortcuts(params: {
   bridgeRef: RefObject<PlayerBridge | null>;
   snap: PlayerSnapshot;
+  /** Above 1 when this player may boost. */
+  maxVolume: () => number;
   drawMode: boolean;
   setDrawMode: (v: boolean) => void;
   closePlayer: () => void;
@@ -270,6 +272,7 @@ export function useKeyboardShortcuts(params: {
   const {
     bridgeRef,
     snap,
+    maxVolume,
     drawMode,
     setDrawMode,
     closePlayer,
@@ -438,6 +441,8 @@ export function useKeyboardShortcuts(params: {
   const speedDownStep = settings.speedDownStep;
   const speedUpStep = settings.speedUpStep;
   const halfSpeedRate = settings.halfSpeedRate;
+  // While the slow speed is on: the speed before it, and the rates the speed keys passed since.
+  const slowRef = useRef<{ metaId: string; before: number; rates: number[] } | null>(null);
   const [subtitleOffsetSec, setSubtitleOffsetSec] = useState<number | null>(null);
   const subtitleOffsetTimerRef = useRef<number | null>(null);
   const showSubtitleOffset = (delaySec: number) => {
@@ -754,11 +759,7 @@ export function useKeyboardShortcuts(params: {
       if (matchOrShifted("playerVolumeUp")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.5 : 0.05;
-        const max =
-          bridgeRef.current?.capabilities().engine === "mpv"
-            ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2))
-            : 1;
-        const next = Math.min(max, Math.max(0, snap.volume + step));
+        const next = Math.min(maxVolume(), Math.max(0, snap.volume + step));
         bridgeRef.current?.setVolume(next);
         bridgeRef.current?.setMuted(false);
         writePlayerVolume({ volume: next, muted: false });
@@ -769,11 +770,7 @@ export function useKeyboardShortcuts(params: {
       if (matchOrShifted("playerVolumeDown")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.5 : 0.05;
-        const max =
-          bridgeRef.current?.capabilities().engine === "mpv"
-            ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2))
-            : 1;
-        const next = Math.min(max, Math.max(0, snap.volume - step));
+        const next = Math.min(maxVolume(), Math.max(0, snap.volume - step));
         bridgeRef.current?.setVolume(next);
         bridgeRef.current?.setMuted(false);
         writePlayerVolume({ volume: next, muted: false });
@@ -961,28 +958,46 @@ export function useKeyboardShortcuts(params: {
         setShowShortcuts(() => true);
         return;
       }
+      // A speed picked in the menu or on the phone ends the slow speed.
+      const slowNow = () => {
+        const slow = slowRef.current;
+        const on =
+          slow?.metaId === metaId && slow.rates.some((r) => Math.abs(r - snap.rate) < 0.001);
+        if (!on) slowRef.current = null;
+        return on ? slow : null;
+      };
+      const setSteppedRate = (r: number) => {
+        const slow = slowNow();
+        // Fine tuning the slow speed is as passing as the slow speed itself, so it is not saved.
+        if (slow) slow.rates.push(r);
+        else writePlayerPrefs(metaId, { rate: r });
+        bridgeRef.current?.setRate(r);
+      };
       if (match("playerSpeedDown")) {
         e.preventDefault();
         const r = stepPlaybackRate(snap.rate, -speedDownStep);
-        bridgeRef.current?.setRate(r);
-        writePlayerPrefs(metaId, { rate: r });
+        setSteppedRate(r);
         onSpeedFeedback?.(r);
         return;
       }
       if (match("playerSpeedUp")) {
         e.preventDefault();
         const r = stepPlaybackRate(snap.rate, speedUpStep);
-        bridgeRef.current?.setRate(r);
-        writePlayerPrefs(metaId, { rate: r });
+        setSteppedRate(r);
         onSpeedFeedback?.(r);
         return;
       }
       if (match("playerHalfSpeed")) {
         e.preventDefault();
         if (e.repeat) return;
-        const r = slowSpeedToggleRate(snap.rate, halfSpeedRate);
+        const slow = slowNow();
+        const r = slow ? slow.before : slowSpeedToggleRate(snap.rate, halfSpeedRate);
+        if (slow) slowRef.current = null;
+        // The title was saved at the slow speed, by an older version for example, so this ends it.
+        else if (Math.abs(snap.rate - halfSpeedRate) < 0.001) writePlayerPrefs(metaId, { rate: r });
+        // A passing look at a scene, so it is not saved as this title's speed.
+        else slowRef.current = { metaId, before: snap.rate, rates: [r] };
         bridgeRef.current?.setRate(r);
-        writePlayerPrefs(metaId, { rate: r });
         onSpeedFeedback?.(r);
         return;
       }
@@ -1127,6 +1142,7 @@ export function useKeyboardShortcuts(params: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     closePlayer,
+    maxVolume,
     returnToPreview,
     togglePip,
     drawMode,

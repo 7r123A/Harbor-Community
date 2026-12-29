@@ -41,7 +41,13 @@ import { unfinished } from "./nuvio-unfinished";
 import { readCachedNuvioLibrary } from "./nuvio-library";
 import { meta as fetchMeta } from "@/lib/cinemeta";
 import type { Addon } from "@/lib/addons";
-import { fetchManifestAt } from "@/lib/addon-store";
+import {
+  manifestShape,
+  readManifestAt,
+  refreshInstalledManifest,
+  type AddonUpdate,
+} from "@/lib/addon-store";
+import { eachLimit } from "@/lib/each-limit";
 import { recordNuvioAddons } from "./nuvio-addon-registry";
 import {
   cwDismissalCoversEvidence,
@@ -3022,7 +3028,22 @@ export function writeCachedNuvioAddons(
   } catch {}
 }
 
+// Rises when somebody signs out: the same person may be back before an answer from then is.
+let signOuts = 0;
+
+/** Says later whether whoever is signed in now has stayed so. */
+function watchSignIn(): () => boolean {
+  const account = getNuvioAccountId();
+  const before = signOuts;
+  return () => signOuts === before && isNuvioSignedIn() && getNuvioAccountId() === account;
+}
+
+/** Signing out also lets go of what is still on its way or only in memory: it holds addresses. */
 export function clearCachedNuvioAddons(): void {
+  signOuts += 1;
+  inflightAddonFetch.clear();
+  unsavedManifests.clear();
+  manifestChecks.clear();
   memoryAddonCache.clear();
   try {
     if (typeof localStorage === "undefined") return;
@@ -3042,13 +3063,18 @@ async function askNuvioAddons(
   slot: number,
   account: string | null,
 ): Promise<NuvioAddonItem[] | null> {
-  const signedIn = () => getNuvioAccountId() === account;
+  const stillHere = watchSignIn();
+  const signedIn = () => getNuvioAccountId() === account && stillHere();
   try {
     const query = `profile_id=eq.${slot}&order=sort_order.asc`;
     const res = await nuvioFetch(`/rest/v1/addons?${query}`, {}, signedIn);
     const list = res.ok ? ((await res.json()) as NuvioAddonItem[]) : null;
+    if (!signedIn()) return null;
     if (Array.isArray(list)) {
+      const before = readAnsweredNuvioAddons(slot, account);
       writeCachedNuvioAddons(slot, list, account);
+      const gone = before.filter((a) => !list.some(({ url }) => url === a.url));
+      forgetGoneNuvioAddons(gone, slot);
       return list;
     }
     console.warn(`[nuvio] failed to pull addons (status ${res.status}) for profile ${slot}`);
@@ -3077,8 +3103,15 @@ export async function pullAddonsFromNuvio(
 
 const NUVIO_MANIFEST_CACHE_PREFIX = "harbor.nuvio.manifest_cache.v1.";
 const inflightAddonFetch = new Map<string, Promise<Addon[]>>();
+let addonLoads = 0;
+let lastOriginsFrom = 0;
+
+// The ones there was no room to save, for as long as Harbor is open.
+const unsavedManifests = new Map<string, Addon["manifest"]>();
 
 function getCachedNuvioManifest(url: string): Addon["manifest"] | null {
+  const unsaved = unsavedManifests.get(url);
+  if (unsaved) return unsaved;
   try {
     const raw =
       typeof localStorage !== "undefined"
@@ -3093,54 +3126,91 @@ function getCachedNuvioManifest(url: string): Addon["manifest"] | null {
 function setCachedNuvioManifest(url: string, manifest: Addon["manifest"]): void {
   if (typeof localStorage === "undefined") return;
   // Best effort: quota recovery may have evicted this key, and a refetch must not undo that.
-  writeCacheBestEffort(`${NUVIO_MANIFEST_CACHE_PREFIX}${url}`, JSON.stringify(manifest));
+  const key = `${NUVIO_MANIFEST_CACHE_PREFIX}${url}`;
+  if (writeCacheBestEffort(key, JSON.stringify(manifest))) unsavedManifests.delete(url);
+  else unsavedManifests.set(url, manifest);
 }
 
 const MANIFEST_RECHECK_MS = 60 * 60_000;
-const manifestCheckedAt = new Map<string, number>();
+const MANIFEST_RETRY_MS = 5 * 60_000;
+const MANIFEST_CHECKS_AT_ONCE = 4;
+const MANIFEST_NEWS_MS = 1_500;
 
-/** Everything Harbor reads from a manifest, whatever order the addon sends it in. */
-function manifestShape(manifest: Addon["manifest"]): string {
-  const m = manifest;
-  const used = [
-    [m.id, m.name, m.version, m.adult, m.description, m.logo, m.background, m.contactEmail],
-    [m.types, m.resources, m.idPrefixes, m.catalogs, m.behaviorHints],
-  ];
-  return JSON.stringify(used, (_, value) =>
-    value && typeof value === "object" && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : value,
-  );
+/** The last time an addon was asked. An answer counts only while its check is the one kept here. */
+type ManifestCheck = { nextAt: number };
+const manifestChecks = new Map<string, ManifestCheck>();
+
+function startManifestCheck(url: string): ManifestCheck {
+  const check = { nextAt: Date.now() + MANIFEST_RECHECK_MS };
+  manifestChecks.set(url, check);
+  return check;
+}
+
+/** No check is planned further ahead than this, unless somebody set the clock back. */
+function isManifestDue(url: string): boolean {
+  const wait = (manifestChecks.get(url)?.nextAt ?? 0) - Date.now();
+  return wait <= 0 || wait > MANIFEST_RECHECK_MS;
+}
+
+/** An addon that is gone leaves nothing here: its address can hold somebody's keys. */
+function forgetNuvioManifests(urls: Iterable<string>): void {
+  for (const url of urls) {
+    unsavedManifests.delete(url);
+    manifestChecks.delete(url);
+    localStorage.removeItem(`${NUVIO_MANIFEST_CACHE_PREFIX}${url}`);
+  }
+}
+
+/** Addons that a profile does not have any more. Another profile here may still have them. */
+export function forgetGoneNuvioAddons(gone: NuvioAddonItem[], slot: number): void {
+  if (gone.length === 0) return;
+  const slots = [slot, ...loadNuvioState().profiles.map((p) => p.profile_index)];
+  const kept = new Set(slots.flatMap((n) => readCachedNuvioAddons(n)).map((a) => a.url));
+  forgetNuvioManifests(gone.map((a) => a.url).filter((url) => !kept.has(url)));
 }
 
 /** Tells every list to reload. One still loading may hold old manifests, so nobody may share it. */
-export function announceNuvioAddonsChanged(event = "harbor:nuvio-addons-changed"): void {
+export function announceNuvioAddonsChanged(
+  event = "harbor:nuvio-addons-changed",
+  detail?: AddonUpdate,
+): void {
   inflightAddonFetch.clear();
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(event));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(event, { detail }));
 }
 
 /** Saved manifests load instantly; this looks for newer ones behind them. */
 async function recheckNuvioManifests(urls: string[]): Promise<void> {
-  const now = Date.now();
-  const account = getNuvioAccountId();
-  const due = urls.filter((url) => now - (manifestCheckedAt.get(url) ?? 0) >= MANIFEST_RECHECK_MS);
-  for (const url of due) manifestCheckedAt.set(url, now);
-  const changed = await Promise.all(
-    due.map(async (url) => {
-      const fresh = await fetchManifestAt(url).catch(() => null);
-      // Signing out removes these, and an address can hold a debrid key.
-      if (!fresh || !isNuvioSignedIn() || getNuvioAccountId() !== account) return false;
-      const saved = getCachedNuvioManifest(url);
-      // Nobody is looking at this answer, so a parked domain or a broken reply must not win.
-      if (saved && (fresh.id !== saved.id || (saved.resources?.length && !fresh.resources?.length)))
-        return false;
-      if (saved && manifestShape(fresh) === manifestShape(saved)) return false;
-      setCachedNuvioManifest(url, fresh);
-      return true;
-    }),
-  );
-  // Not the Nuvio event: an open source list would start its search over.
-  if (changed.some(Boolean)) announceNuvioAddonsChanged("harbor:addons-changed");
+  const stillHere = watchSignIn();
+  const due = urls.filter(isManifestDue).map((url) => ({ url, check: startManifestCheck(url) }));
+  // One slow addon must not hold back the news of the others, nor every addon reload the lists.
+  let news: ReturnType<typeof setTimeout> | undefined;
+  const tell = () => {
+    clearTimeout(news);
+    news = undefined;
+    // Not the Nuvio event: an open source list would start its search over.
+    if (stillHere()) announceNuvioAddonsChanged("harbor:addons-changed", { updated: true });
+  };
+  await eachLimit(due, MANIFEST_CHECKS_AT_ONCE, async ({ url, check }) => {
+    // Not after signing out or once the addon was removed, as an address can hold a debrid key, nor
+    // over the manifest of an update that somebody asked for meanwhile.
+    const isWanted = () => stillHere() && manifestChecks.get(url) === check;
+    if (!isWanted()) return;
+    const answer = await readManifestAt(url).catch(() => null);
+    const saved = getCachedNuvioManifest(url);
+    if (!saved || !isWanted()) return;
+    // Nobody is looking at this answer, so a parked domain or a broken reply must not win.
+    if (!answer || answer.unusable.some((list) => saved[list]?.length)) {
+      // Down for a moment, or this PC is offline: that says nothing about the next hour.
+      check.nextAt = Date.now() + MANIFEST_RETRY_MS;
+      return;
+    }
+    const fresh = answer.manifest;
+    if (fresh.id !== saved.id || (saved.resources?.length && !fresh.resources?.length)) return;
+    const isNew = manifestShape(fresh) !== manifestShape(saved);
+    if (isNew) setCachedNuvioManifest(url, fresh);
+    if (refreshInstalledManifest(url, fresh) || isNew) news ??= setTimeout(tell, MANIFEST_NEWS_MS);
+  });
+  if (news !== undefined) tell();
 }
 
 /**
@@ -3157,22 +3227,14 @@ export function fetchNuvioAddons(harborProfileId?: string | number): Promise<Add
   const pending = inflightAddonFetch.get(key);
   if (pending) return pending;
 
+  const stillHere = watchSignIn();
+  const load = ++addonLoads;
   const run = (async (): Promise<Addon[]> => {
-    const cachedItems = readCachedNuvioAddons(profileIndex);
-    let items = cachedItems;
-
-    try {
-      const fresh = await pullAddonsFromNuvio(profileIndex);
-      if (fresh.length > 0 || cachedItems.length === 0) {
-        items = fresh;
-      }
-    } catch {
-      // Keep cachedItems
-    }
+    // What this PC knows when the account does not answer.
+    const items = await pullAddonsFromNuvio(profileIndex);
+    if (!stillHere()) return [];
 
     const activeItems = items.filter((n) => n.enabled !== false);
-    if (activeItems.length === 0) return [];
-
     const reused: string[] = [];
     const addons: Addon[] = await Promise.all(
       activeItems.map(async (n): Promise<Addon> => {
@@ -3184,26 +3246,29 @@ export function fetchNuvioAddons(harborProfileId?: string | number): Promise<Add
             manifest: cached,
           };
         }
-        let manifest: Addon["manifest"] = {
-          id: n.url,
-          name: n.name || "Addon",
-        };
-        try {
-          const fetched = await fetchManifestAt(n.url);
-          if (fetched) {
-            manifest = fetched;
-            setCachedNuvioManifest(n.url, fetched);
-            manifestCheckedAt.set(n.url, Date.now());
-          }
-        } catch {}
+        const check = startManifestCheck(n.url);
+        const answer = await readManifestAt(n.url).catch(() => null);
+        // Removed, updated or signed out meanwhile: what is kept since then counts.
+        const isWanted = manifestChecks.get(n.url) === check;
+        if (answer && isWanted) {
+          setCachedNuvioManifest(n.url, answer.manifest);
+          // Better than nothing, but the whole one may be there in a moment.
+          if (answer.unusable.length > 0) check.nextAt = Date.now() + MANIFEST_RETRY_MS;
+        }
+        const newer = isWanted ? null : getCachedNuvioManifest(n.url);
         return {
           transportUrl: n.url,
-          manifest,
+          manifest: newer ?? answer?.manifest ?? { id: n.url, name: n.name || "Addon" },
         };
       }),
     );
 
-    recordNuvioAddons(addons);
+    if (!stillHere()) return [];
+    // Not those of somebody who was here before, nor of a list that a newer one has overtaken.
+    if (load > lastOriginsFrom && resolveEffectiveNuvioAddonSlot() === profileIndex) {
+      lastOriginsFrom = load;
+      recordNuvioAddons(addons);
+    }
     void recheckNuvioManifests(reused);
     return addons;
   })();
@@ -3224,6 +3289,7 @@ async function pushAddonsToNuvio(
   addons: NuvioAddonItem[],
   account: string | null,
 ): Promise<boolean> {
+  const stillHere = watchSignIn();
   try {
     const clientId = getOrCreateSyncClientId();
     const request = {
@@ -3237,13 +3303,13 @@ async function pushAddonsToNuvio(
         p_origin_client_id: clientId,
       }),
     };
-    const signedIn = () => getNuvioAccountId() === account;
+    const signedIn = () => getNuvioAccountId() === account && stillHere();
     const res = await nuvioFetch("/rest/v1/rpc/sync_push_addons", request, signedIn);
 
     if (res.ok) {
       if (readWaitingAddons(profileIndex, account).length > 0)
         writeWaitingAddons(profileIndex, account, []);
-      writeCachedNuvioAddons(profileIndex, addons, account);
+      if (signedIn()) writeCachedNuvioAddons(profileIndex, addons, account);
       console.info(
         `[nuvio-sync] addons pushed via RPC for profile ${profileIndex} (${addons.length} addons)`,
       );
@@ -3284,8 +3350,9 @@ export async function addAddonToNuvio(
   if (!isNuvioSignedIn()) return false;
   if (item.manifest) {
     setCachedNuvioManifest(item.url, item.manifest);
-    manifestCheckedAt.set(item.url, Date.now());
+    startManifestCheck(item.url);
   }
+  forgetNuvioManifests((item.replaces ?? []).filter((url) => url !== item.url));
   const slot = resolveEffectiveNuvioAddonSlot(harborProfileId);
   const account = getNuvioAccountId();
   return addonsInTurn(() => {
@@ -3350,11 +3417,22 @@ export async function deleteAddonFromNuvio(
     const waited = own.some((a) => !a.onlySwitch);
     if (own.length > 0) writeWaitingAddons(slot, account, others);
     const current = await askNuvioAddons(slot, account);
+    const forget = () => {
+      const named = [...own, ...(current ?? []).filter(isIt)].map(({ url }) => url);
+      forgetNuvioManifests([manifestUrl, ...named]);
+    };
     // One that only waited here never reached the account.
-    if (!current) return waited && !readAnsweredNuvioAddons(slot, account).some(isIt);
+    if (!current) {
+      const gone = waited && !readAnsweredNuvioAddons(slot, account).some(isIt);
+      if (gone) forget();
+      return gone;
+    }
     const remaining = current.filter((a) => !isIt(a));
     // Its address can hold somebody's keys: an account that never had it does not get to see it.
-    if (remaining.length === current.length) return true;
+    if (remaining.length === current.length) {
+      forget();
+      return true;
+    }
 
     try {
       // Delete directly from Supabase addons table if permissible
@@ -3365,7 +3443,9 @@ export async function deleteAddonFromNuvio(
       ).catch(() => {});
     } catch {}
 
-    return pushAddonsToNuvio(slot, withWaiting(remaining, others), account);
+    const gone = await pushAddonsToNuvio(slot, withWaiting(remaining, others), account);
+    if (gone) forget();
+    return gone;
   });
 }
 

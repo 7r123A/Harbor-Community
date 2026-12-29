@@ -7,13 +7,14 @@ import { meta as fetchMeta, narrowMediaType, type Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
 import { tmdbDetails, type TmdbDetail } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
+import { withName } from "@/lib/named-title";
 import { useView } from "@/lib/view";
 import { CollectionRow } from "./detail/collection-row";
 import { dropUnreleased, dropUnsafeGenres } from "./kids/kids-filter";
 import { KidsEpisodes } from "./kids-detail/kids-episodes";
 
 export function KidsDetailView({
-  meta,
+  meta: opened,
   episodeHint,
 }: {
   meta: Meta;
@@ -24,6 +25,7 @@ export function KidsDetailView({
   const { openPicker } = useView();
   const [base, setBase] = useState<Meta | null>(null);
   const [detail, setDetail] = useState<TmdbDetail | null>(null);
+  const meta = withName(opened, detail?.title, base?.name);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

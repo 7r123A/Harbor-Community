@@ -21,4 +21,5 @@ export type PlayerExtras = {
   onRestartServer?: () => void;
   onFrameStep?: (dir: 1 | -1) => void;
   onEditLayout?: () => void;
+  castConnected?: boolean;
 };

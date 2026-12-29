@@ -137,7 +137,10 @@ function dropSynced(keep: ReadonlySet<string>): void {
     if (pairedHarbor(id)?.synced) forgetPairing(id);
     if (store.peer(id)?.synced) store.forget(id);
   }
-  configureDevices({ peers: deviceOptions().peers.filter((id) => !gone.has(id)) });
+  // A pairing made by hand since then is still there, and Harbor keeps connecting to it.
+  configureDevices({
+    peers: deviceOptions().peers.filter((id) => !gone.has(id) || pairedHarbor(id)),
+  });
 }
 
 /** Ends pairings older than `since`. One made by hand afterwards was made knowing that. */
@@ -195,7 +198,11 @@ async function applyDevices(): Promise<void> {
     const paired = pairedHarbor(id);
     const trusted = store.peer(id);
     // A pairing made by hand has its own token on both sides; replacing one side would break it.
-    if ((paired && !paired.synced) || (trusted && !trusted.synced)) continue;
+    // It only covers the way from the device that typed the code, so the way back stays as it is.
+    if ((paired && !paired.synced) || (trusted && !trusted.synced)) {
+      keep.add(id);
+      continue;
+    }
     const token = await derivePairToken(me.id, id, device.pub);
     if (!token || !sharing()) continue;
     keep.add(id);

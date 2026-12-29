@@ -656,6 +656,76 @@ test("devices of one account pair without the account seeing a token", async () 
   assert.equal(await hashOf(tvB, ids[0].id), null);
 });
 
+test("a device paired by address stays connected when the account syncs again", async () => {
+  const [tv, other] = await household("pa", "tv", "tv");
+  for (const d of [tv, other]) await d.sync();
+  const id = "pa1".padEnd(32, "0");
+  // Nothing can connect to a TV, so the other one says it is a computer.
+  await editDevices("pa", (items) => {
+    items[id].platform = "windows";
+  });
+  await tv.sync();
+  const state = `[
+    trust.pairedHarbor("${id}")?.synced === true,
+    trust.pairedHarbor("${id}")?.token,
+    network.deviceOptions().peers.includes("${id}"),
+  ]`;
+  const [synced, , connects] = await tv.run(state);
+  assert.deepEqual([synced, connects], [true, true]);
+
+  // What pairing by address leaves on this side.
+  const token = "f".repeat(48);
+  await tv.run(
+    `trust.rememberPairing({ ...trust.pairedHarbor("${id}"), synced: undefined, token: "${token}", host: "192.168.1.20" })`,
+  );
+  await tv.sync();
+  assert.deepEqual(await tv.run(state), [false, token, true]);
+  await tv.run("signIn(null); pairing.refreshAccountPairings()");
+  assert.deepEqual(await tv.run(state), [false, token, true], "it does not need the account");
+});
+
+test("pairing by address leaves the way back that the account made", async () => {
+  const devices = await household("pb", "tv", "tv");
+  for (const d of devices) await d.sync();
+  const ids = ["pb0", "pb1"].map((id) => id.padEnd(32, "0"));
+  // Nothing can connect to a TV, so each hears that the other one is a computer.
+  for (const d of devices) {
+    await editDevices("pb", (items) => {
+      for (const id of ids) items[id].platform = "windows";
+    });
+    await d.sync();
+  }
+  const [typed, shown] = devices;
+
+  // The first one types the address and the code, the second one shows the code.
+  const token = "e".repeat(48);
+  await typed.run(
+    `trust.rememberPairing({ ...trust.pairedHarbor("${ids[1]}"), synced: undefined, token: "${token}", host: "192.168.1.20" })`,
+  );
+  await shown.run(
+    `host.hostTrustStore().remember({ id: "${ids[0]}", name: "A", platform: "windows", version: "" }, "${token}", Date.now())`,
+  );
+  for (const d of [typed, shown, typed, shown]) await d.sync();
+
+  const wayTo = (d: Device, id: string) =>
+    d.run(`(async () => [
+      network.deviceOptions().peers.includes("${id}"),
+      await host.hashToken(trust.pairedHarbor("${id}")?.token ?? ""),
+    ])()`);
+  const accepted = (d: Device, id: string) =>
+    d.run(`host.hostTrustStore().peer("${id}")?.tokenHash`);
+  assert.deepEqual(await wayTo(typed, ids[1]), [true, await accepted(shown, ids[0])]);
+  assert.deepEqual(await wayTo(shown, ids[0]), [true, await accepted(typed, ids[1])]);
+
+  await shown.run("signIn(null); pairing.refreshAccountPairings()");
+  assert.equal(
+    await shown.run(`trust.pairedHarbor("${ids[0]}")`),
+    null,
+    "that half was the account's",
+  );
+  assert.ok(await accepted(shown, ids[0]), "the one made by hand stays");
+});
+
 test("switching pairing sync off, or signing out, removes the account's pairings", async () => {
   const [tvA, tvB, tvC] = await household("j", "tv", "tv", "tv");
   for (const d of [tvA, tvB, tvC, tvA, tvB]) await d.sync();

@@ -868,6 +868,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Diese Fernbedienung ist nicht gekoppelt. Scanne den QR-Code in den Harbor-Einstellungen auf deinem Computer erneut.",
   "Pair {name} with this Harbor?": "{name} mit diesem Harbor koppeln?",
+  "Open Harbor to see the code.": "Öffne Harbor, um den Code zu sehen.",
   "Type this code on that computer. Only pair computers you trust.":
     "Gib diesen Code auf dem anderen Computer ein. Kopple nur Computer, denen du vertraust.",
   "Another computer": "Ein anderer Computer",

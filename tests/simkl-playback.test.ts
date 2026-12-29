@@ -451,7 +451,9 @@ test("Simkl excludes only unstarted sessions; completed items stay as evidence",
   assert.equal(h.writes.length, 3);
 });
 
-test("Simkl keeps a finished series checkpoint as an advancement input", async () => {
+test("Simkl keeps a finished series checkpoint as an advancement input", async (t) => {
+  // The cache drops finished checkpoints after a year, so the clock stays near the fixture's.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-01") });
   const storage = new Map<string, string>();
   const pausedAt = "2026-09-29T10:30:00.000Z";
   const h = playback(

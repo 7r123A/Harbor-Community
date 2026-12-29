@@ -8,6 +8,7 @@ import {
   setUserAddons,
   userAddons,
   type Addon,
+  type AddonResource,
   type CatalogDef,
 } from "./addons";
 import { durableSetItem } from "./durable-store";
@@ -210,6 +211,26 @@ const SLIM_MANIFEST_KEYS = [
   "behaviorHints",
 ] as const;
 
+const isText = (value: unknown): value is string => typeof value === "string";
+const texts = (value: unknown): string[] => [value].flat().filter(isText);
+const isUnusable = (given: unknown, kept: unknown[]): boolean =>
+  kept.length === 0 && [given].flat().length > 0;
+
+/** What an add-on says it answers, without the entries that Harbor cannot use. */
+function manifestResources(value: unknown): AddonResource[] {
+  return [value].flat().flatMap((entry: any): AddonResource[] => {
+    if (isText(entry)) return [entry];
+    if (!isText(entry?.name)) return [];
+    const resource = { ...entry };
+    for (const list of ["types", "idPrefixes"]) {
+      if (entry[list] == null) continue;
+      resource[list] = texts(entry[list]);
+      if (isUnusable(entry[list], resource[list])) return [];
+    }
+    return [resource];
+  });
+}
+
 export function manifestCatalogs(value: unknown): CatalogDef[] {
   if (!Array.isArray(value)) return [];
   const catalogs: CatalogDef[] = [];
@@ -266,6 +287,20 @@ function slimManifest(manifest: Addon["manifest"] | undefined): Addon["manifest"
   return out as Addon["manifest"];
 }
 
+/** Everything Harbor reads from a manifest, whatever order the addon sends it in. */
+export function manifestShape(manifest: Addon["manifest"] | undefined): string {
+  const m = manifest;
+  const used = [
+    [m?.id, m?.name, m?.version, m?.adult, m?.description, m?.logo, m?.background, m?.contactEmail],
+    [m?.types, m?.resources, m?.idPrefixes, m?.catalogs, m?.behaviorHints],
+  ];
+  return JSON.stringify(used, (_, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value,
+  );
+}
+
 // Observe both stores for one profile without parsing its manifests. Raw
 // snapshots stay local to the cache and never become persisted media keys.
 export function addonStoreSnapshot() {
@@ -289,7 +324,7 @@ export function loadInstalled(): InstalledAddon[] {
 }
 
 /** Calls back when other add-ons may be installed: one came, went or was switched, or the person or account changed. */
-export function subscribeInstalledAddons(onChange: () => void): () => void {
+export function subscribeInstalledAddons(onChange: (event: Event) => void): () => void {
   // Not a constant of this file: other modules subscribe while this one is still loading.
   const events = [
     "harbor:addons-changed",
@@ -304,6 +339,14 @@ export function subscribeInstalledAddons(onChange: () => void): () => void {
   return () => {
     for (const event of events) window.removeEventListener(event, onChange);
   };
+}
+
+/** The detail of `harbor:addons-changed` when add-ons only have newer manifests. */
+export type AddonUpdate = { updated: true };
+
+/** Nobody asked for this one, so what somebody is looking at may stay as it is. */
+export function isAddonUpdate(event: Event): boolean {
+  return (event as CustomEvent<Partial<AddonUpdate> | null>).detail?.updated === true;
 }
 
 /** Said here, so that no page misses it whichever button brought or removed an add-on. */
@@ -330,6 +373,34 @@ function saveInstalled(list: InstalledAddon[]) {
     } else {
       throw e;
     }
+  }
+}
+
+/**
+ * What an installed add-on answers now takes the place of the manifest kept here from the day it was
+ * installed. Metadata, subtitles and search read that one. True when it was another one.
+ */
+export function refreshInstalledManifest(
+  transportUrl: string,
+  manifest: Addon["manifest"],
+): boolean {
+  const slim = slimManifest(manifest);
+  const shape = manifestShape(slim);
+  const isOld = (a: InstalledAddon) =>
+    a.transportUrl === transportUrl &&
+    a.id === manifest.id &&
+    a.manifest != null &&
+    manifestShape(a.manifest) !== shape;
+  const list = loadInstalled();
+  if (!list.some(isOld)) return false;
+  const next = list.map((a) => (isOld(a) ? { ...a, manifest: slim } : a));
+  try {
+    // Not `saveInstalled`: without room it drops every manifest, too much for one nobody asked for.
+    durableSetItem(storeKey("installed"), JSON.stringify(next));
+    return true;
+  } catch (e) {
+    console.warn("[addons] couldn't keep a newer manifest", e);
+    return false;
   }
 }
 
@@ -455,20 +526,43 @@ export function parseAddonUrl(input: string): AddonUrlParse {
   return { kind: "ok", url: raw };
 }
 
+const MANIFEST_LISTS = {
+  catalogs: manifestCatalogs,
+  resources: manifestResources,
+  types: texts,
+  idPrefixes: texts,
+};
+
+export type ManifestAnswer = {
+  manifest: Addon["manifest"];
+  /** Lists that came with something in them, but with nothing that Harbor can use. */
+  unusable: (keyof typeof MANIFEST_LISTS)[];
+};
+
 function validateManifest(
   m: unknown,
-): { ok: true; manifest: Addon["manifest"] } | { ok: false; error: string } {
+): ({ ok: true } & ManifestAnswer) | { ok: false; error: string } {
   if (!m || typeof m !== "object") return { ok: false, error: "Manifest is not a JSON object." };
   const obj = m as Record<string, unknown>;
   if (typeof obj.id !== "string" || obj.id.length === 0)
     return { ok: false, error: "Manifest is missing an `id`." };
   if (typeof obj.name !== "string" || obj.name.length === 0)
     return { ok: false, error: "Manifest is missing a `name`." };
-  if (obj.catalogs != null) obj.catalogs = manifestCatalogs(obj.catalogs);
-  return { ok: true, manifest: obj as Addon["manifest"] };
+  // The pages take these for text.
+  for (const key of ["description", "logo", "background"])
+    if (obj[key] != null && !isText(obj[key])) delete obj[key];
+  const unusable: ManifestAnswer["unusable"] = [];
+  for (const [list, usable] of Object.entries(MANIFEST_LISTS)) {
+    const given = obj[list];
+    if (given == null) continue;
+    const kept = usable(given);
+    obj[list] = kept;
+    if (isUnusable(given, kept)) unusable.push(list as keyof typeof MANIFEST_LISTS);
+  }
+  return { ok: true, manifest: obj as Addon["manifest"], unusable };
 }
 
-const pendingManifests = new Map<string, Promise<Addon["manifest"]>>();
+const pendingManifests = new Map<string, Promise<ManifestAnswer>>();
 
 export class ManifestRateLimitError extends Error {
   readonly until: number;
@@ -481,7 +575,12 @@ export class ManifestRateLimitError extends Error {
 
 const manifestCooldowns = new Map<string, ManifestRateLimitError>();
 
-export function fetchManifestAt(transportUrl: string): Promise<Addon["manifest"]> {
+export async function fetchManifestAt(transportUrl: string): Promise<Addon["manifest"]> {
+  return (await readManifestAt(transportUrl)).manifest;
+}
+
+/** As `fetchManifestAt`, for an answer nobody looks at: it says what was broken in it. */
+export function readManifestAt(transportUrl: string): Promise<ManifestAnswer> {
   const pending = pendingManifests.get(transportUrl);
   if (pending) return pending;
   const cooldown = manifestCooldowns.get(transportUrl);
@@ -494,7 +593,7 @@ export function fetchManifestAt(transportUrl: string): Promise<Addon["manifest"]
   return request;
 }
 
-async function fetchManifestUncached(transportUrl: string): Promise<Addon["manifest"]> {
+async function fetchManifestUncached(transportUrl: string): Promise<ManifestAnswer> {
   // A self-hosted addon lives on loopback/LAN, which the guarded bridge fetch
   // rejects outright ("blocked internal target"). The URL came from the user, so
   // it may reach the local network — public URLs keep the DNS-rebinding guard.
@@ -527,7 +626,7 @@ async function fetchManifestUncached(transportUrl: string): Promise<Addon["manif
   }
   const v = validateManifest(json);
   if (!v.ok) throw new Error(v.error);
-  return v.manifest;
+  return v;
 }
 
 export type InstallResult = {
@@ -689,7 +788,10 @@ export async function fetchInstalledAddons(): Promise<Addon[]> {
     }
     try {
       const manifest = await fetchManifestAt(entry.transportUrl);
-      const updated = loadInstalled().map((e) => (e.id === entry.id ? { ...e, manifest } : e));
+      // By address: the same add-on can be installed twice, each set up in its own way.
+      const updated = loadInstalled().map((e) =>
+        e.transportUrl === entry.transportUrl ? { ...e, manifest } : e,
+      );
       saveInstalled(updated);
       return { manifest, transportUrl: entry.transportUrl };
     } catch {

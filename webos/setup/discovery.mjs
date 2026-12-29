@@ -42,11 +42,15 @@ export function discover() {
       mdns = new Bonjour({}, finish);
       mdns.server.mdns.on("error", finish);
       browser = mdns.find({ type: "harbor-app" }, ({ txt, addresses, port }) => {
-        if (devices.length >= 32 || !txt || txt.cmd !== "1" || port !== 11471) return;
+        if (devices.length >= 32 || !txt || port !== 11471) return;
+        // One that refuses control is listed too, so the page can say what to turn on there.
+        // Another TV also says "0", but a TV cannot pair with it.
+        if ((txt.cmd !== "1" && txt.cmd !== "0") || txt.plat === "webos") return;
         const host = addresses.find((ip) =>
           /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip),
         );
-        if (host) devices.push({ id: txt.id, name: txt.name, host, port, commandable: true });
+        if (!host) return;
+        devices.push({ id: txt.id, name: txt.name, host, port, commandable: txt.cmd === "1" });
       });
     } catch {
       finish();

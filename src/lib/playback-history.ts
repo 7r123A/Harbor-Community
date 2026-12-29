@@ -731,6 +731,22 @@ export function readActualPlaybackForTarget(
   return selectedActualState(readAll()[entryKey(metaId, season, episode)], actor).actual ?? null;
 }
 
+/** Latest observed playback of any episode of this title for the active profile/actor. */
+export function latestActualPlaybackForMeta(metaId: string): ActualPlayback | null {
+  const identity = persistablePlaybackIdentity(metaId);
+  if (!identity) return null;
+  const actor = capturePlaybackActor();
+  const now = Date.now();
+  let latest: ActualPlayback | null = null;
+  for (const entry of Object.values(readAll())) {
+    const actual = selectedActualState(entry, actor).actual;
+    if (!actual || now - actual.playedAt > TTL_MS) continue;
+    if (persistablePlaybackIdentity(actual.src.meta.id) !== identity) continue;
+    if (!latest || actual.playedAt > latest.playedAt) latest = actual;
+  }
+  return latest;
+}
+
 export function playbackSourceKey(
   src: Pick<PlayerSrc, "url" | "historyUrl" | "streamRef" | "homeServer">,
 ): string {

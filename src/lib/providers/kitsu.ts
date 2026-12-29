@@ -405,6 +405,7 @@ function attrsToMeta(id: string, a: KitsuAnimeAttrs): Meta {
     background: pickImg(a.coverImage),
     description: storyText(a),
     releaseInfo: a.startDate ? a.startDate.slice(0, 4) : undefined,
+    released: a.startDate,
     imdbRating: ratingToTen(a.averageRating),
   };
 }

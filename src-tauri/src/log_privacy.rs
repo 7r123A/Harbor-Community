@@ -4,12 +4,20 @@ use regex::Regex;
 
 const REDACTED: &str = "[REDACTED]";
 const RANGE_PREFIX: &str = "content-range: bytes ";
+const SECRET_NAME: &str = "(?:rd|tb|ad|pm|dl|aiSearch|aiGroq|jina|keenable|songIdAi|audd(?:Api)?)Key|tvdbPin|x-[a-z0-9-]{0,40}(?:auth|key|secret|token)[a-z0-9-]{0,40}|auth[_-]?key|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|client[_-]?secret|secret|token|password|passwd|pwd|username";
 
 struct ScrubRules {
     network_url: Regex,
+    socket_address: Regex,
+    private_host: Regex,
+    encoded_url: Regex,
+    magnet: Regex,
     request_target: Regex,
     private_header: Regex,
     curl_cookie: Regex,
+    quoted_value: Regex,
+    nested_json_value: Regex,
+    encoded_value: Regex,
     bearer: Regex,
     authorization: Regex,
     storage_key: Regex,
@@ -17,6 +25,9 @@ struct ScrubRules {
     email: Regex,
     user_folders: [Regex; 4],
     user_path: Regex,
+    media_folder: Regex,
+    unc_host: Regex,
+    private_name: Regex,
     encoded_user_path: Regex,
     ip_addr: Regex,
     ipv6_candidate: Regex,
@@ -35,17 +46,47 @@ fn user_folder(root: &str, end: &str) -> Regex {
 
 fn rules() -> &'static ScrubRules {
     static RULES: OnceLock<ScrubRules> = OnceLock::new();
+    // Quoted, these can hold several words or fields, which the unquoted rules would only cut at the first.
+    let quoted_name = format!("{SECRET_NAME}|authorization|cookie");
     RULES.get_or_init(|| ScrubRules {
-        network_url: Regex::new(r#"(?i)\b(?:https?|ftp|rtsp|rtmp|smb|wss?|tauri|asset)://[^\s\"'<>]+"#).unwrap(),
+        // JSON may escape the slashes (`https:\/\/host\/path`).
+        network_url: Regex::new(r#"(?i)[a-z][a-z0-9+.\-]{0,30}:\\?/\\?/[^\s"'<>]+"#).unwrap(),
+        // A socket address with nothing after the port carries no secret, so it stays readable.
+        socket_address: Regex::new(r"(?i)^(?:tcp|udp|tls)://[^/?#@]+$").unwrap(),
+        // A machine's name on a home network or tailnet can identify the user.
+        private_host: Regex::new(
+            r"(?i)^[^.\[]+\.?$|\.(?:local|localdomain|lan|home|internal|home\.arpa|fritz\.box|ts\.net)\.?$",
+        )
+        .unwrap(),
+        // An encoded address, such as `mediaURL=` in a relative request path.
+        encoded_url: Regex::new(
+            r#"(?i)([a-z][a-z0-9+.\-]{0,30}%(?:25)*3A(?:%(?:25)*2F){2})[^\s"'<>&]+"#,
+        )
+        .unwrap(),
+        // The name (`dn`) says what was watched, and trackers carry passkeys.
+        magnet: Regex::new(r#"(?i)magnet:\?[^\s"'<>]+"#).unwrap(),
         request_target: Regex::new(
             r"(?i)\b(GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)\s+\S+(\s+HTTP/\d(?:\.\d)?)",
         )
         .unwrap(),
         private_header: Regex::new(
-            r"(?im)\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|api-key|location|referer|path)\s*:\s*[^\r\n]*",
+            r"(?im)\b(authorization|proxy-authorization|cookie|set-cookie|x-[a-z0-9-]{0,40}(?:auth|key|secret|token)[a-z0-9-]{0,40}|api-key|location|referer|path)\s*:\s*[^\r\n]*",
         )
         .unwrap(),
         curl_cookie: Regex::new(r"(?im)\b(?:Added|Replaced) cookie[^\r\n]*").unwrap(),
+        quoted_value: Regex::new(&format!(
+            r#"(?i)({quoted_name})(["']?\s*[:=]\s*)("(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?)"#,
+        ))
+        .unwrap(),
+        // The same inside JSON that was stringified again, where a quote is `\"` and one inside the value `\\\"`.
+        nested_json_value: Regex::new(&format!(
+            r#"(?i)({quoted_name})(\\"\s*:\s*)\\"(?:[^"\\\r\n]|\\\\(?:\\["\\]|[^"\\]))*(?:\\")?"#,
+        ))
+        .unwrap(),
+        encoded_value: Regex::new(&format!(
+            r#"(?i)({SECRET_NAME})((?:%(?:25)*22)?%(?:25)*3[AD])[^\s"'&]+"#,
+        ))
+        .unwrap(),
         bearer: Regex::new(r"(?i)bearer\s+[A-Za-z0-9._~+/=\-]{8,}").unwrap(),
         authorization: Regex::new(
             r#"(?i)(authorization"?\s*[:=]\s*"?)(bearer\s+|basic\s+)?([^"'\s,;&}\)]+)"#,
@@ -55,9 +96,9 @@ fn rules() -> &'static ScrubRules {
             r#"(?i)(harbor\.(?:theme-session|session\.token|auth(?:\.[A-Za-z0-9_.-]+)?))("?\s*[:=]\s*"?)([^"'\s,;&}\)]+)"#,
         )
         .unwrap(),
-        key_value: Regex::new(
-            r#"(?i)(auth[_-]?key|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|client[_-]?secret|secret|token|password|passwd|pwd)("?\s*[:=]\s*"?)([^"'\s,;&}\)]+)"#,
-        )
+        key_value: Regex::new(&format!(
+            r#"(?i)({SECRET_NAME})(\\*["']?\s*[:=]\s*\\*["']?)(?:\\*[^\\"'\s,;&}}\)])+"#,
+        ))
         .unwrap(),
         email: Regex::new(r"(?i)[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}").unwrap(),
         // `/Users/` also covers `C:/Users/`; Linux user names have no spaces, so `/home/` needs only `user_path`.
@@ -69,6 +110,19 @@ fn rules() -> &'static ScrubRules {
         ],
         user_path: Regex::new(r#"(?i)([A-Za-z]:[\\/]+Users[\\/]+|/Users/+|/home/+)([^\\/\s"']+)"#)
             .unwrap(),
+        media_folder: Regex::new(
+            r#"(?im)(^|[\s"'=(\[,;:]|file://)((?:/run)?/media/+)[^\\/\s"']+(/)"#,
+        )
+        .unwrap(),
+        unc_host: Regex::new(
+            r#"(?im)(^|[\s"'=(\[,;])(\\{2,4}(?:\?\\{1,2}UNC\\{1,2})?)[^\\/\s"'?.<][^\\/\s"']*(\\)"#,
+        )
+        .unwrap(),
+        // `.home` and `.internal` read as code outside a URL, so only a URL's host is checked for those.
+        private_name: Regex::new(
+            r"(?i)\b(?:[a-z0-9_-]{1,63}\.){1,8}(?:local|localdomain|lan|home\.arpa|fritz\.box|ts\.net)(\.?(?:[^\w.(-]|$))",
+        )
+        .unwrap(),
         encoded_user_path: Regex::new(
             r#"(?i)([A-Za-z]%3A(?:%5C|%2F)+Users(?:%5C|%2F)+|%2FUsers%2F|%2Fhome%2F)([^\\/\s"']+)"#,
         )
@@ -80,7 +134,7 @@ fn rules() -> &'static ScrubRules {
         // Any run with 3+ colons; hide_ipv6 replaces only the parts that parse as an address.
         ipv6_run: Regex::new(r"[0-9A-Za-z_]*(?::[0-9A-Za-z_]*){3,}").unwrap(),
         path_seg: Regex::new(r"(/)([A-Za-z0-9_+=\-]{12,})").unwrap(),
-        base64_token: Regex::new(r"[A-Za-z0-9+/]{32,}={0,2}").unwrap(),
+        base64_token: Regex::new(r"[A-Za-z0-9+/_]{32,}={0,2}").unwrap(),
         long_token: Regex::new(r"[A-Za-z0-9_\-]{20,}").unwrap(),
     })
 }
@@ -105,22 +159,61 @@ fn hide_ipv6(run: &str) -> String {
     out.join(":")
 }
 
+/// Length of `raw` without the closing bracket or escaped quote around it; brackets inside the address stay in it.
+fn url_length(raw: &str) -> usize {
+    let tail = raw.trim_end_matches(&[')', ']', '}', '\\', ',', ';', ':', '.', '!', '?'][..]);
+    let mut open = 0i32;
+    for (at, byte) in raw.bytes().enumerate() {
+        match byte {
+            b'(' => open += 1,
+            b')' => open -= 1,
+            _ => {}
+        }
+        if at >= tail.len() && (open < 0 || byte == b'\\') {
+            return at;
+        }
+    }
+    raw.len()
+}
+
+/// A playback URL's path can be the credential itself, even without a named token parameter.
+fn scrub_url(raw: &str, r: &ScrubRules) -> String {
+    let raw = raw.replace("\\/", "/");
+    let Ok(url) = url::Url::parse(&raw) else {
+        return REDACTED.to_owned();
+    };
+    let Some(host) = url.host_str().filter(|host| !host.is_empty()) else {
+        return REDACTED.to_owned();
+    };
+    let host = if host != "localhost" && r.private_host.is_match(host) {
+        "<local>"
+    } else {
+        host
+    };
+    let port = url.port().map(|p| format!(":{p}")).unwrap_or_default();
+    let path = if r.socket_address.is_match(&raw) {
+        String::new()
+    } else {
+        format!("/{REDACTED}")
+    };
+    format!("{}://{host}{port}{path}", url.scheme())
+}
+
 pub fn scrub(text: &str) -> String {
     let r = rules();
-    // A playback URL's path can be the credential itself, even without a named token parameter.
-    let urls =
-        r.network_url
-            .replace_all(text, |c: &regex::Captures| match url::Url::parse(&c[0]) {
-                Ok(url) if url.host_str().is_some() => {
-                    let port = url.port().map(|p| format!(":{p}")).unwrap_or_default();
-                    format!(
-                        "{}://{}{port}/{REDACTED}",
-                        url.scheme(),
-                        url.host_str().unwrap()
-                    )
-                }
-                _ => REDACTED.to_string(),
-            });
+    let urls = r.network_url.replace_all(text, |c: &regex::Captures| {
+        // The user-folder rules below cover local files.
+        if c[0]
+            .get(..5)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("file:"))
+        {
+            return c[0].to_owned();
+        }
+        let (address, after) = c[0].split_at(url_length(&c[0]));
+        scrub_url(address, r) + after
+    });
+    let urls = r.encoded_url.replace_all(&urls, "${1}[REDACTED]");
+    let urls = r.magnet.replace_all(&urls, "magnet:?[REDACTED]");
     let requests = r.request_target.replace_all(&urls, |c: &regex::Captures| {
         format!("{} {REDACTED}{}", &c[1], &c[2])
     });
@@ -135,6 +228,14 @@ pub fn scrub(text: &str) -> String {
             format!("{}: {bearer}{REDACTED}", &c[1])
         });
     let headers = r.curl_cookie.replace_all(&headers, "cookie [REDACTED]");
+    let headers = r.quoted_value.replace_all(&headers, |c: &regex::Captures| {
+        let quote = &c[3][..1];
+        format!("{}{}{quote}{REDACTED}{quote}", &c[1], &c[2])
+    });
+    let headers = r
+        .nested_json_value
+        .replace_all(&headers, r#"${1}${2}\"[REDACTED]\""#);
+    let headers = r.encoded_value.replace_all(&headers, "${1}${2}[REDACTED]");
     let step1 = r
         .bearer
         .replace_all(&headers, |_: &regex::Captures| format!("Bearer {REDACTED}"));
@@ -164,6 +265,9 @@ pub fn scrub(text: &str) -> String {
     let step6 = r
         .user_path
         .replace_all(&step5, |c: &regex::Captures| format!("{}<user>", &c[1]));
+    let step6 = r.media_folder.replace_all(&step6, "${1}${2}<user>${3}");
+    let step6 = r.unc_host.replace_all(&step6, "${1}${2}<local>${3}");
+    let step6 = r.private_name.replace_all(&step6, "<local>${1}");
     let step6 = r
         .encoded_user_path
         .replace_all(&step6, |c: &regex::Captures| {
@@ -189,10 +293,11 @@ pub fn scrub(text: &str) -> String {
     let step7 = r
         .ipv6_run
         .replace_all(&step7, |c: &regex::Captures| hide_ipv6(&c[0]));
-    let step8 = r.path_seg.replace_all(&step7, |c: &regex::Captures| {
+    // Before path segments, so `/` inside a token cannot leave its head.
+    let step8 = r.base64_token.replace_all(&step7, REDACTED);
+    let step9 = r.path_seg.replace_all(&step8, |c: &regex::Captures| {
         format!("{}{}", &c[1], REDACTED)
     });
-    let step9 = r.base64_token.replace_all(&step8, REDACTED);
     r.long_token
         .replace_all(&step9, |c: &regex::Captures| {
             let value = c.get(0).unwrap();
@@ -521,6 +626,17 @@ mod tests {
             "span ab:cd::12345 done",
         ] {
             assert_eq!(scrub(kept), kept);
+        }
+    }
+
+    #[test]
+    fn hides_the_same_secrets_addresses_and_names_as_the_frontend() {
+        let cases: Vec<(String, String)> =
+            serde_json::from_str(include_str!("../../tests/fixtures/diagnostic-privacy.json"))
+                .unwrap();
+        for (input, expected) in cases {
+            assert_eq!(scrub(&input), expected, "{input}");
+            assert_eq!(scrub(&expected), expected, "{expected}");
         }
     }
 

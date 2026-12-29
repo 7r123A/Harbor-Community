@@ -13,6 +13,7 @@ import {
   normalizeServerUrl,
   validServerAddress,
   serverHost,
+  showOfflineHint,
   useDeviceCards,
   type DeviceCard,
 } from "@/lib/devices/device-cards";
@@ -274,7 +275,7 @@ function DevicesPage() {
         name={name}
         status={
           !id
-            ? t("devices.local")
+            ? [t("devices.local"), card.address].filter(Boolean).join(" · ")
             : card.connected
               ? t("Connected")
               : connectionsOff && !card.external && !card.dials
@@ -283,6 +284,9 @@ function DevicesPage() {
         }
         on={!id || card.connected}
       >
+        {card.blocked && (
+          <p className="mt-1 text-[0.85em] text-ink-muted">{t("devices.selfBlocked")}</p>
+        )}
         {card.syncedAt !== undefined && (
           <p className="mt-1 text-[0.85em] text-ink-muted">
             {confirm === id
@@ -378,6 +382,11 @@ function DevicesPage() {
         </div>
       )}
 
+      {showOfflineHint(cards) && (
+        <p className="mb-4 text-[0.85em] text-ink-muted">
+          {t("Offline")}: {t("devices.offlineHint")}
+        </p>
+      )}
       <div className={GRID}>{cards.filter((card) => !card.external).map(deviceCard)}</div>
 
       {!processorChosen && (

@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Saved for this title: {speed}",
   "player.noAudioDetected":
     "No audio detected. The video may be silent or use an unsupported audio format.",
   "player.mayNotPlay": "This stream may not play on this device. Try another stream.",
@@ -10,4 +11,13 @@ export default {
   "floatingPlayer.playbackSpeed": "Playback speed",
   "floatingPlayer.playerError": "Playback could not update. Try that control again.",
   "floatingPlayer.chooseChapter": "Choose a chapter",
+  "playerTools.title": "Player tools",
+  "playerTools.hint": "Hold to pin to the bar",
+  "playerTools.full": "The bar is full, take one off first",
+  "playerTools.editHint": "Tap to pin to the bar or take off",
+  "playerTools.cast": "Cast",
+  "playerTools.clip": "Save clip",
+  "playerTools.mini": "Mini player",
+  "playerTools.links": "Stream links",
+  "playerTools.draw": "Draw",
 };

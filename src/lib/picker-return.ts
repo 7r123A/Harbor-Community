@@ -45,6 +45,8 @@ export function samePickerRequest(
     frame.remote === options?.remote &&
     frame.contextRequestId === options?.contextRequestId &&
     frame.continuation?.id === options?.continuation?.id &&
-    frame.startPositionMs === options?.startPositionMs
+    frame.startPositionMs === options?.startPositionMs &&
+    (frame.excludeMediaServerConnections ?? []).join("|") ===
+      (options?.excludeMediaServerConnections ?? []).join("|")
   );
 }

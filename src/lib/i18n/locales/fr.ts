@@ -149,7 +149,10 @@ import nytTv from "./fr/nyt-tv";
 
 import gameAchievements from "./fr/game-achievements";
 
+import homeServerErrors from "./fr/home-server-errors";
+
 const fr: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Charger plus de collections",
   "collections.feed.error": "Impossible de charger les collections. Réessayez.",
   "Show content ratings?": "Afficher les classifications du contenu ?",

@@ -1468,6 +1468,8 @@ const settings: Record<string, string> = {
   "Installing. Harbor will restart.": "Установка. Harbor перезапустится.",
   "A new version is ready to download.": "Новая версия готова к загрузке.",
   "You're on the latest version.": "У вас последняя версия.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Вышел Harbor {version}, но сборки для этого устройства пока нет.",
   "Couldn't reach the update server. Try again in a moment.":
     "Не удалось связаться с сервером обновлений. Повторите попытку позже.",
   "Harbor checks automatically every few hours.":

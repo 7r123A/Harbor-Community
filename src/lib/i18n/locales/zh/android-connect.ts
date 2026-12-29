@@ -32,6 +32,9 @@ const androidConnect: Record<string, string> = {
   "devices.pairFromComputer":
     "若不想在电视上输入，请在电脑上打开“你的设备”，选择“配对设备”，再选择这台电视。",
   "devices.needConnect": "请在设置中开启“与其他设备连接”，然后重试。",
+  "devices.turnOnThere": "要配对，请在该设备的设置中开启“与其他设备连接”。",
+  "devices.nowStreamingOnly": "{name} 现在仅用于流式传输。如需再次控制，请重新配对。",
+  "devices.scanHint": "找不到设备？防火墙或 VPN 可能会将其隐藏。请改为在下方输入它的 IP 地址。",
   "devices.local": "此设备",
   "Changing settings on {device}": "正在更改 {device} 上的设置",
   "Return to this device": "返回此设备",

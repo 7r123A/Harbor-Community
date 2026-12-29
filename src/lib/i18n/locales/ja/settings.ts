@@ -1758,6 +1758,8 @@ const settings: Record<string, string> = {
   "Installing. Harbor will restart.": "インストール中です。Harborが再起動します。",
   "A new version is ready to download.": "新しいバージョンをダウンロードできます。",
   "You're on the latest version.": "最新バージョンです。",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} が公開されましたが、このデバイス用のビルドはまだありません。",
   "Couldn't reach the update server. Try again in a moment.":
     "更新サーバーに接続できませんでした。しばらくしてからもう一度お試しください。",
   "Harbor checks automatically every few hours.": "Harborは数時間ごとに自動で更新を確認します。",

@@ -47,11 +47,14 @@ export function SeekStepBtn({
   seconds: defaultSeconds,
   onSeekStep,
   onFrameStep,
+  iconUrl,
 }: {
   direction: "back" | "forward";
   seconds: number;
   onSeekStep: (delta: number) => void;
   onFrameStep?: (dir: 1 | -1) => void;
+  /** The picture somebody chose for this button, if any. */
+  iconUrl?: string;
 }) {
   const t = useT();
   const { settings, update } = useSettings();
@@ -72,6 +75,7 @@ export function SeekStepBtn({
   const numberedSrc = `/player-icons/seek-${direction}-${seconds}.png`;
   const [numberedOk, setNumberedOk] = useState(true);
   useEffect(() => setNumberedOk(true), [numberedSrc]);
+  const [brokenIcon, setBrokenIcon] = useState<string>();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -227,7 +231,18 @@ export function SeekStepBtn({
               : "text-white/85 hover:bg-white/10 hover:text-white"
           }`}
         >
-          {numberedOk ? (
+          {iconUrl && iconUrl !== brokenIcon ? (
+            <img
+              ref={iconRef}
+              src={iconUrl}
+              width={30}
+              height={30}
+              alt=""
+              draggable={false}
+              className="h-[30px] w-[30px] select-none object-contain"
+              onError={() => setBrokenIcon(iconUrl)}
+            />
+          ) : numberedOk ? (
             <img
               ref={iconRef}
               src={numberedSrc}

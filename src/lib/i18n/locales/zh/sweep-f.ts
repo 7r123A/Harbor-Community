@@ -1077,6 +1077,8 @@ const sweepF: Record<string, string> = {
   "You're offline": "你已离线",
   "You're offline. Your downloads still play.": "你已离线，但下载的内容仍可播放。",
   "You're on the latest version.": "当前已是最新版本。",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} 已发布，但暂时还没有适用于此设备的版本。",
   "You're set.": "设置完成。",
   "You're verified": "验证成功",
   "You've reached the end · {count} titles": "已到底 · 共 {count} 部影片",

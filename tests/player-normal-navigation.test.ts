@@ -522,6 +522,7 @@ test("a page keeps its place under the name that a click forgets", async () => {
         "play-picker.tsx",
         "PlayPicker",
         { meta: list, episode: { season: 3, episode: 7 }, attempt: 2 },
+        () => ({ "@/lib/named-title": { useNamedTitle: (title: object) => title } }),
       ],
     ] as [object, string, string, object, Parameters<typeof placeName>[3]?][])
       assert.equal(placeName(file, view, props, known), frameKey(frame), file);

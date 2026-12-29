@@ -105,6 +105,7 @@ import {
   isPlaybackActorCurrent,
   playbackSourceKey,
 } from "@/lib/playback-history";
+import { ringSeeksFor } from "@/lib/remote/ring-seeks";
 import { useRemotePlaybackBinding } from "@/lib/remote/use-remote-playback-binding";
 import { usePlaybackPresence } from "./player/hooks/use-playback-presence";
 import { useNextSource } from "./player/hooks/use-next-source";
@@ -1514,32 +1515,6 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
 
   const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
   const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);
-  useRemotePlaybackBinding({
-    bridgeRef,
-    bridgeReady,
-    snap,
-    src,
-    castDevice: cast.castDevice,
-    castPlaying: cast.castPlaying,
-    castPositionSec: cast.castPositionSec,
-    playCast: cast.playCast,
-    pauseCast: cast.pauseCast,
-    seekCast: cast.seekCast,
-    stopCast: cast.stopCast,
-    onPickDevice: cast.onPickDevice,
-    onPrevEpisode,
-    onNextEpisode,
-    hasPrevEpisode: hasPrevEpisodeNow,
-    hasNextEpisode: hasNextEpisodeNow,
-    maxVolume: maxVolume(),
-    onVolumeFeedback: showVolumeFeedback,
-    ringSeeks:
-      tenFoot || playerNavigation || lgRemote || screenLocked || src.pipDocked || docked
-        ? null
-        : { backSec: settings.seekBackStepSec, forwardSec: settings.seekForwardStepSec },
-    onSpeedFeedback: showSpeedFeedback,
-  });
-
   const {
     pendingResumeSec,
     acknowledgeResume,
@@ -1563,6 +1538,35 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     authKey,
   });
   pendingStartRef.current = initialSeek ? pendingSeekSec : null;
+
+  useRemotePlaybackBinding({
+    bridgeRef,
+    bridgeReady,
+    snap,
+    src,
+    castDevice: cast.castDevice,
+    castPlaying: cast.castPlaying,
+    castPositionSec: cast.castPositionSec,
+    playCast: cast.playCast,
+    pauseCast: cast.pauseCast,
+    seekCast: cast.seekCast,
+    stopCast: cast.stopCast,
+    onPickDevice: cast.onPickDevice,
+    onPrevEpisode,
+    onNextEpisode,
+    hasPrevEpisode: hasPrevEpisodeNow,
+    hasNextEpisode: hasNextEpisodeNow,
+    maxVolume: maxVolume(),
+    onVolumeFeedback: showVolumeFeedback,
+    ringSeeks: ringSeeksFor({
+      ownsKeys:
+        tenFoot || playerNavigation || lgRemote || screenLocked || !!src.pipDocked || docked,
+      pendingResumeSec,
+      backSec: settings.seekBackStepSec,
+      forwardSec: settings.seekForwardStepSec,
+    }),
+    onSpeedFeedback: showSpeedFeedback,
+  });
 
   usePendingSeekApply({
     pendingSeekSec,

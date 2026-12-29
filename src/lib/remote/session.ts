@@ -485,7 +485,8 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "openSearch": {
-      if (typeof window === "undefined") return;
+      // Search would cover the button that unlocks the player.
+      if (typeof window === "undefined" || isPlayerInteractionLocked()) return;
       window.dispatchEvent(new Event("harbor:open-search"));
       let tries = 0;
       const focusSearchField = () => {

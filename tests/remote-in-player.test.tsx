@@ -7,6 +7,7 @@ const { buildRemoteSnapshot, dispatchRemoteCommand, registerRemotePlayback } =
   await import("@/lib/remote/session");
 const { asksBeforeBack } = await import("@/lib/remote/protocol");
 const { setPlayerInteractionLocked } = await import("@/lib/player/interaction-lock");
+const { ringSeeksFor } = await import("@/lib/remote/ring-seeks");
 const { setPlaybackClock } = await import("@/lib/player/playback-clock");
 
 let did: string[] = [];
@@ -91,6 +92,46 @@ test("a locked player takes nothing from the ring or Back, but the phone's own b
   }
 });
 
+test("the ring answers the question where to start, and does not play or seek behind it", async () => {
+  const steps = { backSec: 5, forwardSec: 10 };
+  const player = { ownsKeys: false, pendingResumeSec: null, ...steps };
+  assert.deepEqual(ringSeeksFor(player), steps);
+  assert.equal(ringSeeksFor({ ...player, ownsKeys: true }), null);
+  const answer = document.createElement("button");
+  let answered = 0;
+  answer.onclick = () => (answered += 1);
+  document.body.append(answer);
+  try {
+    answer.focus();
+    // 0 is a question too.
+    for (const pendingResumeSec of [0, 300]) {
+      play("g", ringSeeksFor({ ...player, pendingResumeSec }));
+      for (const key of ["left", "right", "select"] as const) await nav(key);
+      assert.deepEqual(did, []);
+    }
+    assert.equal(answered, 2);
+  } finally {
+    answer.remove();
+  }
+});
+
+test("a locked player lets no Search open over it", async () => {
+  let opened = 0;
+  const onSearch = () => (opened += 1);
+  window.addEventListener("harbor:open-search", onSearch);
+  try {
+    setPlayerInteractionLocked(true);
+    await dispatchRemoteCommand({ action: "openSearch" });
+    assert.equal(opened, 0);
+    setPlayerInteractionLocked(false);
+    await dispatchRemoteCommand({ action: "openSearch" });
+    assert.equal(opened, 1);
+  } finally {
+    setPlayerInteractionLocked(false);
+    window.removeEventListener("harbor:open-search", onSearch);
+  }
+});
+
 test("the phone only asks when Back would end the film", () => {
   play("e", null);
   assert.equal(asksBeforeBack(buildRemoteSnapshot()), true);
@@ -103,12 +144,14 @@ test("the phone only asks when Back would end the film", () => {
 test("Search on the display opens Search", () => {
   const opened: boolean[] = [];
   let bigPicture = false;
+  let kid: object | null = null;
   const hotkey = hookHarness(
     "src/components/search/search-hotkey.tsx",
     "SearchHotkey",
     {
       "@/lib/hotkeys": {},
       "@/lib/big-picture": { isBigPictureActive: () => bigPicture },
+      "@/lib/profiles": { useActiveKid: () => kid },
       "@/lib/search-context": {
         useSearchActions: () => ({ setOpen: (v: boolean) => opened.push(v) }),
       },
@@ -120,6 +163,12 @@ test("Search on the display opens Search", () => {
   window.dispatchEvent(new Event("harbor:open-search"));
   assert.deepEqual(opened, [true]);
   bigPicture = true;
+  window.dispatchEvent(new Event("harbor:open-search"));
+  assert.deepEqual(opened, [true]);
+  // A child's page has no search.
+  bigPicture = false;
+  kid = {};
+  hotkey.render();
   window.dispatchEvent(new Event("harbor:open-search"));
   assert.deepEqual(opened, [true]);
   hotkey.unmount();

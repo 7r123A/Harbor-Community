@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useMangaContext } from "@/lib/use-manga-context";
 import { horizontalScrollState } from "@/lib/horizontal-scroll";
+import { useDragScroll } from "@/lib/use-drag-scroll";
 import { Poster } from "@/components/poster";
 import { RailChevron } from "@/components/nav-arrow";
 import { useProfiles } from "@/lib/profiles";
@@ -25,6 +26,7 @@ export function MangaContinue({
   const { activeId } = useProfiles();
   const pid = activeId ?? "default";
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { handlers } = useDragScroll<HTMLDivElement>({ elementRef: scrollRef });
   if (!items.length) return null;
   const scrollBy = (dir: number) => {
     const el = scrollRef.current;
@@ -38,7 +40,8 @@ export function MangaContinue({
       <div className="relative">
         <div
           ref={scrollRef}
-          className="flex gap-3.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [overflow-anchor:none] [overscroll-behavior-x:contain]"
+          {...handlers}
+          className="flex cursor-grab select-none gap-3.5 overflow-x-auto pb-1 active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [overflow-anchor:none] [overscroll-behavior-x:contain]"
           style={{ contain: "layout style", transform: "translateZ(0)" }}
         >
           {items.map((entry) => (

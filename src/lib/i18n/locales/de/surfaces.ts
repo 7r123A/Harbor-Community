@@ -840,6 +840,7 @@ const surfaces: Record<string, string> = {
   "by {authors}": "von {authors}",
   "checking now": "wird jetzt geprüft",
   "checks any moment": "prüft jederzeit",
+  "waits for the connection": "wartet auf die Verbindung",
   "checks in {count}d": "Prüfung in {count} T.",
   "checks in {count}h": "Prüfung in {count} Std.",
   "checks in {count}m": "Prüfung in {count} Min.",

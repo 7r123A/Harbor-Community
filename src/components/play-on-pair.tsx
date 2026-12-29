@@ -2,6 +2,7 @@ import { AlertCircle, Check, Loader2, Tv, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n";
+import { countdown, PAIR_HOST_TTL_MS } from "@/lib/lan-pair-host";
 import {
   LanPairSession,
   PAIR_CODE_LEN,
@@ -59,13 +60,6 @@ export function PlayOnPairHost() {
   return <PairPanel key={instance.id} instance={instance} />;
 }
 
-function countdown(expiresAt: number, now: number): string {
-  const left = Math.max(0, Math.round((expiresAt - now) / 1000));
-  const mins = Math.floor(left / 60);
-  const secs = left % 60;
-  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
-}
-
 function PairPanel({ instance }: { instance: HarborInstance }) {
   const t = useT();
   const [attempt, setAttempt] = useState(0);
@@ -97,7 +91,10 @@ function PairPanel({ instance }: { instance: HarborInstance }) {
         setPhase({ kind: "failed", code: begun.code });
         return;
       }
-      setPhase({ kind: "entering", expiresAt: begun.expiresAt, len: begun.len });
+      // Counted from here: the other device may have a different time of day.
+      const opened = Date.now();
+      setNow(opened);
+      setPhase({ kind: "entering", expiresAt: opened + PAIR_HOST_TTL_MS, len: begun.len });
     })();
     return () => {
       alive.current = false;

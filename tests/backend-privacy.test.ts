@@ -253,6 +253,17 @@ test("native and uploaded diagnostics scrub the same compressed IPv6 forms", asy
   for (const [input, expected] of vectors) assert.equal(scrubText(input), expected);
 });
 
+test("native and uploaded diagnostics hide the same secrets, addresses and names", async () => {
+  const { scrubText } = await import("../src/lib/diagnostics/scrub");
+  const { default: vectors } = await import("./fixtures/diagnostic-privacy.json", {
+    with: { type: "json" },
+  });
+  for (const [input, expected] of vectors) {
+    assert.equal(scrubText(input), expected, input);
+    assert.equal(scrubText(expected), expected, expected);
+  }
+});
+
 test("scrubber finds every IPv6 form with three or more colons", async () => {
   const { scrubText } = await import("../src/lib/diagnostics/scrub");
   for (const [input, expected] of [

@@ -1,5 +1,6 @@
 import { hasUncachedMarker } from "@/lib/streams/cached";
 import type { ModernSort, ModernSortKey } from "@/lib/streams/modern-sort";
+import { opensPage } from "@/lib/streams/opens-page";
 import { extractFilenameLine } from "@/lib/streams/parser/parser-filename";
 import type { DebridSlug, HdrFormat, Resolution, ScoredStream } from "@/lib/streams/types";
 import { anyStreamCached } from "../picker-utils";
@@ -24,11 +25,6 @@ function firstLine(text: string | undefined): string | undefined {
     ?.split("\n")
     .map((line) => line.trim())
     .find((line) => VISIBLE.test(line));
-}
-
-/** An entry that only opens a web page has no file behind it, whatever its text says of one. */
-export function opensPage(s: Pick<ScoredStream, "url" | "infoHash" | "externalUrl">): boolean {
-  return !s.url && !s.infoHash && !!s.externalUrl;
 }
 
 /** A whole pack, or one file out of a torrent of several episodes. */

@@ -341,7 +341,7 @@ test("cache keys change with the anime preference and resolved mapping, with no 
     "./who-is-there": { onAnotherPerson() {} },
   });
   const config = {
-    addonTransportUrls: [],
+    addons: [],
     debridAccounts: [],
     scraperKeys: [],
     filterMode: "strict",

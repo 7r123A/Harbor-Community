@@ -3,6 +3,7 @@ import { NavGlyph } from "@/components/icons/nav-glyph";
 import { useEffect, useState, type ReactNode } from "react";
 import type { PlayerControlId } from "@/lib/player-chrome";
 import { t as translate } from "@/lib/i18n";
+import type { DownloadStatus } from "@/views/player/hooks/use-video-download";
 import type { ControlContext } from "./control-renderer";
 import type { StremioRenderCtx } from "./control-renderer-stremio";
 import { BigButton } from "./big-button";
@@ -36,6 +37,12 @@ export function CustomIcon({ url, size }: { url: string; size: number }) {
       style={{ width: size, height: size }}
     />
   );
+}
+
+/** The name that the icons of the download button go by. */
+export function downloadIconState(kind: DownloadStatus["kind"] = "idle"): string {
+  if (kind === "preparing") return "downloading";
+  return kind === "done" ? "complete" : kind;
 }
 
 export function renderCustomIconControl(
@@ -108,44 +115,6 @@ export function renderCustomIconControl(
         </Tooltip>
       );
     }
-    case "prev-episode": {
-      if (ctx.tight || !ctx.showEpisodeNav) return null;
-      return (
-        <Tooltip label={withHotkey(t("Previous"), "playerPrevEpisode")}>
-          <button
-            onClick={ctx.hasPrevEp ? ctx.onPrevEp : undefined}
-            disabled={!ctx.hasPrevEp}
-            aria-label={t("Previous")}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,color] ${
-              ctx.hasPrevEp
-                ? "text-white/90 hover:bg-white/10 hover:text-white"
-                : "cursor-not-allowed text-white/25"
-            }`}
-          >
-            <CustomIcon url={iconUrl} size={22} />
-          </button>
-        </Tooltip>
-      );
-    }
-    case "next-episode": {
-      if (ctx.tight || !ctx.showEpisodeNav) return null;
-      return (
-        <Tooltip label={withHotkey(t("Next"), "playerNextEpisode")}>
-          <button
-            onClick={ctx.hasNextEp ? ctx.onNextEp : undefined}
-            disabled={!ctx.hasNextEp}
-            aria-label={t("Next")}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,color] ${
-              ctx.hasNextEp
-                ? "text-white/90 hover:bg-white/10 hover:text-white"
-                : "cursor-not-allowed text-white/25"
-            }`}
-          >
-            <CustomIcon url={iconUrl} size={22} />
-          </button>
-        </Tooltip>
-      );
-    }
     case "pick-another": {
       if (ctx.tight || !ctx.canPickAnother) return null;
       const label = ctx.isLiveChannel ? t("TV Guide") : t("Switch stream");
@@ -182,19 +151,6 @@ export function renderCustomIconControl(
           onClick={ctx.onDownloadStart}
           ariaLabel={t("Download")}
           tooltip={withHotkey(t("Download"), "playerDownload")}
-        >
-          <CustomIcon url={iconUrl} size={22} />
-        </BigButton>
-      );
-    }
-    case "draw-toggle": {
-      if (ctx.compact || !ctx.showDraw) return null;
-      return (
-        <BigButton
-          onClick={ctx.onToggleDraw}
-          active={ctx.drawMode}
-          ariaLabel={t("Draw on video")}
-          tooltip={t("Draw on video")}
         >
           <CustomIcon url={iconUrl} size={22} />
         </BigButton>
@@ -319,6 +275,8 @@ export function renderCustomIconControlStremio(
         </Tooltip>
       );
     case "download":
+      // Downloading, done and failed do something else than start, and show how far it is.
+      if (ctx.download && ctx.download.kind !== "idle") return undefined;
       if (ctx.isLiveChannel || !ctx.onDownloadStart) return null;
       return (
         <Tooltip label={withHotkey(t("Download"), "playerDownload")}>
@@ -335,15 +293,6 @@ export function renderCustomIconControlStremio(
           </StremioBtn>
         </Tooltip>
       );
-    case "draw-toggle":
-      if (!ctx.showDraw) return null;
-      return (
-        <Tooltip label={t("Draw on video")}>
-          <StremioBtn onClick={ctx.onToggleDraw} ariaLabel={t("Draw on video")}>
-            <CustomIcon url={iconUrl} size={26} />
-          </StremioBtn>
-        </Tooltip>
-      );
     case "pip":
       if (!ctx.capabilities.pictureInPicture) return null;
       return (
@@ -353,9 +302,23 @@ export function renderCustomIconControlStremio(
           </StremioBtn>
         </Tooltip>
       );
+    case "fullscreen":
+      if (!ctx.onFullscreen) return null;
+      return (
+        <Tooltip
+          label={withHotkey(
+            ctx.fullscreen ? t("Exit fullscreen") : t("Fullscreen"),
+            "playerFullscreen",
+          )}
+          side="bottom"
+        >
+          <StremioBtn onClick={ctx.onFullscreen} ariaLabel={t("Fullscreen")}>
+            <CustomIcon url={iconUrl} size={26} />
+          </StremioBtn>
+        </Tooltip>
+      );
     case "seek-back":
     case "seek-forward":
-    case "fullscreen":
       return null;
   }
   return undefined;

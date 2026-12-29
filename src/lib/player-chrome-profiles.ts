@@ -6,6 +6,7 @@ import {
   PANELS,
   PANEL_CORNERS,
   PANEL_META,
+  iconKey,
   type CustomIconMap,
   type PanelConfig,
   type PanelCorner,
@@ -15,6 +16,7 @@ import {
   type PlayerControlId,
   type ThemeId,
 } from "./player-chrome";
+import { iconFileBytes, MAX_ICON_BYTES, playerIconUrl } from "./player-icon-file";
 import { t } from "@/lib/i18n";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { LOCAL_STORAGE_CHARS } from "@/lib/storage-quota";
@@ -65,8 +67,13 @@ function emptyDb(): ProfileDb {
   return { profiles: [], active: {} };
 }
 
-function isValidIconDataUrl(s: unknown): s is string {
-  return typeof s === "string" && /^data:image\/(png|jpe?g|webp|gif|svg\+xml)(?:;[^,]*)?,/i.test(s);
+/** Whether some button reads an icon stored under this name. */
+function isIconKey(key: string): boolean {
+  const [id, state] = key.split(":");
+  if (!Object.hasOwn(CONTROL_META, id)) return false;
+  const control = id as PlayerControlId;
+  if (state !== undefined && !CONTROL_STATES[control]?.includes(state)) return false;
+  return key === iconKey(control, state);
 }
 
 function baselineFor(theme: ThemeId): PlayerChromeConfig {
@@ -81,25 +88,21 @@ export function sanitizeConfig(input: unknown, theme: ThemeId): PlayerChromeConf
   const baseline = baselineFor(theme);
   if (!input || typeof input !== "object") return baseline;
   const partial = input as Partial<PlayerChromeConfig>;
-  const incoming = (partial.controls ?? []).filter(
-    (c): c is PlayerControlConfig => !!c && typeof c.id === "string" && c.id in CONTROL_META,
-  );
-  const present = new Set(incoming.map((c) => c.id));
-  const merged: PlayerControlConfig[] = [...incoming];
+  const present = new Set<string>();
+  const merged: PlayerControlConfig[] = [];
+  for (const c of Array.isArray(partial.controls) ? partial.controls : []) {
+    if (!c || !Object.hasOwn(CONTROL_META, c.id) || present.has(c.id)) continue;
+    present.add(c.id);
+    merged.push(c);
+  }
   for (const base of baseline.controls) {
     if (!present.has(base.id)) merged.push(base);
   }
   const customIcons: CustomIconMap = {};
   if (partial.customIcons && typeof partial.customIcons === "object") {
     for (const [k, v] of Object.entries(partial.customIcons)) {
-      if (!isValidIconDataUrl(v)) continue;
-      const [controlId, state] = k.split(":");
-      if (!controlId || !(controlId in CONTROL_META)) continue;
-      if (state) {
-        const validStates = CONTROL_STATES[controlId as PlayerControlId] ?? [];
-        if (!validStates.includes(state)) continue;
-      }
-      customIcons[k] = v;
+      const url = playerIconUrl(v);
+      if (url && isIconKey(k)) customIcons[k] = url;
     }
   }
   const panels: Partial<Record<PanelId, PanelConfig>> = {};
@@ -430,6 +433,18 @@ export function importProfileJson(
   }
   if (!obj.config || typeof obj.config !== "object") {
     return { ok: false, error: t("Profile file has no chrome config.") };
+  }
+  // The same limit as for an uploaded one: a few large ones leave no room for the other layouts.
+  const icons = Object.values((obj.config as { customIcons?: object }).customIcons ?? {});
+  const largest = Math.max(0, ...icons.map((v) => iconFileBytes(playerIconUrl(v) ?? "")));
+  if (largest > MAX_ICON_BYTES) {
+    return {
+      ok: false,
+      error: t("Icon must be under {max} KB. Yours is {size} KB.", {
+        max: Math.round(MAX_ICON_BYTES / 1024),
+        size: Math.round(largest / 1024),
+      }),
+    };
   }
   const theme: ThemeId = obj.themeId === "stremio" ? "stremio" : "default";
   const name = typeof obj.name === "string" && obj.name.trim() ? obj.name : t("Imported");

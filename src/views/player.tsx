@@ -1507,6 +1507,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     [],
   );
 
+  const maxVolume = useCallback(() => {
+    const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
+    return boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
+  }, [bridgeRef, isKid, settings.volumeBoostMax]);
   const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
   const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);
   useRemotePlaybackBinding({
@@ -1526,6 +1530,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     onNextEpisode,
     hasPrevEpisode: hasPrevEpisodeNow,
     hasNextEpisode: hasNextEpisodeNow,
+    maxVolume: maxVolume(),
     onVolumeFeedback: showVolumeFeedback,
     ringSeeks:
       tenFoot || playerNavigation || lgRemote || screenLocked || src.pipDocked || docked
@@ -1738,9 +1743,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const onVolumeWheel = useCallback(
     (deltaY: number) => {
       const dir = deltaY < 0 ? 1 : -1;
-      const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
-      const max = boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
-      const next = Math.min(max, Math.max(0, volumeRef.current + dir * 0.05));
+      const next = Math.min(maxVolume(), Math.max(0, volumeRef.current + dir * 0.05));
       volumeRef.current = next;
       bridgeRef.current?.setVolume(next);
       bridgeRef.current?.setMuted(false);
@@ -1749,7 +1752,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       if (settings.playerVolumeSfx) SFX.volumeChange(dir > 0);
       showVolumeFeedback(next, false);
     },
-    [showVolumeFeedback, isKid, settings.playerVolumeSfx, settings.volumeBoostMax],
+    [showVolumeFeedback, maxVolume, settings.playerVolumeSfx],
   );
   const onEndScreenVolume = useCallback(
     (value: number) => {
@@ -1812,6 +1815,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       ? (dir) => bridgeRef.current?.frameStep?.(dir)
       : undefined,
     onEditLayout: tenFoot ? undefined : () => setLayoutEditorOpen(true),
+    castConnected: cast.castDevice != null,
   };
 
   const onStageClick = () => {

@@ -2845,7 +2845,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
               <div {...layerProps(pickerTop)}>
                 <Suspense fallback={null}>
                   <PlayPicker
-                    key={`picker-${picker.pickerRevision ?? 0}-${picker.meta.id}-${picker.episode?.season ?? ""}-${picker.episode?.episode ?? ""}-${picker.attempt ?? 0}-${picker.intent ?? "play"}-${picker.seasonEpisodes?.length ?? 0}-${picker.contextRequestId ?? ""}-${picker.continuation?.id ?? ""}-${picker.queueItemId ?? ""}`}
+                    key={`picker-${picker.pickerRevision ?? 0}-${picker.meta.id}-${picker.episode?.season ?? ""}-${picker.episode?.episode ?? ""}-${picker.attempt ?? 0}-${picker.intent ?? "play"}-${picker.seasonEpisodes?.length ?? 0}-${picker.contextRequestId ?? ""}-${picker.continuation?.id ?? ""}-${picker.queueItemId ?? ""}-${(picker.excludeMediaServerConnections ?? []).join(",")}-${picker.startPositionMs ?? ""}`}
                     meta={picker.meta}
                     queueItemId={picker.queueItemId}
                     episode={picker.episode}
@@ -2857,6 +2857,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
                     remote={picker.remote}
                     continuation={picker.continuation}
                     startPositionMs={picker.startPositionMs}
+                    excludeMediaServerConnections={picker.excludeMediaServerConnections}
                     playerActive={playerActive}
                   />
                 </Suspense>

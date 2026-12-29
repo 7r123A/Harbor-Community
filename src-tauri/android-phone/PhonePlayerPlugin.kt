@@ -215,7 +215,9 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
                             if (host.enterPictureInPictureMode(params)) invoke.resolve(JSObject())
                             else invoke.reject("Picture in picture unavailable")
                         }
-                        else -> { playback.control(args); invoke.resolve(JSObject()) }
+                        else -> playback.control(args) { ok ->
+                            if (ok) invoke.resolve(JSObject()) else invoke.reject("Player action failed")
+                        }
                     }
                 } catch (_: Exception) { invoke.reject("Player action failed") }
                 return@runOnUiThread
@@ -304,6 +306,44 @@ private class Playback(
 ) : SurfaceHolder.Callback, MPVLib.EventObserver {
     private val handler = Handler(Looper.getMainLooper())
     private val released = java.util.concurrent.CountDownLatch(1)
+    // sub-add/audio-add download the file before returning, so they never run on the UI thread.
+    private val trackLoader = java.util.concurrent.Executors.newFixedThreadPool(4)
+    // Harbor keeps up to four background loads going, so a pick would wait until a slow one ends.
+    private val pickLoader = java.util.concurrent.Executors.newCachedThreadPool()
+    // The newest choice wins, not the download that happens to finish last. UI thread only.
+    private var subtitlePick = 0
+    private var audioPick = 0
+    private var subtitleShown = 0
+    private var audioShown = 0
+
+    private fun addTrack(action: String, path: String, select: Boolean, title: String, lang: String,
+        done: (Boolean) -> Unit = {}) {
+        val audio = action == "audio-add"
+        val pick = if (!select) 0 else if (audio) ++audioPick else ++subtitlePick
+        val loader = if (select) pickLoader else trackLoader
+        loader.execute {
+            val id = runCatching {
+                if (loader.isShutdown) return@runCatching null
+                mpv.command(arrayOf(action, path, "auto", title, lang))
+                // One file can add several streams and ids count per type: take the first of this type.
+                val type = if (audio) "audio" else "sub"
+                (0 until (mpv.getPropertyInt("track-list/count") ?: 0)).firstOrNull {
+                    mpv.getPropertyString("track-list/$it/type") == type &&
+                        mpv.getPropertyString("track-list/$it/external-filename") == path
+                }?.let { mpv.getPropertyString("track-list/$it/id") }
+            }.onFailure { android.util.Log.w("PhonePlayer", "$action failed", it) }.getOrNull()
+            // Closing the player also ends its loads, which is no failure.
+            if (id == null && !loader.isShutdown) android.util.Log.w("PhonePlayer", "$action added no track")
+            host.runOnUiThread {
+                // Show the newest pick that has loaded; a newer one that fails leaves it in place.
+                if (id != null && select && !closed && pick > if (audio) audioShown else subtitleShown) {
+                    mpv.setPropertyString(if (audio) "aid" else "sid", id)
+                    if (audio) audioShown = pick else subtitleShown = pick
+                }
+                done(id != null)
+            }
+        }
+    }
     private var video: SurfaceView? = null
     private val session = args.optString("session")
     private val audioOnly = args.optBoolean("audioOnly")
@@ -531,8 +571,11 @@ private class Playback(
         put("live", args.optBoolean("live"))
     }
 
-    fun control(data: JSONObject) {
-        if (closed || (data.optString("session") != session && data.optString("action") != "audio-add")) return
+    fun control(data: JSONObject, done: (Boolean) -> Unit = {}) {
+        if (closed || (data.optString("session") != session && data.optString("action") != "audio-add")) {
+            done(true)
+            return
+        }
         val value = data.optString("value")
         when (val action = data.optString("action")) {
             "stop" -> { close(); if (audioOnly) HarborMusicService.stop() }
@@ -549,6 +592,7 @@ private class Playback(
             }
             "seek" -> value.toDoubleOrNull()?.let { mpv.command(arrayOf("seek", value, "absolute+exact")) }
             "audio-add", "sub-add" -> {
+                var opened: ParcelFileDescriptor? = null
                 val path = when {
                     value.startsWith("content://") -> {
                         val uri = Uri.parse(value)
@@ -556,13 +600,20 @@ private class Playback(
                             Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED)
                         val descriptor = checkNotNull(host.contentResolver.openFileDescriptor(uri,"r"))
                         trackFiles.add(descriptor)
+                        opened = descriptor
                         "fd://"+descriptor.fd
                     }
                     value.startsWith("https://") || value.startsWith("http://") -> value
                     else -> throw IllegalArgumentException()
                 }
-                mpv.command(arrayOf(action,path,if(data.optBoolean("select")) "select" else "auto",
-                    data.optString("title"),data.optString("lang")))
+                val file = opened
+                addTrack(action, path, data.optBoolean("select"),
+                    data.optString("title"), data.optString("lang")) { ok ->
+                    // close() owns the list once playback ends.
+                    if (!ok && !closed && file != null && trackFiles.remove(file)) runCatching { file.close() }
+                    done(ok)
+                }
+                return
             }
             "shaders" -> {
                 val files = data.getJSONArray("files")
@@ -585,8 +636,13 @@ private class Playback(
             "mute", "volume", "speed", "aid", "sid", "secondary-sid",
             "sub-delay", "audio-delay", "panscan", "video-zoom", "video-aspect-override",
             "keepaspect", "brightness", "contrast", "saturation", "gamma", "hue",
-            "ab-loop-a", "ab-loop-b", "audio-normalize-downmix" -> mpv.setPropertyString(action, value)
+            "ab-loop-a", "ab-loop-b", "audio-normalize-downmix" -> {
+                if (action == "sid") subtitleShown = ++subtitlePick
+                if (action == "aid") audioShown = ++audioPick
+                mpv.setPropertyString(action, value)
+            }
         }
+        done(true)
     }
 
     // A single bounded read per tick while the overlay is open. Never return stream headers or URLs.
@@ -809,7 +865,7 @@ private class Playback(
                 val sub = args.optString("subtitle")
                 if (args.optBoolean("subtitlesOff")) mpv.setPropertyString("sid", "no")
                 else if (sub.startsWith("https://") || sub.startsWith("http://"))
-                    mpv.command(arrayOf("sub-add", sub, "select"))
+                    addTrack("sub-add", sub, true, "", "")
                 handler.removeCallbacks(update)
                 handler.post(update)
             }
@@ -850,8 +906,13 @@ private class Playback(
         audio.abandonAudioFocusRequest(focus)
         mpv.removeLogObserver(PhoneLog)
         mpv.removeObserver(this)
+        val loaders = listOf(trackLoader, pickLoader)
+        loaders.forEach { it.shutdown() }
         Thread {
             try {
+                // Stopping aborts a download still in flight; destroy only after every loader returns.
+                if (loaders.any { !it.isTerminated }) runCatching { mpv.command(arrayOf("stop")) }
+                loaders.forEach { it.awaitTermination(Long.MAX_VALUE, java.util.concurrent.TimeUnit.NANOSECONDS) }
                 mpv.destroy()
                 trackFiles.forEach { it.close() }
                 file?.close()

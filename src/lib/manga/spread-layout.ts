@@ -9,8 +9,15 @@ export function buildSpreads(
   // Unknown or failed measurements are not evidence that an image is portrait.
   // Only pair two pages whose original dimensions have actually been measured.
   const solo = (i: number) => smart && !(aspects[i] > 0.95 && Number.isFinite(aspects[i]));
+  const wide = (i: number) => smart && aspects[i] > 0 && aspects[i] <= 0.95;
+  let coverPending = cover;
   for (let i = 0; i < count;) {
-    if ((cover && i === 0) || solo(i) || i + 1 >= count || solo(i + 1)) {
+    // Leading wide pages are already solo and do not use up the single-cover
+    // allowance for the first portrait page that follows them.
+    if (coverPending && !wide(i)) {
+      coverPending = false;
+      groups.push([i++]);
+    } else if (solo(i) || i + 1 >= count || solo(i + 1)) {
       groups.push([i++]);
     } else {
       groups.push([i, i + 1]);

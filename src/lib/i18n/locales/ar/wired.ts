@@ -1502,6 +1502,7 @@ const wired: Record<string, string> = {
   ceremony: "مراسم",
   "checking now": "جارٍ التحقق الآن",
   "checks any moment": "سيتحقق في أي لحظة",
+  "waits for the connection": "بانتظار الاتصال",
   "checks in {count}d": "سيتحقق خلال {count} ي",
   "checks in {count}h": "سيتحقق خلال {count} س",
   "checks in {count}m": "سيتحقق خلال {count} د",

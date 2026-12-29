@@ -465,7 +465,8 @@ export async function resolveStream(
   if (stream.url === "#") {
     return { ok: false, code: "addon-not-configured", tried: [] };
   }
-  if (stream.externalUrl) {
+  // A torrent that also links to a page is still a torrent.
+  if (stream.externalUrl && !stream.infoHash) {
     return { ok: false, code: "external-url-only", tried: [] };
   }
   if (stream.ytId && !exactFileIntent) {

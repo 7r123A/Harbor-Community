@@ -30,6 +30,7 @@ import { HarborMark } from "@/components/icons/harbor-mark";
 import type { CastDeviceInfo } from "@/lib/cast";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
 import { useRemoteClient } from "@/lib/remote/use-remote-client";
+import { steppedVolume } from "@/lib/remote/volume-step";
 import {
   asksBeforeBack,
   type RemoteCastDevice,
@@ -884,10 +885,9 @@ export function RemoteSurface({
                 })
               }
               onVolumeStep={(delta) => {
-                const next = Math.max(
-                  0,
-                  Math.min(1, (snapshot.muted ? 0 : snapshot.volume) + delta),
-                );
+                const from = snapshot.muted ? { ...snapshot, volume: 0 } : snapshot;
+                const next = steppedVolume(from, delta);
+                if (next === null) return;
                 sendCommand({ action: "setVolume", volume: next });
                 if (next > 0 && snapshot.muted) sendCommand({ action: "setMuted", muted: false });
               }}

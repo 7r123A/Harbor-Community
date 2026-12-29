@@ -370,6 +370,8 @@ export default {
   "` or Esc to close": "` или Esc — закрыть",
   "Download preparation timed out. Choose another source.":
     "Время подготовки загрузки истекло. Выберите другой источник.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Этот источник открывает сайт, и его нельзя воспроизвести здесь. Выберите другой источник.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Этот источник открывает сайт и не поддерживает скачивание. Выберите другой источник.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

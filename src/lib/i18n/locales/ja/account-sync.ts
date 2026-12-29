@@ -69,6 +69,10 @@ const accountSync: Record<string, string> = {
   "devices.unpaired":
     "ペアリングが解除されています。削除してから、もう一度ペアリングしてください。",
   "devices.connectionsOff": "接続はオフです",
+  "devices.offlineHint":
+    "その端末で Harbor を開き、両方を同じネットワークに接続してください。ファイアウォールや VPN が妨げている場合もあります。",
+  "devices.selfBlocked":
+    "ほかの端末からこの端末に接続できません。ファイアウォールまたはセキュリティアプリで Harbor への受信接続を許可してください。",
   "devices.accountPaired": "Harbor アカウントでペアリングしました",
   "devices.accountPairedOn": "{date} に Harbor アカウントでペアリング",
   "devices.forgetHere": "このデバイスで削除",

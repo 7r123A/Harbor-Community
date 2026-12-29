@@ -253,7 +253,10 @@ const PosterCard = memo(function PosterCard({
   const [imgIdx, setImgIdx] = useState(0);
   const advancePoster = useCallback(() => setImgIdx((i) => i + 1), []);
   const [hydratedPoster, setHydratedPoster] = useState<string | undefined>();
-  const { url: localizedPoster, localizing: posterLocalizing } = useLocalizedPoster(meta.id);
+  const { url: localizedPoster, localizing: posterLocalizing } = useLocalizedPoster(
+    meta.id,
+    narrowMediaType(meta.type),
+  );
   const resolvedTmdb = useTmdbIdFromImdb(wantTmdbPoster ? meta.id : undefined);
   const animeTmdb = useTmdbIdFromImdb(animeImdb) ?? undefined;
   const posterAltId = posterNeedsImdb

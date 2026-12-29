@@ -51,6 +51,8 @@ export type RemotePlaybackBinding = {
   onNextEpisode?: () => void;
   hasPrevEpisode?: boolean;
   hasNextEpisode?: boolean;
+  /** Above 1 when this player may boost, as with the wheel and the hotkeys. */
+  maxVolume?: number;
   /** Show the in-player volume HUD (same as wheel / hotkeys). */
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   /** Nothing in this player moves by arrow keys, so a remote's ring can seek and pause. */
@@ -395,6 +397,7 @@ export function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
     durationSec: b.snap.durationSec || sticky?.durationSec || 0,
     playing,
     volume: b.snap.volume,
+    maxVolume: b.maxVolume ?? 1,
     muted: b.snap.muted,
     rate: b.snap.rate,
     target,
@@ -624,7 +627,7 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
     }
     case "setVolume": {
       if (!b?.bridge) return;
-      const v = Math.max(0, Math.min(1, command.volume));
+      const v = Math.max(0, Math.min(b.maxVolume ?? 1, command.volume));
       b.bridge.setVolume(v);
       const muted = v > 0 ? false : b.snap.muted;
       if (v > 0 && b.snap.muted) b.bridge.setMuted(false);

@@ -231,6 +231,8 @@ export type RemoteSnapshot = {
   rate?: number;
   playing: boolean;
   volume: number;
+  /** How loud the host goes; absent from hosts that predate it, which stop at 1. */
+  maxVolume?: number;
   muted: boolean;
   target: RemoteTarget;
   castDevices: RemoteCastDevice[];

@@ -1,0 +1,74 @@
+[
+  ["{\"password\":\"my secret pass\",\"ok\":1}", "{\"password\":\"[REDACTED]\",\"ok\":1}"],
+  ["{'token': 'abc 123', 'ok': 1}", "{'token': '[REDACTED]', 'ok': 1}"],
+  ["password=\"say \\\"hi\\\" now\" next", "password=\"[REDACTED]\" next"],
+  ["{\"authorization\":\"Token abc123\"}", "{\"authorization\":\"[REDACTED]\"}"],
+  ["{\"cookie\":\"sid=abc; other=def\"}", "{\"cookie\":\"[REDACTED]\"}"],
+  [
+    "body \"{\\\"token\\\":\\\"abc123\\\",\\\"password\\\":\\\"my \\\\\\\"old\\\\\\\" pass\\\",\\\"ok\\\":true}\"",
+    "body \"{\\\"token\\\":\\\"[REDACTED]\\\",\\\"password\\\":\\\"[REDACTED]\\\",\\\"ok\\\":true}\""
+  ],
+  ["{\"x-harbor-auth\":\"a1b2c3\"}", "{\"x-harbor-auth\":\"[REDACTED]\"}"],
+  ["X-Harbor-Auth: a1 b2", "X-Harbor-Auth: [REDACTED]"],
+  ["rdKey=abc123 tvdbPin=2814", "rdKey=[REDACTED] tvdbPin=[REDACTED]"],
+  ["login username=alex123 failed", "login username=[REDACTED] failed"],
+  ["next=apikey%3Dabc123%26x&page=2", "next=apikey%3D[REDACTED]&page=2"],
+  [
+    "proxy socks5://alex:hunter2@10.0.0.2:1080 refused",
+    "proxy socks5://<ip>:1080/[REDACTED] refused"
+  ],
+  [
+    "announce udp://tracker.example:6969/announce/PASSKEY1",
+    "announce udp://tracker.example:6969/[REDACTED]"
+  ],
+  ["open stremio://addon.example/CONFIG1/manifest.json", "open stremio://addon.example/[REDACTED]"],
+  ["listening on tcp://127.0.0.1:11470", "listening on tcp://<ip>:11470"],
+  [
+    "{\"url\":\"https:\\/\\/cdn.example\\/dl\\/KEY1\\/f.mkv\"}",
+    "{\"url\":\"https://cdn.example/[REDACTED]\"}"
+  ],
+  [
+    "{\\\"url\\\":\\\"https://cdn.example/dl/KEY1\\\",\\\"ok\\\":1}",
+    "{\\\"url\\\":\\\"https://cdn.example/[REDACTED]\\\",\\\"ok\\\":1}"
+  ],
+  ["open https://cdn.example/dl/abc(1)/KEY1.mkv", "open https://cdn.example/[REDACTED]"],
+  ["open https://cdn.example/dl/abc(1/KEY1.mkv", "open https://cdn.example/[REDACTED]"],
+  [
+    "failed (https://cdn.example/dl/KEY1), retrying",
+    "failed (https://cdn.example/[REDACTED]), retrying"
+  ],
+  [
+    "GET /hls/a/master.m3u8?mediaURL=https%3A%2F%2Fcdn.example%2Fd%2FKEY1&codec=h264",
+    "GET /hls/a/master.m3u8?mediaURL=https%3A%2F%2F[REDACTED]&codec=h264"
+  ],
+  [
+    "play magnet:?xt=urn:btih:ABC&dn=Some.Title&tr=udp%3A%2F%2Ft.example%2FKEY1 now",
+    "play magnet:?[REDACTED] now"
+  ],
+  ["http://living-room.local:8096/web", "http://<local>:8096/[REDACTED]"],
+  ["https://my-pc.tail1234.ts.net/x", "https://<local>/[REDACTED]"],
+  ["http://my-pc:11470", "http://<local>:11470/[REDACTED]"],
+  ["smb://ALEX-PC/Movies/f.mkv", "smb://<local>/[REDACTED]"],
+  ["lookup living-room.local. failed", "lookup <local>. failed"],
+  ["lookup my-pc.tail1234.ts.net: no answer", "lookup <local>: no answer"],
+  ["open \\\\ALEX-PC\\Movies\\f.mkv", "open \\\\<local>\\Movies\\f.mkv"],
+  ["{\"path\":\"\\\\\\\\ALEX-PC\\\\Movies\"}", "{\"path\":\"\\\\\\\\<local>\\\\Movies\"}"],
+  ["open \\\\?\\UNC\\ALEX-PC\\Movies", "open \\\\?\\UNC\\<local>\\Movies"],
+  ["open /run/media/alex/USB/f.mkv", "open /run/media/<user>/USB/f.mkv"],
+  ["open \"/media/alex/USB/f.mkv\"", "open \"/media/<user>/USB/f.mkv\""],
+  ["open file:///media/alex/USB/f.mkv", "open file:///media/<user>/USB/f.mkv"],
+  ["open file:///home/alex/f.mkv", "open file:///home/<user>/f.mkv"],
+  ["key k3J+8sQ2/Wm1Zm9vYmFyYmF6cXV4cXV1eA9Zm9vYmFy==", "key [REDACTED]"],
+  ["unexpected token '<' in JSON at position 0", "unexpected token '<' in JSON at position 0"],
+  ["dropped frames: 3, cache: 12s", "dropped frames: 3, cache: 12s"],
+  ["[vo/gpu] opened settings.local.json", "[vo/gpu] opened settings.local.json"],
+  ["TypeError: e.local.map is not a function", "TypeError: e.local.map is not a function"],
+  ["http://localhost:4567/[REDACTED]", "http://localhost:4567/[REDACTED]"],
+  ["GET /api/media/info/list", "GET /api/media/info/list"],
+  [
+    "{\"path\":\"C:\\\\Users\\\\<user>\\\\Videos\"}",
+    "{\"path\":\"C:\\\\Users\\\\<user>\\\\Videos\"}"
+  ],
+  ["open \\\\?\\C:\\Videos\\f.mkv", "open \\\\?\\C:\\Videos\\f.mkv"],
+  ["https://media.example.com:8443/[REDACTED]", "https://media.example.com:8443/[REDACTED]"]
+]

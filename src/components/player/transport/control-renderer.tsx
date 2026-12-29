@@ -27,7 +27,7 @@ import {
   type VolumeStyle,
 } from "@/lib/player-chrome";
 import type { DownloadStatus } from "@/views/player/hooks/use-video-download";
-import { CustomIcon, renderCustomIconControl } from "./custom-icon-renderer";
+import { CustomIcon, downloadIconState, renderCustomIconControl } from "./custom-icon-renderer";
 import { QualityInfo } from "./quality-badge";
 import { hdrFormatLabel, realQualityLabel } from "@/lib/player/resolution-label";
 import { ThreeLiquidGlassSurface } from "@/components/ThreeLiquidGlassSurface";
@@ -46,11 +46,11 @@ function getControlState(id: PlayerControlId, ctx: ControlContext): string | und
     case "dvr":
       return ctx.isLiveChannel ? "recording" : "idle";
     case "cast":
-      return "idle";
+      return ctx.extras?.castConnected ? "connected" : "idle";
     case "pip":
       return "inactive";
     case "download":
-      return ctx.download?.kind ?? "idle";
+      return downloadIconState(ctx.download?.kind);
   }
   return undefined;
 }
@@ -203,6 +203,9 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
     id !== "play-pause" &&
     id !== "seek-back" &&
     id !== "seek-forward" &&
+    id !== "prev-episode" &&
+    id !== "next-episode" &&
+    id !== "draw-toggle" &&
     id !== "download"
   ) {
     const custom = renderCustomIconControl(id, ctx, iconUrl);
@@ -410,15 +413,15 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
           onReveal={ctx.onDownloadReveal}
           onReset={ctx.onDownloadReset}
           iconUrl={getCustomIcon(ctx.customIcons, "download", "idle")}
+          customIcons={ctx.customIcons}
         />
       );
     }
     case "prev-episode": {
       if (!ctx.showEpisodeNav) return null;
-      const v = ctx.controlVariants?.["prev-episode"] ?? "auto";
       // Episode navigation remains available in compact mode; use icon-only
       // buttons so both directions fit beside the playback control.
-      const iconOnly = ctx.tight || v === "condensed" ? true : v === "full" ? false : ctx.mid;
+      const iconOnly = ctx.tight || ctx.controlVariants?.["prev-episode"] !== "full";
       return (
         <EpisodeNavBtn
           direction="prev"
@@ -427,6 +430,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
           onClick={ctx.onPrevEp}
           disabled={!ctx.hasPrevEp}
           iconOnly={iconOnly}
+          iconUrl={iconUrl}
         />
       );
     }
@@ -438,6 +442,8 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
           seconds={10}
           onSeekStep={ctx.onSeekStep}
           onFrameStep={ctx.extras?.onFrameStep}
+          // Not getCustomIcon: its default would take the place of the pictures with the seconds.
+          iconUrl={ctx.customIcons?.["seek-back"]}
         />
       );
     }
@@ -485,13 +491,13 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
           seconds={10}
           onSeekStep={ctx.onSeekStep}
           onFrameStep={ctx.extras?.onFrameStep}
+          iconUrl={ctx.customIcons?.["seek-forward"]}
         />
       );
     }
     case "next-episode": {
       if (!ctx.showEpisodeNav) return null;
-      const v = ctx.controlVariants?.["next-episode"] ?? "auto";
-      const iconOnly = ctx.tight || v === "condensed" ? true : v === "full" ? false : ctx.mid;
+      const iconOnly = ctx.tight || ctx.controlVariants?.["next-episode"] !== "full";
       return (
         <EpisodeNavBtn
           direction="next"
@@ -500,6 +506,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
           onClick={ctx.onNextEp}
           disabled={!ctx.hasNextEp}
           iconOnly={iconOnly}
+          iconUrl={iconUrl}
         />
       );
     }
@@ -659,6 +666,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
           onToggle={ctx.onToggleDraw}
           onToggleHideOthers={ctx.onToggleHideOthers}
           onClear={ctx.onClearDraw}
+          iconUrl={iconUrl}
         />
       );
     }

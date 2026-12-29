@@ -159,11 +159,13 @@ function byItself(
   const rememberedDead = (
     runPage("rememberedDead", { previousMatch, isStreamDead }) as () => boolean
   )();
+  const autoActive = runPage("autoActive", scope);
   const found = {
     ...scope,
     previousMatch,
     rememberedDead,
-    autoActive: runPage("autoActive", scope),
+    autoActive,
+    effectiveAutoActive: autoActive,
   };
   const rememberedInstant = runPage("rememberedInstant", found);
   return {

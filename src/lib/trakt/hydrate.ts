@@ -24,6 +24,7 @@ async function tmdbHydrate(
       background: back(r.backdrop_path),
       description: r.overview,
       releaseInfo: year(r.first_air_date),
+      released: r.first_air_date,
       imdbRating: rating(r.vote_average),
     };
   }
@@ -34,6 +35,7 @@ async function tmdbHydrate(
     background: back(r.backdrop_path),
     description: r.overview,
     releaseInfo: year(r.release_date),
+    released: r.release_date,
     imdbRating: rating(r.vote_average),
   };
 }

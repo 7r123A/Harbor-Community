@@ -1371,6 +1371,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
 
   const shortcutsAvailableRef = useRef(false);
   const canShowShortcuts = useCallback(() => shortcutsAvailableRef.current, []);
+  const maxVolume = useCallback(() => {
+    const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
+    return boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
+  }, [bridgeRef, isKid, settings.volumeBoostMax]);
   const {
     holdSpeedActive,
     showStats,
@@ -1383,6 +1387,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     shortcuts,
     subtitleOffsetSec,
   } = usePlayerHotkeys({
+    maxVolume,
     bridgeRef,
     snap,
     metaId: src.meta.id,
@@ -1507,10 +1512,6 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     [],
   );
 
-  const maxVolume = useCallback(() => {
-    const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
-    return boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
-  }, [bridgeRef, isKid, settings.volumeBoostMax]);
   const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
   const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);
   useRemotePlaybackBinding({

@@ -19,6 +19,7 @@ import {
   submitFocusedText,
 } from "./text-entry";
 import { runLibraryAction } from "./library-commands";
+import { writePlayerVolume } from "@/lib/player-volume";
 import { APP_VERSION } from "@/lib/build-info";
 import {
   idleSnapshot,
@@ -633,18 +634,22 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "setVolume": {
-      if (!b?.bridge) return;
+      // While casting nobody hears this player, and the cast device takes no volume from here.
+      if (!b?.bridge || b.castDevice) return;
       const v = Math.max(0, Math.min(b.maxVolume ?? 1, command.volume));
       b.bridge.setVolume(v);
       const muted = v > 0 ? false : b.snap.muted;
       if (v > 0 && b.snap.muted) b.bridge.setMuted(false);
+      writePlayerVolume({ volume: v, muted });
       b.onVolumeFeedback?.(v, muted);
       notify();
       return;
     }
     case "setMuted": {
-      b?.bridge?.setMuted(command.muted);
-      if (b) b.onVolumeFeedback?.(b.snap.volume, command.muted);
+      if (!b?.bridge || b.castDevice) return;
+      b.bridge.setMuted(command.muted);
+      writePlayerVolume({ muted: command.muted });
+      b.onVolumeFeedback?.(b.snap.volume, command.muted);
       notify();
       return;
     }

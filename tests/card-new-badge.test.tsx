@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
+import ts from "typescript";
+import { anilistMediaToMeta } from "@/lib/anilist/to-meta";
 import type { Meta } from "@/lib/cinemeta";
 import { deriveBadge } from "@/lib/card-badges";
 import { assemblePreviewData } from "@/lib/hover-preview/preview-data";
@@ -124,4 +127,40 @@ test("lists whose source sends the day pass it on", async (t) => {
   const { kitsuSimilarByGenres } = await import("@/lib/providers/kitsu");
   const [anime] = await kitsuSimilarByGenres(["action"], 1);
   assert.equal(isNew(anime), false, "Kitsu");
+});
+
+test("in January and February a list that only knows the year keeps the titles of December", (t) => {
+  today(t, "2027-02-28");
+  assert.equal(isNew(title({ releaseInfo: "2026" })), true);
+  assert.equal(isNew(title({ releaseInfo: "2025" })), false);
+  t.mock.timers.setTime(new Date("2027-03-01T12:00:00").getTime());
+  assert.equal(isNew(title({ releaseInfo: "2026" })), false);
+  assert.equal(isNew(title({ releaseInfo: "2027" })), true);
+});
+
+test("the titles of an add-on's collection keep their day, on the page and on a phone", (t) => {
+  today(t, "2026-12-28");
+  for (const file of ["src/views/addon-collection.tsx", "src/views/mobile/mobile-search.tsx"]) {
+    const code = /^function videoToMeta\([\s\S]*?^\}/m.exec(readFileSync(file, "utf8"))![0];
+    const { outputText } = ts.transpileModule(`(${code})`, {});
+    const toMeta = new Function("memberType", `return ${outputText}`)(() => "movie");
+    const member = (released?: string) => toMeta({ id: "tt1", name: "One", released }, "movie");
+    assert.equal(isNew(member("2026-01-09T00:00:00.000Z")), false, file);
+    assert.equal(isNew(member("2026-12-18T00:00:00.000Z")), true, file);
+    assert.equal(isNew(member()), false, file);
+  }
+});
+
+test("a list of AniList knows the day as far as AniList says it", (t) => {
+  today(t, "2026-12-28");
+  const day = (startDate?: object | null) => {
+    const media = { id: 1, title: { english: "One" }, coverImage: {}, seasonYear: 2026, startDate };
+    return anilistMediaToMeta(media as never)!;
+  };
+  assert.equal(isNew(day({ year: 2026, month: 1, day: 9 })), false);
+  assert.equal(isNew(day({ year: 2026, month: 12, day: 18 })), true);
+  assert.equal(day({ year: 2026, month: 12, day: null }).released, "2026-12-01");
+  // Without a month it could be any day of the year, so the year decides, as before.
+  for (const unknown of [{ year: 2026, month: null, day: null }, {}, null, undefined])
+    assert.deepEqual([day(unknown).released, isNew(day(unknown))], [undefined, true]);
 });

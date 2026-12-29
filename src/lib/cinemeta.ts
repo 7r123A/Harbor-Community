@@ -57,7 +57,10 @@ export type Meta = {
   animeFormat?: string;
   releaseInfo?: string;
   releaseDate?: string;
-  /** The day as add-ons send it, with a time behind it, or as a list knows it. */
+  /**
+   * The day as add-ons send it, with a time behind it, or as a list knows it. Apart from `releaseDate`,
+   * which is TMDB's and also decides about reruns, the order of a collection and the calendar.
+   */
   released?: string;
   inTheaters?: boolean;
   imdbRating?: string;

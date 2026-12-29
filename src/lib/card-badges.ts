@@ -9,7 +9,11 @@ const NEW_FOR_DAYS = 180;
 export function isNewTitle(meta: Meta): boolean {
   const days = daysFromTodayLocal(meta.releaseDate || meta.released);
   if (days !== null) return days <= 0 && days >= -NEW_FOR_DAYS;
-  return meta.releaseInfo === String(new Date().getFullYear());
+  // Only a year: this one, and until the end of February the last one, or December would drop out overnight.
+  const now = new Date();
+  const years =
+    now.getMonth() < 2 ? [now.getFullYear(), now.getFullYear() - 1] : [now.getFullYear()];
+  return years.map(String).includes(meta.releaseInfo ?? "");
 }
 
 export function deriveBadge(meta: Meta): { label: string; tone?: BadgeTone } | null {

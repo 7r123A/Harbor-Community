@@ -1200,6 +1200,10 @@ const settings: Record<string, string> = {
   "Paste your TheIntroDB API key": "Collez votre clé API TheIntroDB",
   "Pause when minimized": "Mettre en pause lorsque l’application est réduite",
   "Pause when unfocused": "Mettre en pause lorsque l’application n’est pas active",
+  "Media keys start a paused video in the background":
+    "Les touches multimédias relancent une vidéo en pause en arrière-plan",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Si l’option est désactivée, les touches multimédias passent à vos autres applications dès que vous mettez une vidéo en pause et changez de fenêtre. La musique dans Harbor les garde toujours.",
   "PDF (print)": "PDF (impression)",
   "Peers, speed and progress chip on the player during torrent playback. Turn off to keep the player clean.":
     "Pastilles indiquant les pairs, la vitesse et la progression sur le lecteur pendant la lecture d’un torrent. Désactivez-les pour garder une interface épurée.",

@@ -844,6 +844,10 @@ const audit: Record<string, string> = {
   Pass: "Operan",
   "Paste a track, album or playlist link.": "Tempel tautan trek, album, atau daftar tontonan.",
   "Pause when unfocused": "Jeda saat kehilangan fokus",
+  "Media keys start a paused video in the background":
+    "Tombol media memutar video yang dijeda di latar belakang",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Jika nonaktif, tombol media dipakai aplikasi lain setelah Anda menjeda video dan pindah ke jendela lain. Musik di Harbor selalu tetap memakainya.",
   "Peers, speed and progress on the player while a P2P stream plays. Sits top left, clear of the exit button.":
     "Peer, kecepatan, dan progres pada pemutar saat stream P2P diputar. Berada di kiri atas, tidak menghalangi tombol keluar.",
   "Peers, speed and progress while a torrent streams. Sits clear of the exit button, top left.":

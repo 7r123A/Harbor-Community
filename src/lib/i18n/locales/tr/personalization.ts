@@ -224,6 +224,10 @@ const personalization: Record<string, string> = {
   "Pattern (e.g. \\bremux\\b)": "Desen (ör. \\bremux\\b)",
   "Pause when minimized": "Küçültülünce duraklat",
   "Pause when unfocused": "Odak kaybolunca duraklat",
+  "Media keys start a paused video in the background":
+    "Medya tuşları arka planda duraklatılmış videoyu başlatır",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Kapalıyken, bir videoyu duraklatıp başka bir pencereye geçtiğinde medya tuşları diğer uygulamalarına geçer. Harbor'daki müzik bu tuşları her zaman kullanır.",
   "Pausing after {n} more": "{n} bölüm daha sonra duraklatılacak",
   "Pausing in {time}": "{time} sonra duraklatılacak",
   "Pausing when this one ends": "Bu bölüm bitince duraklatılacak",

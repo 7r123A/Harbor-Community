@@ -277,6 +277,10 @@ const catalog06: Record<string, string> = {
   "Pause narration": "Metti in pausa la narrazione",
   "Pause when minimized": "Metti in pausa quando ridotto a icona",
   "Pause when unfocused": "Metti in pausa quando non è in primo piano",
+  "Media keys start a paused video in the background":
+    "I tasti multimediali avviano un video in pausa in background",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Se disattivato, i tasti multimediali passano alle altre app quando metti in pausa un video e passi a un'altra finestra. La musica in Harbor li mantiene sempre.",
   "Pause · Space": "Pausa · Spazio",
   Paused: "In pausa",
   "Paused on Simkl": "In pausa su Simkl",

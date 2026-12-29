@@ -1721,6 +1721,10 @@ const settings: Record<string, string> = {
   "Stop playback when you minimize Harbor or send it to the tray.":
     "Harborを最小化するかトレイに格納したとき、再生を停止します。",
   "Pause when unfocused": "フォーカス解除時に一時停止",
+  "Media keys start a paused video in the background":
+    "メディアキーでバックグラウンドの一時停止中の動画を再生",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "オフのときは、動画を一時停止して別のウィンドウに移ると、メディアキーは他のアプリで使われます。Harbor の音楽では常に使えます。",
   "Stop playback whenever another window takes focus.":
     "別のウィンドウにフォーカスが移ると、再生を停止します。",
   "Export everything": "すべてエクスポート",

@@ -806,6 +806,7 @@ export type Settings = {
   trayAlwaysOnTop: boolean;
   pauseMinimized: boolean;
   pauseUnfocused: boolean;
+  mediaKeysInBackground: boolean;
   cwSnapshotRetentionDays: number;
   cwSnapshotFullQuality: boolean;
   cwPreferEpisodeStill: boolean;

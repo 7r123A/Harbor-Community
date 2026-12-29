@@ -117,6 +117,10 @@ const catalogPR: Record<string, string> = {
   "Pause narration": "वाचन पॉज़ करें",
   "Pause when minimized": "मिनिमाइज़ होने पर पॉज़ करें",
   "Pause when unfocused": "फ़ोकस हटने पर पॉज़ करें",
+  "Media keys start a paused video in the background":
+    "मीडिया कुंजियाँ बैकग्राउंड में रुके हुए वीडियो को चलाएँ",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "बंद होने पर, वीडियो रोककर दूसरी विंडो पर जाने के बाद मीडिया कुंजियाँ आपके दूसरे ऐप्स के लिए काम करती हैं। Harbor का संगीत इन्हें हमेशा रखता है।",
   "Pause · Space": "पॉज़ करें · Space",
   Paused: "पॉज़ किया गया",
   "Paused on": "यहाँ रुका है",

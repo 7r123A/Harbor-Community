@@ -536,6 +536,7 @@ export const SETTING_SCOPES: Record<keyof Settings, SettingScope> = {
   trayAlwaysOnTop: "device",
   pauseMinimized: "device",
   pauseUnfocused: "device",
+  mediaKeysInBackground: "device",
   cwSnapshotRetentionDays: "device",
   cwSnapshotFullQuality: "device",
   cwPreferEpisodeStill: "platform",

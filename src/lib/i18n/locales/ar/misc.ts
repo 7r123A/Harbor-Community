@@ -58,6 +58,9 @@ const misc: Record<string, string> = {
   "Stop playback when you minimize Harbor or send it to the tray.":
     "إيقاف التشغيل مؤقتاً عند تصغير Harbor أو إخفائه في العلبة.",
   "Pause when unfocused": "إيقاف مؤقت عند فقدان التركيز",
+  "Media keys start a paused video in the background": "أزرار الوسائط تشغّل فيديو متوقفًا في الخلفية",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "عند إيقافه، تذهب أزرار الوسائط إلى تطبيقاتك الأخرى بعد أن توقف الفيديو مؤقتًا وتنتقل إلى نافذة أخرى. الموسيقى في Harbor تحتفظ بها دائمًا.",
   "Stop playback whenever another window takes focus.":
     "إيقاف التشغيل مؤقتاً عندما تنتقل للعمل على نافذة أخرى.",
   "Block ads & trackers": "حظر الإعلانات والمتتبعات",

@@ -418,6 +418,10 @@ const catalog09: Record<string, string> = {
   "Pause narration": "Wstrzymaj narrację",
   "Pause when minimized": "Wstrzymuj po zminimalizowaniu",
   "Pause when unfocused": "Wstrzymuj po utracie fokusu",
+  "Media keys start a paused video in the background":
+    "Klawisze multimedialne wznawiają wstrzymane wideo w tle",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Gdy wyłączone, po wstrzymaniu wideo i przejściu do innego okna klawisze multimedialne działają w innych aplikacjach. Muzyka w Harbor zawsze je zachowuje.",
   "Pause · Space": "Wstrzymaj · Spacja",
   Paused: "Wstrzymano",
   "Paused on": "Wstrzymano na",

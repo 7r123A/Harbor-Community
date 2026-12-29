@@ -8075,6 +8075,13 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["pause on focus loss", "alt tab pause", "unfocused pause", "another window"],
   },
   {
+    label: "Media keys start a paused video in the background",
+    section: "advanced",
+    tab: "system",
+    anchorTitle: "Window behavior",
+    keywords: ["media keys", "play key", "keyboard media buttons", "background playback keys"],
+  },
+  {
     label: "Catch stremio:// install links inside Harbor",
     section: "account",
     tab: "stremio",

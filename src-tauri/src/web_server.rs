@@ -787,6 +787,20 @@ mod tests {
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn child_processes_cannot_inherit_the_web_listener() {
+        use std::os::windows::io::AsRawSocket;
+        use windows::Win32::Foundation::{GetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT};
+
+        // SVP Manager can outlive Harbor and keep the port bound if it inherits this socket.
+        let listener = super::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let handle = HANDLE(listener.as_raw_socket() as *mut _);
+        let mut flags = 0;
+        unsafe { GetHandleInformation(handle, &mut flags) }.unwrap();
+        assert_eq!(flags & HANDLE_FLAG_INHERIT.0, 0);
+    }
+
     #[test]
     fn manga_image_target_takes_only_an_http_url_from_u() {
         assert_eq!(

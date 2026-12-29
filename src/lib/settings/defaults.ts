@@ -624,6 +624,7 @@ export const DEFAULT: Settings = {
   trayAlwaysOnTop: false,
   pauseMinimized: true,
   pauseUnfocused: false,
+  mediaKeysInBackground: false,
   cwSnapshotRetentionDays: 30,
   cwSnapshotFullQuality: false,
   cwPreferEpisodeStill: false,

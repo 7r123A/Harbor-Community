@@ -1684,6 +1684,10 @@ const settings: Record<string, string> = {
   "Stop playback when you minimize Harbor or send it to the tray.":
     "Dừng phát khi bạn thu nhỏ Harbor hoặc đưa ứng dụng vào khay.",
   "Pause when unfocused": "Tạm dừng khi mất tiêu điểm",
+  "Media keys start a paused video in the background":
+    "Phím đa phương tiện phát tiếp video đang tạm dừng ở chế độ nền",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Khi tắt, phím đa phương tiện sẽ dành cho các ứng dụng khác sau khi bạn tạm dừng video và chuyển sang cửa sổ khác. Nhạc trong Harbor luôn giữ các phím này.",
   "Stop playback whenever another window takes focus.":
     "Dừng phát mỗi khi cửa sổ khác nhận tiêu điểm.",
   "Export everything": "Xuất tất cả",

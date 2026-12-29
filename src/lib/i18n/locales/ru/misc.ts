@@ -40,6 +40,10 @@ const misc: Record<string, string> = {
   "Stop playback when you minimize Harbor or send it to the tray.":
     "Останавливать воспроизведение при сворачивании Harbor или отправке в трей.",
   "Pause when unfocused": "Пауза при потере фокуса",
+  "Media keys start a paused video in the background":
+    "Мультимедийные клавиши запускают видео на паузе в фоне",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Если выключено, после паузы и перехода в другое окно мультимедийные клавиши управляют другими приложениями. Музыка в Harbor всегда их сохраняет.",
   "Stop playback whenever another window takes focus.":
     "Останавливать воспроизведение, когда фокус переходит к другому окну.",
   "Block ads & trackers": "Блокировать рекламу и трекеры",

@@ -61,6 +61,7 @@ import {
 import { playbackStartupProfile } from "@/lib/player/startup-profile";
 import { isWeb, isAndroid, isMobilePhoneLayout, isTvBuild } from "@/lib/platform";
 import { usePauseOnInactive } from "./player/hooks/use-pause-on-inactive";
+import { usePausedMediaKeys } from "./player/hooks/use-paused-media-keys";
 import { spoilerMaskFor } from "@/lib/spoilers";
 import { usePlayerWatched } from "./player/hooks/use-player-watched";
 import { useHoldSpeed } from "./player/hooks/use-hold-speed";
@@ -1526,6 +1527,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     },
     [],
   );
+  // After the effect above: on the way out the session is cleared before the keys come back.
+  usePausedMediaKeys({ bridgeRef, snapRef, casting: !!cast.castDevice });
 
   const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
   const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);

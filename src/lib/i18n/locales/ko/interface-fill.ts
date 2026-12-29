@@ -1984,6 +1984,7 @@ export default {
     "Spotify 곡, 앨범, 아티스트 또는 재생목록 링크를 붙여넣으세요. 미리듣기만 가능할 수 있습니다.",
   "Check the link and try again.": "링크를 확인하고 다시 시도하세요.",
   "Load player": "플레이어 불러오기",
+  "Open this link on your phone or computer.": "이 링크는 휴대폰이나 컴퓨터에서 열어 주세요.",
   "Could not open link.": "링크를 열지 못했습니다.",
   "music.habit.onRepeat": "반복 재생 중",
   "music.habit.onRepeat.subtitle": "자꾸 다시 듣게 되는 아티스트",

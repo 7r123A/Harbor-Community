@@ -2029,6 +2029,7 @@ export default {
     "Wklej link do utworu, albumu, wykonawcy lub playlisty w Spotify. Odtwarzanie może być ograniczone do fragmentów.",
   "Check the link and try again.": "Sprawdź link i spróbuj ponownie.",
   "Load player": "Wczytaj odtwarzacz",
+  "Open this link on your phone or computer.": "Otwórz ten link na telefonie lub komputerze.",
   "Could not open link.": "Nie udało się otworzyć linku.",
   "music.habit.onRepeat": "W kółko",
   "music.habit.onRepeat.subtitle": "Wykonawcy, do których wciąż wracasz",

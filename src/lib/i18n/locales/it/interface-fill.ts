@@ -2041,6 +2041,7 @@ export default {
     "Incolla il link Spotify di un brano, album, artista o playlist. L’ascolto potrebbe essere limitato alle anteprime.",
   "Check the link and try again.": "Controlla il link e riprova.",
   "Load player": "Carica lettore",
+  "Open this link on your phone or computer.": "Apri questo link sul telefono o sul computer.",
   "Could not open link.": "Impossibile aprire il link.",
   "music.habit.onRepeat": "A ripetizione",
   "music.habit.onRepeat.subtitle": "Gli artisti che torni sempre ad ascoltare",

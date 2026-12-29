@@ -1880,6 +1880,7 @@ export default {
     "粘贴 Spotify 歌曲、专辑、艺人或歌单链接。可能只能试听片段。",
   "Check the link and try again.": "请检查链接后重试。",
   "Load player": "加载播放器",
+  "Open this link on your phone or computer.": "请在手机或电脑上打开此链接。",
   "Could not open link.": "无法打开链接。",
   "music.habit.onRepeat": "循环听",
   "music.habit.onRepeat.subtitle": "那些你百听不厌的艺人",

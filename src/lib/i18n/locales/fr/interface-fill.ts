@@ -1954,6 +1954,8 @@ export default {
     "Collez un lien Spotify vers un morceau, un album, un artiste ou une liste de lecture. La lecture peut se limiter à des extraits.",
   "Check the link and try again.": "Vérifiez le lien et réessayez.",
   "Load player": "Charger le lecteur",
+  "Open this link on your phone or computer.":
+    "Ouvrez ce lien sur votre téléphone ou votre ordinateur.",
   "Could not open link.": "Impossible d’ouvrir le lien.",
   "music.habit.onRepeat": "En boucle",
   "music.habit.onRepeat.subtitle": "Les artistes que vous réécoutez sans cesse",

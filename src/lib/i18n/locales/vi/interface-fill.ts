@@ -2004,6 +2004,7 @@ export default {
     "Dán liên kết bài hát, album, nghệ sĩ hoặc danh sách phát Spotify. Có thể bạn chỉ nghe được đoạn nghe thử.",
   "Check the link and try again.": "Kiểm tra liên kết rồi thử lại.",
   "Load player": "Tải trình phát",
+  "Open this link on your phone or computer.": "Hãy mở liên kết này trên điện thoại hoặc máy tính.",
   "Could not open link.": "Không thể mở liên kết.",
   "music.habit.onRepeat": "Nghe đi nghe lại",
   "music.habit.onRepeat.subtitle": "Những nghệ sĩ bạn thường nghe lại",

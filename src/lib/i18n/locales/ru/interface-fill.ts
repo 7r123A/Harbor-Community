@@ -1998,6 +1998,7 @@ export default {
     "Вставьте ссылку Spotify на трек, альбом, исполнителя или плейлист. Могут быть доступны только фрагменты.",
   "Check the link and try again.": "Проверьте ссылку и повторите попытку.",
   "Load player": "Загрузить плеер",
+  "Open this link on your phone or computer.": "Откройте эту ссылку на телефоне или компьютере.",
   "Could not open link.": "Не удалось открыть ссылку.",
   "music.habit.onRepeat": "На повторе",
   "music.habit.onRepeat.subtitle": "Исполнители, к которым вы возвращаетесь",

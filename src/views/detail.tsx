@@ -117,10 +117,30 @@ import {
   openLocalVersions,
   subscribeLocalVersions,
 } from "@/lib/player/local-versions-modal";
-import { mediaServerConnections } from "@/lib/media-server/connections";
-import { mediaServerItems } from "@/lib/media-server/index-store";
-import { matchingServerItems, serverPlayableCopies } from "@/lib/media-server/selectors";
-import { createMediaServerPlayerSrc, decidePlaybackSource } from "@/lib/media-server/playback";
+import { mediaServerIdentityFor } from "@/lib/media-server/selectors";
+import { decidePlaybackSource } from "@/lib/media-server/playback";
+import {
+  createHomeServerSrcForCopy,
+  findHomeServerMatches,
+  prepareHomeServerSrc,
+} from "@/lib/media-server/playback-target";
+import {
+  decideHomeServerContinuity,
+  homeServerContinuityPreferenceAllows,
+} from "@/lib/media-server/playback-policy";
+import type {
+  MediaServerConnection,
+  MediaServerItem,
+  MediaServerQuality,
+  PlayableCopy,
+} from "@/lib/media-server/types";
+import {
+  capturePlaybackActor,
+  isPlaybackActorCurrent,
+  latestActualPlaybackForMeta,
+  readActualPlaybackForTarget,
+} from "@/lib/playback-history";
+import { continuationFor } from "@/lib/player/continue-playback";
 import {
   optimisticMovieWatchedState,
   setMovieWatchedWithConfirmation,
@@ -2423,6 +2443,20 @@ function DetailContent({
     [playMeta.videos, cinemetaFull?.videos],
   );
 
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const launchGenerationRef = useRef(0);
+  useEffect(() => {
+    if (!active) launchGenerationRef.current += 1;
+  }, [active]);
+  useEffect(
+    () => () => {
+      // A pending launch must not open the player after leaving the title page.
+      launchGenerationRef.current += 1;
+    },
+    [],
+  );
+
   const trackPlaybackLaunch = useCallback(async (launch: () => Promise<void>) => {
     setPendingPlayRequests((pending) => pending + 1);
     try {
@@ -2434,32 +2468,148 @@ function DetailContent({
 
   const smartPlay = useCallback(
     async (forcePicker = false) => {
+      const launchGeneration = ++launchGenerationRef.current;
       if (inSession) claimHost(true);
       const opts = { autoPlay: !forcePicker && settings.instantPlay, resume: !forcePicker };
       const launch = async (episode: PlayEpisode | undefined) => {
-        const stream = () => openPicker(playMeta, episode, opts);
+        const launchActor = capturePlaybackActor();
+        const launchIsCurrent = () =>
+          launchGenerationRef.current === launchGeneration &&
+          activeRef.current &&
+          isPlaybackActorCurrent(launchActor);
+        if (!launchIsCurrent()) return;
+        const failedServerConnections = new Set<string>();
+        const stream = () =>
+          openPicker(playMeta, episode, {
+            ...opts,
+            ...(failedServerConnections.size > 0
+              ? {
+                  excludeMediaServerConnections: [...failedServerConnections].filter(
+                    (id): id is string => !!id,
+                  ),
+                }
+              : {}),
+          });
         if (forcePicker) {
           stream();
           return;
         }
-        const tmdbMatch = meta.id.match(/^tmdb:(?:movie|tv):(\d+)$/);
-        const identity = {
-          tmdbId: tmdbMatch ? Number(tmdbMatch[1]) : undefined,
-          imdbId: detail?.imdbId ?? (meta.id.startsWith("tt") ? meta.id : undefined),
-        };
-        const connections = mediaServerConnections();
-        const indexed = await mediaServerItems();
-        const serverItems = matchingServerItems(
-          indexed,
-          identity,
-          isSeries ? "series" : "movie",
-          episode?.season,
-          episode?.episode,
-        );
-        const serverCopies = serverPlayableCopies(serverItems, connections);
+        // Priority 2: an unfinished home-server session for this exact target resumes
+        // through the same path as Last Playback and Continue Watching, unless the
+        // preference asks for a chooser or is local-first.
+        if (!inSession && homeServerContinuityPreferenceAllows(settings.playbackSourcePreference)) {
+          const actual = readActualPlaybackForTarget(
+            playMeta.id,
+            episode?.season,
+            episode?.episode,
+          );
+          if (actual && !actual.completed && actual.src.homeServer) {
+            const continuation = continuationFor(actual, launchActor);
+            const resumeMs = continuation.positionMs;
+            try {
+              const prepared = await prepareHomeServerSrc(actual.src, resumeMs);
+              if (!launchIsCurrent()) return;
+              openPlayer({
+                ...prepared,
+                continuation,
+                resume: true,
+                startPositionMs: resumeMs,
+                startFromZero: false,
+                startPaused: false,
+              });
+              return;
+            } catch {
+              if (!launchIsCurrent()) return;
+              failedServerConnections.add(actual.src.homeServer.connectionId);
+            }
+          }
+        }
+        const identity = mediaServerIdentityFor(meta.id, detail?.imdbId);
+        let connections: MediaServerConnection[] = [];
+        let serverItems: MediaServerItem[] = [];
+        let serverCopies: PlayableCopy[] = [];
+        try {
+          const matches = await findHomeServerMatches({
+            metaId: meta.id,
+            imdbId: detail?.imdbId,
+            episode: episode ?? null,
+            series: isSeries,
+            timeoutMs: 8_000,
+          });
+          connections = matches.connections;
+          serverItems = matches.items;
+          serverCopies = matches.copies;
+        } catch {
+          // A hung or unreadable index behaves like no available server copies.
+        }
+        if (!launchIsCurrent()) return;
         const local = resolveLocalPlayVersions(playMeta, episode ?? null, detail?.imdbId);
-        const decision = decidePlaybackSource(settings, local.length, serverCopies);
+        const playServer = async (
+          copy: (typeof serverCopies)[number],
+          quality?: MediaServerQuality,
+        ): Promise<boolean> => {
+          const src = await createHomeServerSrcForCopy({
+            meta: playMeta,
+            imdbId: identity.imdbId,
+            episode,
+            matches: { connections, items: serverItems, copies: serverCopies },
+            copy,
+            quality,
+          });
+          if (!launchIsCurrent()) return false;
+          if (!src) return false;
+          openPlayer(src);
+          return true;
+        };
+        const showChooser = () =>
+          openLocalVersions({
+            title: playMeta.name,
+            poster: playMeta.poster,
+            entries: local,
+            onPlayLocal: (entry) => {
+              if (launchIsCurrent()) openPlayer(localPlayerSrc(entry, isAnime, episode));
+            },
+            serverCopies,
+            onPlayServer: (copy) =>
+              trackPlaybackLaunch(async () => {
+                await playServer(copy);
+              }),
+            onStream: stream,
+          });
+        // Priority 4: continue with the server that last played this title on the
+        // same episode (Resume) or the next episode after a finished one.
+        const eligibleCopies = serverCopies.filter(
+          (copy) => !failedServerConnections.has(copy.connectionId ?? ""),
+        );
+        if (!inSession && homeServerContinuityPreferenceAllows(settings.playbackSourcePreference)) {
+          const hint = latestActualPlaybackForMeta(playMeta.id)?.src.homeServer;
+          const continuity = decideHomeServerContinuity(eligibleCopies, hint?.connectionId);
+          if (continuity.kind === "play") {
+            try {
+              if (await playServer(continuity.copy, hint?.quality)) return;
+              if (!launchIsCurrent()) return;
+            } catch {
+              if (!launchIsCurrent()) return;
+            }
+            failedServerConnections.add(continuity.copy.connectionId ?? "");
+          } else if (continuity.kind === "choose") {
+            showChooser();
+            return;
+          }
+        }
+        const policyCopies = serverCopies.filter(
+          (copy) => !failedServerConnections.has(copy.connectionId ?? ""),
+        );
+        const decision = decidePlaybackSource(settings, local.length, policyCopies);
         if (decision.kind === "online") {
+          if (
+            failedServerConnections.size > 0 &&
+            serverCopies.length > 0 &&
+            settings.playbackSourcePreference === "home-server"
+          ) {
+            showChooser();
+            return;
+          }
           stream();
           return;
         }
@@ -2467,36 +2617,19 @@ function DetailContent({
           openPlayer(localPlayerSrc(local[0], isAnime, episode));
           return;
         }
-        const playServer = async (copy: (typeof serverCopies)[number]) => {
-          const connection = connections.find((entry) => entry.id === copy.connectionId);
-          const item = serverItems.find(
-            (entry) => entry.connectionId === copy.connectionId && entry.id === copy.itemId,
-          );
-          if (!connection || !item) return;
-          const src = await createMediaServerPlayerSrc({
-            meta: playMeta,
-            imdbId: identity.imdbId,
-            episode,
-            connection,
-            item,
-            versionId: copy.version.id,
-          });
-          openPlayer(src);
-        };
         if (decision.kind === "home-server") {
-          await playServer(decision.copy);
+          try {
+            if (await playServer(decision.copy)) return;
+            if (!launchIsCurrent()) return;
+          } catch {
+            if (!launchIsCurrent()) return;
+          }
+          failedServerConnections.add(decision.copy.connectionId ?? "");
+          showChooser();
           return;
         }
         if (decision.kind === "chooser") {
-          openLocalVersions({
-            title: playMeta.name,
-            poster: playMeta.poster,
-            entries: local,
-            onPlayLocal: (entry) => openPlayer(localPlayerSrc(entry, isAnime, episode)),
-            serverCopies,
-            onPlayServer: (copy) => trackPlaybackLaunch(() => playServer(copy)),
-            onStream: stream,
-          });
+          showChooser();
           return;
         }
       };
@@ -2679,6 +2812,7 @@ function DetailContent({
       detail?.imdbId,
       episodeName,
       trackPlaybackLaunch,
+      launchGenerationRef,
     ],
   );
   const animeResumeTarget =

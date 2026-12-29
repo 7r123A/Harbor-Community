@@ -43,6 +43,7 @@ import {
   getPlaybackBuffered,
   subscribePlaybackClock,
   resolvePlaybackDownloadedFraction,
+  resolvePlaybackFullyCached,
   setPlaybackDownloaded,
   setPlaybackDownloadedFromP2p,
 } from "@/lib/player/playback-clock";
@@ -114,6 +115,7 @@ import type { PlayerExtras } from "@/components/player/transport/player-extras";
 import { usePlayerOsd } from "./player/hooks/use-player-osd";
 import type { ActionFeedback } from "@/components/player/action-indicator";
 import { clearMediaControls, updateMediaControls } from "@/lib/media-session";
+import { setVideoWindowTitle } from "@/lib/window-title";
 import { usePlayerMedia } from "./player/hooks/use-player-media";
 import { useTrickplay } from "./player/hooks/use-trickplay";
 import { useSeekr } from "./player/hooks/use-seekr";
@@ -595,8 +597,11 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     } else if (!isLive && !isHls) {
       const dur = snap.durationSec || 0;
       const updateBuffer = () => {
+        const position = getPlaybackPosition();
+        const buffered = getPlaybackBuffered();
         setPlaybackDownloaded(
-          dur > 0 ? Math.min(1, (getPlaybackPosition() + getPlaybackBuffered()) / dur) : 0,
+          dur > 0 ? Math.min(1, (position + buffered) / dur) : 0,
+          resolvePlaybackFullyCached(position, buffered, dur),
         );
       };
       updateBuffer();
@@ -1446,6 +1451,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   useEffect(() => {
     if (snap.status === "idle" || snap.status === "ended" || snap.status === "error") {
       clearMediaControls();
+      setVideoWindowTitle(null);
       return;
     }
     const ep = src.episode;
@@ -1455,6 +1461,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     const isPlaying = snap.status === "playing" && (snap.firstFrameReady || snap.positionSec > 0.3);
     const pos = getPlaybackPosition();
     updateMediaControls(isPlaying, src.meta.name, subtitle, artUrl, snap.durationSec, pos, vol);
+    setVideoWindowTitle(src.meta.name, subtitle);
 
     const unsub = subscribePlaybackClock(() => {
       const livePos = getPlaybackPosition();
@@ -1465,6 +1472,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
         currentSnap.status === "error"
       ) {
         clearMediaControls();
+        setVideoWindowTitle(null);
         return;
       }
       const playingNow =
@@ -1491,8 +1499,18 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     snap.volume,
     snap.muted,
   ]);
-  useEffect(() => () => clearMediaControls(), []);
+  useEffect(
+    () => () => {
+      clearMediaControls();
+      setVideoWindowTitle(null);
+    },
+    [],
+  );
 
+  const maxVolume = useCallback(() => {
+    const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
+    return boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
+  }, [bridgeRef, isKid, settings.volumeBoostMax]);
   const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
   const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);
   useRemotePlaybackBinding({
@@ -1512,6 +1530,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     onNextEpisode,
     hasPrevEpisode: hasPrevEpisodeNow,
     hasNextEpisode: hasNextEpisodeNow,
+    maxVolume: maxVolume(),
     onVolumeFeedback: showVolumeFeedback,
   });
 
@@ -1720,9 +1739,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const onVolumeWheel = useCallback(
     (deltaY: number) => {
       const dir = deltaY < 0 ? 1 : -1;
-      const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
-      const max = boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
-      const next = Math.min(max, Math.max(0, volumeRef.current + dir * 0.05));
+      const next = Math.min(maxVolume(), Math.max(0, volumeRef.current + dir * 0.05));
       volumeRef.current = next;
       bridgeRef.current?.setVolume(next);
       bridgeRef.current?.setMuted(false);
@@ -1731,7 +1748,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       if (settings.playerVolumeSfx) SFX.volumeChange(dir > 0);
       showVolumeFeedback(next, false);
     },
-    [showVolumeFeedback, isKid, settings.playerVolumeSfx, settings.volumeBoostMax],
+    [showVolumeFeedback, maxVolume, settings.playerVolumeSfx],
   );
   const onEndScreenVolume = useCallback(
     (value: number) => {
@@ -1794,6 +1811,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       ? (dir) => bridgeRef.current?.frameStep?.(dir)
       : undefined,
     onEditLayout: tenFoot ? undefined : () => setLayoutEditorOpen(true),
+    castConnected: cast.castDevice != null,
   };
 
   const onStageClick = () => {

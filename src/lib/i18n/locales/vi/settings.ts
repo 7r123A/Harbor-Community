@@ -1720,6 +1720,8 @@ const settings: Record<string, string> = {
   "Installing. Harbor will restart.": "Đang cài đặt. Harbor sẽ khởi động lại.",
   "A new version is ready to download.": "Đã có phiên bản mới để tải xuống.",
   "You're on the latest version.": "Bạn đang dùng phiên bản mới nhất.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} đã phát hành, nhưng chưa có bản dựng cho thiết bị này.",
   "Couldn't reach the update server. Try again in a moment.":
     "Không thể kết nối với máy chủ cập nhật. Hãy thử lại sau giây lát.",
   "Harbor checks automatically every few hours.": "Harbor tự động kiểm tra vài giờ một lần.",

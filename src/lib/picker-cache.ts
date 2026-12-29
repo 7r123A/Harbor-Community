@@ -1,3 +1,4 @@
+import type { Addon } from "./addons";
 import { lruSet } from "./cache";
 import type { Meta } from "./cinemeta";
 import { registerEvictable } from "./maintenance";
@@ -168,7 +169,7 @@ export function pickerCacheMatches(meta: Meta, episode?: PlayEpisode): boolean {
 const TRUST_LOGIC_VERSION = "trust-2026-05-31-early-leak-rescue";
 
 export function buildPickerConfigHash(parts: {
-  addonTransportUrls: string[];
+  addons: ReadonlyArray<Pick<Addon, "transportUrl" | "manifest">>;
   /** Which account of which service: every one has other things ready. */
   debridAccounts: string[];
   scraperKeys: string[];
@@ -184,7 +185,12 @@ export function buildPickerConfigHash(parts: {
     ...(parts.animePreferImdbStreams != null
       ? [`anime-imdb:${parts.animePreferImdbStreams}:${parts.preferredAnimeImdbId ?? ""}`]
       : []),
-    ...parts.addonTransportUrls.slice().sort(),
+    // An updated add-on may answer for more than it did at the same address.
+    ...parts.addons
+      .map(({ transportUrl, manifest: m }) =>
+        [transportUrl, JSON.stringify([m.version, m.resources, m.types, m.idPrefixes])].join("@"),
+      )
+      .sort(),
     ...parts.debridAccounts.slice().sort(),
     ...parts.scraperKeys.slice().sort(),
   ].join("|");

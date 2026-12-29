@@ -1,5 +1,6 @@
 import { markStreamDead, PASSING_TTL_MS, STUB_TTL_MS } from "@/lib/dead-streams";
 import type { PickerOptions, PlayEpisode, PlayerSrc } from "@/lib/view";
+import { resetAutoPosition } from "../play-picker/auto-position";
 
 type OpenPicker = (meta: PlayerSrc["meta"], episode?: PlayEpisode, opts?: PickerOptions) => void;
 
@@ -23,6 +24,9 @@ export function openNextSource(
   openPicker: OpenPicker,
   startPositionMs = src.startPositionMs,
 ): void {
+  // Direct home-server playback bypassed the online picker, so an older
+  // online pick (even from another title) must not decide where its retry goes.
+  if (src.homeServer) resetAutoPosition();
   exitPlayback();
   openPicker(src.meta, src.episode, {
     autoPlay: true,

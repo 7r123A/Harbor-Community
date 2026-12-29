@@ -67,7 +67,7 @@ import {
   warmCwAnimeIdentities,
 } from "@/lib/cw-anime-identity";
 import { dedupeCwItems } from "@/lib/cw-dedupe";
-import { sortCwFinal } from "@/lib/cw-order";
+import { cwPlaybackAt, sortCwFinal } from "@/lib/cw-order";
 import {
   cwDisplayInputFingerprint,
   cwDisplayOwnerKey,
@@ -1228,7 +1228,9 @@ export function useCwAdvance(
        */
       const remoteLastWatched = (i: LibraryItem): { lastWatched?: string } => {
         const at = remoteCompletionAt(i);
-        return at != null ? { lastWatched: new Date(at).toISOString() } : {};
+        return at != null && at > cwPlaybackAt(i)
+          ? { lastWatched: new Date(at).toISOString() }
+          : {};
       };
       const candidateWatched = watchedForScan();
       const candidates = items.filter((i) => {

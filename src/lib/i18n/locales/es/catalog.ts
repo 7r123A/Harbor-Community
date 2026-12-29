@@ -610,6 +610,7 @@ const catalog: Record<string, string> = {
   "checking now": "comprobando ahora",
   "Checking...": "Comprobando...",
   "checks any moment": "se comprueba en cualquier momento",
+  "waits for the connection": "esperando la conexión",
   "checks in {count}d": "se comprueba en {count} d",
   "checks in {count}h": "se comprueba en {count} h",
   "checks in {count}m": "se comprueba en {count} min",

@@ -108,7 +108,10 @@ import listRemoval from "./en/list-removal";
 import criticism from "./en/criticism";
 import soundtrack from "./en/soundtrack";
 
+import homeServerErrors from "./en/home-server-errors";
+
 const en: Record<string, string> = {
+  ...homeServerErrors,
   // First, so every English entry below wins; other languages reach these through the en fallback.
   ...uiFallback,
   ...screensaver,

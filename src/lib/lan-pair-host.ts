@@ -3,6 +3,14 @@ import { PAIR_CODE_LEN, normalizePairCode, validToken } from "./lan-trust";
 import { randomHex, sameSecret, type PeerIdentity } from "./lan-trust-host";
 
 export const PAIR_HOST_TTL_MS = 2 * 60 * 1000;
+
+/** The time a pairing code has left, like 1:05. */
+export function countdown(expiresAt: number, now: number): string {
+  const left = Math.max(0, Math.round((expiresAt - now) / 1000));
+  const mins = Math.floor(left / 60);
+  const secs = left % 60;
+  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
 export const PAIR_HOST_MAX_MISSES = 5;
 // Host-wide budgets across all sockets, so reconnecting never resets them.
 export const PAIR_BEGIN_LIMIT = { max: 3, windowMs: 60 * 1000 };

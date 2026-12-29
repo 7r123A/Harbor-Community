@@ -287,8 +287,9 @@ pub static CLOSE_FLUSH_DONE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 #[cfg(desktop)]
 static CLOSE_IN_PROGRESS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-// Maximised windows are clamped to the work area so they never cover the taskbar.
-// Fullscreen must cover it, so the clamp is lifted while fullscreen is active.
+// Tao clamps a maximized borderless window to the work area, except for the
+// one pixel an auto-hidden taskbar needs. The subclass paints that strip while
+// this is enabled; fullscreen must cover it, so it is lifted there.
 #[cfg(desktop)]
 static MAXGUARD_CLAMP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
@@ -609,13 +610,9 @@ unsafe extern "system" fn maxguard_subclass_proc(
     _id: usize,
     _data: usize,
 ) -> windows::Win32::Foundation::LRESULT {
-    use windows::Win32::Graphics::Gdi::{
-        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
-    };
     use windows::Win32::UI::Shell::DefSubclassProc;
     use windows::Win32::UI::WindowsAndMessaging::{
-        MINMAXINFO, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITSIZEMOVE, WM_GETMINMAXINFO,
-        WM_NCDESTROY,
+        WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITSIZEMOVE, WM_NCDESTROY,
     };
     if msg == WM_ENTERSIZEMOVE {
         MAIN_IN_SIZE_MOVE.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -632,21 +629,10 @@ unsafe extern "system" fn maxguard_subclass_proc(
     if msg == WM_ERASEBKGND && MAIN_IN_SIZE_MOVE.load(std::sync::atomic::Ordering::Relaxed) {
         return windows::Win32::Foundation::LRESULT(1);
     }
+    // Tao's WM_NCCALCSIZE already clamps a maximized borderless window to the
+    // work area. Overriding WM_GETMINMAXINFO too kept the old monitor's outer
+    // size when Win+Shift+Arrow moved a maximized window to a different DPI.
     let res = DefSubclassProc(hwnd, msg, wparam, lparam);
-    if msg == WM_GETMINMAXINFO && MAXGUARD_CLAMP.load(std::sync::atomic::Ordering::Relaxed) {
-        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-        let mut mi = MONITORINFO {
-            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-            ..Default::default()
-        };
-        if GetMonitorInfoW(monitor, &mut mi).as_bool() {
-            let mmi = &mut *(lparam.0 as *mut MINMAXINFO);
-            mmi.ptMaxPosition.x = mi.rcWork.left - mi.rcMonitor.left;
-            mmi.ptMaxPosition.y = mi.rcWork.top - mi.rcMonitor.top;
-            mmi.ptMaxSize.x = mi.rcWork.right - mi.rcWork.left;
-            mmi.ptMaxSize.y = mi.rcWork.bottom - mi.rcWork.top;
-        }
-    }
     if matches!(
         msg,
         windows::Win32::UI::WindowsAndMessaging::WM_NCPAINT
@@ -737,7 +723,7 @@ fn install_maximize_guard(app: &tauri::AppHandle) {
             0,
         );
     }
-    eprintln!("[harbor::maxguard] WM_GETMINMAXINFO work-area guard installed");
+    eprintln!("[harbor::maxguard] taskbar-strip guard installed");
 }
 
 // Opt-in geometry-only diagnostics: never log player URLs or account data.

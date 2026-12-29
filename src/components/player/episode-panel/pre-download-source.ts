@@ -1,4 +1,5 @@
 import type { PlayEpisode, PlayerStreamRef } from "@/lib/view";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { episodeSpanContains } from "@/lib/episode-span";
 import { engineP2pEligible } from "@/lib/torrent/stremio-stream";
@@ -71,7 +72,7 @@ function eligiblePreDownloadStreams(
   episode: PlayEpisode,
 ): ScoredStream[] {
   return streams.filter((stream) => {
-    if (stream.externalUrl && !stream.url) return false;
+    if (opensPage(stream)) return false;
     if ((!stream.url || stream.url === "#") && !engineP2pEligible(stream)) return false;
     if (stream.episode != null) {
       if (stream.season != null) {

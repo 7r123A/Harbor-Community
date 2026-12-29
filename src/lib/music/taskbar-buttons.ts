@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isMusicLiked } from "./liked";
-import { setMusicWindowTitle } from "./window-title";
+import { setMusicWindowTitle } from "@/lib/window-title";
 import { clearMediaControls, mediaKeyGate, updateMediaControls } from "@/lib/media-session";
 import { subscribeVideoMediaKeyOwner, videoOwnsMediaKeys } from "@/lib/player/media-key-owner";
 import {

@@ -229,6 +229,7 @@ test("the manga rails move to the side their arrow points to", async () => {
     "@/lib/profiles": { useProfiles: () => ({ activeId: "p" }) },
     "@/lib/manga-progress": { CONTINUE_READING_LIMIT: 9, useMangaProgressList: () => entries },
     "@/lib/use-manga-context": { useMangaContext: () => ({ ref: null }) },
+    "@/lib/use-drag-scroll": { useDragScroll: () => ({ handlers: {} }) },
     "@/components/poster": { Poster: nothing },
     "lucide-react": { Loader2: nothing, X: nothing, ListX: nothing, Check: nothing },
   });

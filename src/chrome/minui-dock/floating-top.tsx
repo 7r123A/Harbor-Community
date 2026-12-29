@@ -3,6 +3,7 @@ import { ArrowLeft, Monitor } from "lucide-react";
 import { useContextMenu } from "@/lib/context-menu";
 import { Search } from "@/components/icons/search-icon";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { NotificationCenter } from "@/components/notification-center/notification-center";
 import { AccountMenu } from "@/chrome/account-menu/account-menu";
 import { RecordingPill } from "@/chrome/recording-pill";
@@ -11,7 +12,6 @@ import { useBigPictureEntry } from "@/chrome/use-big-picture-entry";
 import { useT } from "@/lib/i18n";
 import { useSearchActions } from "@/lib/search-context";
 import { useSettings } from "@/lib/settings";
-import { getThemeById } from "@/lib/theme";
 import { useView } from "@/lib/view";
 import { close, minimize, toggleMaximize } from "@/lib/window";
 
@@ -29,9 +29,7 @@ export function FloatingTop() {
     openContextMenu(e, { kind: "nav" });
   };
 
-  const themePreset =
-    settings.theme.preset !== "custom" ? getThemeById(settings.theme.preset) : null;
-  const customMark = themePreset?.logo?.mark ?? null;
+  const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
   const liveActive = view === "live";
   const showBack = canGoBack && topKind !== "home" && topKind !== "picker";
   const onBack = () => (topKind === "picker" ? exitPlayback() : goBack());
@@ -53,6 +51,14 @@ export function FloatingTop() {
           <img src={customMark} alt="" draggable={false} className="h-8 w-8 object-contain" />
         ) : (
           <HarborMark bootDock className="h-8 w-8" />
+        )}
+        {customWordmark && (
+          <img
+            src={customWordmark}
+            alt=""
+            draggable={false}
+            className="h-7 w-auto max-w-[180px] object-contain"
+          />
         )}
       </button>
       {showBack && (

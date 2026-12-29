@@ -344,10 +344,17 @@ fn is_renderer_st(st: &str) -> bool {
 
 #[tauri::command]
 pub fn lan_ip() -> Option<String> {
-    local_ipv4_interfaces()
-        .into_iter()
-        .next()
-        .map(|ip| ip.to_string())
+    prefer_private(&local_ipv4_interfaces()).map(|ip| ip.to_string())
+}
+
+/// The route to the internet can belong to a VPN with an address like 100.x that nothing on the
+/// home network can reach.
+fn prefer_private(found: &[Ipv4Addr]) -> Option<Ipv4Addr> {
+    found
+        .iter()
+        .find(|ip| ip.is_private())
+        .or_else(|| found.first())
+        .copied()
 }
 
 fn local_ipv4_interfaces() -> Vec<Ipv4Addr> {
@@ -1136,8 +1143,17 @@ mod music_metadata_tests {
 
 #[cfg(test)]
 mod rediscovery_tests {
-    use super::{local_ipv4_interfaces, matching_location};
-    use std::net::IpAddr;
+    use super::{local_ipv4_interfaces, matching_location, prefer_private};
+    use std::net::{IpAddr, Ipv4Addr};
+
+    #[test]
+    fn a_home_address_wins_over_a_vpn_route() {
+        let vpn = Ipv4Addr::new(100, 101, 102, 103);
+        let home = Ipv4Addr::new(192, 168, 1, 20);
+        assert_eq!(prefer_private(&[vpn, home]), Some(home));
+        assert_eq!(prefer_private(&[vpn]), Some(vpn));
+        assert_eq!(prefer_private(&[]), None);
+    }
 
     #[test]
     fn every_interface_address_is_searched_even_off_the_default_route() {

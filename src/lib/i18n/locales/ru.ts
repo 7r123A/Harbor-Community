@@ -157,7 +157,10 @@ import nytTv from "./ru/nyt-tv";
 
 import gameAchievements from "./ru/game-achievements";
 
+import homeServerErrors from "./ru/home-server-errors";
+
 const ru: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Загрузить ещё коллекции",
   "collections.feed.error": "Не удалось загрузить коллекции. Попробуйте снова.",
   "Show content ratings?": "Показывать возрастные рейтинги?",

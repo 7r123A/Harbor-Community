@@ -69,6 +69,31 @@ test("unsubscribing cancels pending UI work, including between playback sessions
   assert.equal(calls, 1);
 });
 
+test("fully cached latches through small buffer jitter but clears on a real drop", () => {
+  const h = harness();
+  assert.equal(h.api.getPlaybackFullyCached(), false);
+  h.api.setPlaybackDownloaded(0.9992);
+  assert.equal(h.api.getPlaybackFullyCached(), true);
+  h.api.setPlaybackDownloaded(0.9987);
+  h.api.setPlaybackDownloaded(0.991);
+  assert.equal(h.api.getPlaybackFullyCached(), true);
+  h.api.setPlaybackDownloaded(0.989);
+  assert.equal(h.api.getPlaybackFullyCached(), false);
+  h.api.setPlaybackDownloaded(0.999);
+  assert.equal(h.api.getPlaybackFullyCached(), true);
+});
+
+test("HTTP streams count the last few buffered seconds as cached regardless of duration", () => {
+  const h = harness();
+  assert.equal(h.api.resolvePlaybackFullyCached(2.71, 17, 20), true);
+  assert.equal(h.api.resolvePlaybackFullyCached(15, 3, 20), false);
+  assert.equal(h.api.resolvePlaybackFullyCached(5, 10, 0), false);
+  h.api.setPlaybackDownloaded(0.9854, true);
+  assert.equal(h.api.getPlaybackFullyCached(), true);
+  h.api.setPlaybackDownloaded(0.9, false);
+  assert.equal(h.api.getPlaybackFullyCached(), false);
+});
+
 test("persistence observes the outgoing position even if reset precedes the batched UI tick", () => {
   const h = harness();
   const positions = [];

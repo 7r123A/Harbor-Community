@@ -66,6 +66,18 @@ async function navigation({
         return null;
       },
     },
+    "@/lib/player/local-versions-modal": { openLocalVersions: () => {} },
+    "@/lib/local-library/episode-playback": {
+      planSeriesEpisodePlayback: async () => ({
+        decision: { kind: "online" },
+        local: [],
+        connections: [],
+        serverItems: [],
+        serverCopies: [],
+        identity: {},
+      }),
+      createServerCopyPlayerSrc: async () => null,
+    },
   };
   const source = readFileSync(
     new URL("../src/views/player/hooks/use-episode-navigation.ts", import.meta.url),

@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { hasUncachedMarker } from "@/lib/streams/cached";
 import { INTENT_PREWARM_DELAY_MS } from "@/lib/streams/p2p-prewarm";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { EditionChip } from "../edition-chip";
 import { anyStreamCached, formatSize } from "../picker-utils";
@@ -22,7 +23,6 @@ import {
   knownSeeders,
   knownSize,
   mark,
-  opensPage,
   sourceLine,
   sourceTitle,
   sourceWords,

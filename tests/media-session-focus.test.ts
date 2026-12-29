@@ -279,6 +279,7 @@ test("terminal video snapshots clear the session and late clock ticks cannot reo
   for (const status of ["idle", "ended", "error", "paused", "playing"]) {
     const snap = { status, firstFrameReady: true, positionSec: 20, volume: 0.8, durationSec: 100 };
     const updates: unknown[][] = [];
+    const titles: unknown[][] = [];
     let clears = 0;
     let tick: (() => void) | undefined;
     const scope = {
@@ -289,6 +290,7 @@ test("terminal video snapshots clear the session and late clock ticks cannot reo
         clears++;
       },
       updateMediaControls: (...args: unknown[]) => updates.push(args),
+      setVideoWindowTitle: (...args: unknown[]) => titles.push(args),
       getPlaybackPosition: () => 20,
       subscribePlaybackClock: (callback: () => void) => {
         tick = callback;
@@ -301,13 +303,16 @@ test("terminal video snapshots clear the session and late clock ticks cannot reo
     if (["idle", "ended", "error"].includes(status)) {
       assert.equal(clears, 1);
       assert.equal(updates.length, 0);
+      assert.deepEqual(titles, [[null]]);
       assert.equal(tick, undefined);
     } else {
       assert.equal(updates.length, 1);
+      assert.deepEqual(titles, [["Film", ""]]);
       snap.status = "ended";
       tick?.();
       assert.equal(clears, 1);
       assert.equal(updates.length, 1);
+      assert.deepEqual(titles, [["Film", ""], [null]]);
     }
   }
 });

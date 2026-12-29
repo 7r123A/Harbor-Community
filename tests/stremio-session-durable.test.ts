@@ -51,13 +51,19 @@ function harness({
     removeEventListener: () => {},
     dispatchEvent: () => true,
   };
+  let rejectAuthWrites = false;
   g.localStorage = {
     get length() {
       return values.size;
     },
     key: (i: number) => [...values.keys()][i] ?? null,
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => void values.set(key, String(value)),
+    setItem: (key: string, value: string) => {
+      if (rejectAuthWrites && key.startsWith("harbor.auth.")) {
+        throw new DOMException("The storage is full", "QuotaExceededError");
+      }
+      values.set(key, String(value));
+    },
     removeItem: (key: string) => void values.delete(key),
   };
   const secretStore = compile("../src/lib/secret-store.ts", (name) => {
@@ -82,12 +88,22 @@ function harness({
   });
   const session = compile("../src/lib/stremio-session.ts", (name) => {
     if (name === "./secret-store") return secretStore;
+    if (name === "./storage-recovery") {
+      return {
+        setItemOrThrow: (key: string, value: string) => {
+          g.localStorage.setItem(key, value);
+        },
+      };
+    }
     throw new Error(`Unexpected import: ${name}`);
   });
   return {
     api: { ...secretStore, ...session } as unknown as Api,
     values,
     disk,
+    rejectAuthWrites: (value: boolean) => {
+      rejectAuthWrites = value;
+    },
     restore: () => {
       g.window = original.window;
       g.localStorage = original.localStorage;
@@ -125,6 +141,22 @@ test("signing out removes the mirror so a later wipe cannot sign the profile bac
     h.values.set("harbor.profiles.v1", ROSTER);
     h.api.restoreStremioSessions();
     assert.equal(h.values.has("harbor.auth.p_main"), false);
+  } finally {
+    h.restore();
+  }
+});
+
+test("a full store still mirrors a new session so a refresh stays signed in", async () => {
+  const h = harness({ local: { "harbor.profiles.v1": ROSTER }, secrets: {} });
+  try {
+    await h.api.loadSecrets();
+    h.rejectAuthWrites(true);
+    assert.throws(() => h.api.writeStremioSession("p_main", SESSION));
+    await h.api.flushSecrets();
+    assert.equal(h.disk?.[`${MIRROR}.p_main`], SESSION);
+    h.rejectAuthWrites(false);
+    h.api.restoreStremioSessions();
+    assert.equal(h.values.get("harbor.auth.p_main"), SESSION);
   } finally {
     h.restore();
   }

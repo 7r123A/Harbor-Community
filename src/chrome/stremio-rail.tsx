@@ -3,6 +3,7 @@ import { useContextMenu } from "@/lib/context-menu";
 import { Lock, Monitor } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { AccountMenu } from "@/chrome/account-menu/account-menu";
 import { useAvailableNavItems, applyNavCustomization } from "@/chrome/nav-items";
 import type { NavItemId } from "@/chrome/nav-items";
@@ -13,7 +14,6 @@ import { useBigPictureEntry } from "@/chrome/use-big-picture-entry";
 import { useT } from "@/lib/i18n";
 import { useParental } from "@/lib/parental";
 import { useSettings } from "@/lib/settings";
-import { getThemeById } from "@/lib/theme";
 import { useView, type View } from "@/lib/view";
 
 export function StremioRail() {
@@ -30,9 +30,7 @@ export function StremioRail() {
     openContextMenu(e, { kind: "nav" });
   };
 
-  const themePreset =
-    settings.theme.preset !== "custom" ? getThemeById(settings.theme.preset) : null;
-  const customMark = themePreset?.logo?.mark ?? null;
+  const { mark: customMark } = useHarborLogo();
 
   const items = applyNavCustomization(
     useAvailableNavItems(),

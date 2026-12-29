@@ -32,6 +32,15 @@ export function candidateChapter(entry: MangaProgressEntry): number | null {
   return entry.totalPages > 0 && entry.page / entry.totalPages >= 0.8 ? chapter : null;
 }
 
+/** Publication completion known by Harbor, not a manual status-only edit. */
+export function isAutoCompletedTitle(entry: MangaProgressEntry): boolean {
+  return (
+    entry.completed === true &&
+    entry.titleStatus === "completed" &&
+    entry.manualTitleStatus !== true
+  );
+}
+
 const trackerDependencies = {
   listMangaProgress,
   subscribeMangaProgress,
@@ -69,6 +78,7 @@ export function startMangaTracking(pid: string, deps = trackerDependencies): () 
   // Key by confirmed tracker entry, not local chapter or edition. Serializing
   // writes prevents a slow older update from racing a newer one.
   const confirmed = new Map<string, number>();
+  const completedConfirmed = new Set<string>();
   const retryAt = new Map<string, number>();
   const inflight = new Map<
     string,
@@ -102,6 +112,7 @@ export function startMangaTracking(pid: string, deps = trackerDependencies): () 
       if (!entry.title || !isReading(entry)) continue;
       const chapter = candidateChapter(entry);
       if (chapter == null) continue;
+      const titleCompleted = isAutoCompletedTitle(entry);
       const titleKey = normalizeTitle(entry.title);
       for (const tracker of trackers) {
         const map = getMangaMatchEntry(pid, tracker, titleKey);
@@ -109,13 +120,15 @@ export function startMangaTracking(pid: string, deps = trackerDependencies): () 
         const account = accountFor(tracker);
         if (account == null) continue;
         const key = JSON.stringify([tracker, account, map.id]);
-        if (chapter <= (confirmed.get(key) ?? 0) || inflight.has(key)) continue;
+        if (inflight.has(key)) continue;
+        const needsCompletion = titleCompleted && !completedConfirmed.has(key);
+        if (chapter <= (confirmed.get(key) ?? 0) && !needsCompletion) continue;
         const due = retryAt.get(key) ?? 0;
         if (due > Date.now()) {
           nextRetry = Math.min(nextRetry, due);
           continue;
         }
-        void push(tracker, entry, chapter, titleKey, map.id, key, account);
+        void push(tracker, entry, chapter, titleKey, map.id, key, account, titleCompleted);
       }
     }
     if (Number.isFinite(nextRetry))
@@ -130,6 +143,7 @@ export function startMangaTracking(pid: string, deps = trackerDependencies): () 
     id: string,
     key: string,
     account: string,
+    titleCompleted: boolean,
   ) {
     const controller = new AbortController();
     let timedOut = false;
@@ -159,6 +173,7 @@ export function startMangaTracking(pid: string, deps = trackerDependencies): () 
     inflight.set(key, { controller, entry, timer });
     const options = {
       signal: controller.signal,
+      completed: titleCompleted,
       beforeWrite: () => {
         if (!valid() || controller.signal.aborted) return false;
         announced = true;
@@ -193,6 +208,7 @@ export function startMangaTracking(pid: string, deps = trackerDependencies): () 
       // Remote progress is authoritative for this reading session. In
       // particular a chapter-20 check can discover chapter 50 already read.
       confirmed.set(key, Math.max(confirmed.get(key) ?? 0, outcome.progress ?? chapter));
+      if (titleCompleted) completedConfirmed.add(key);
       retryAt.delete(key);
       if (outcome.result === "synced" && valid())
         emitMangaSync(tracker, { kind: "ok", title: displayTitle, chapter });

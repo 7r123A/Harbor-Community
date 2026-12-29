@@ -51,6 +51,12 @@ export type MockOptions = {
   previewStates?: Partial<Record<PlayerControlId, string>>;
 };
 
+const MOCK_DOWNLOADS: Record<string, ControlContext["download"]> = {
+  downloading: { kind: "downloading", ratio: 0.4, receivedBytes: 400e6, totalBytes: 1e9 },
+  complete: { kind: "done", path: "Harbor/video.mkv" },
+  error: { kind: "error", message: "" },
+};
+
 export function buildDefaultCtx(opts: MockOptions): ControlContext {
   const isLive = opts.mode === "live";
   const isTogether = opts.mode === "together";
@@ -92,7 +98,7 @@ export function buildDefaultCtx(opts: MockOptions): ControlContext {
     onTitleClick: NOOP,
     season: isLive ? null : 1,
     episode: isLive ? null : 1,
-    download: { kind: "idle" },
+    download: MOCK_DOWNLOADS[ps.download ?? ""] ?? { kind: "idle" },
     onPlayPause: NOOP,
     onSeek: NOOP_NUM,
     onSeekStep: NOOP_NUM,

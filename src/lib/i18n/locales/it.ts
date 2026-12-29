@@ -129,7 +129,10 @@ import nytTv from "./it/nyt-tv";
 
 import gameAchievements from "./it/game-achievements";
 
+import homeServerErrors from "./it/home-server-errors";
+
 const it: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Carica altre raccolte",
   "collections.feed.error": "Impossibile caricare le raccolte. Riprova.",
   "Show content ratings?": "Mostrare le classificazioni dei contenuti?",

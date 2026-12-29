@@ -106,7 +106,7 @@ export function ResumePrompt({
           <button
             onClick={onResume}
             autoFocus
-            className="flex h-12 flex-1 items-center justify-center gap-2.5 rounded-full bg-accent text-[15px] font-semibold text-canvas shadow-[0_8px_22px_-10px_var(--color-accent)] transition-opacity hover:opacity-90"
+            className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-accent text-[15px] font-semibold text-canvas shadow-[0_8px_22px_-10px_var(--color-accent)] transition-opacity hover:opacity-90 sm:flex-1"
           >
             <Play size={18} fill="currentColor" />
             {t("Resume from {time}", { time: formatTime(resumeSec) })}

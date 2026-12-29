@@ -22,6 +22,7 @@ export function useRemotePlaybackBinding(params: {
   onNextEpisode?: () => void;
   hasPrevEpisode?: boolean;
   hasNextEpisode?: boolean;
+  maxVolume?: number;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
 }) {
   const {
@@ -41,6 +42,7 @@ export function useRemotePlaybackBinding(params: {
     onNextEpisode,
     hasPrevEpisode,
     hasNextEpisode,
+    maxVolume,
     onVolumeFeedback,
   } = params;
 
@@ -85,6 +87,7 @@ export function useRemotePlaybackBinding(params: {
       onNextEpisode: () => cbs.onNextEpisode?.(),
       hasPrevEpisode,
       hasNextEpisode,
+      maxVolume,
       onVolumeFeedback: (volume, muted) => cbs.onVolumeFeedback?.(volume, muted),
     };
     // Update in place — do NOT clear to null between dep changes.
@@ -100,6 +103,7 @@ export function useRemotePlaybackBinding(params: {
     castPositionSec,
     hasPrevEpisode,
     hasNextEpisode,
+    maxVolume,
   ]);
 
   useEffect(() => {

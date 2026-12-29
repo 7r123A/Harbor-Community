@@ -73,10 +73,23 @@ test("the next episode can use a multi-episode span when it contains the target"
 });
 
 test("rejects external webpage-only sources and an unmatched audio or quality", () => {
-  const web = candidate({ url: undefined, externalUrl: "https://web.example/view" });
+  const web = candidate({
+    url: undefined,
+    infoHash: undefined,
+    externalUrl: "https://web.example/view",
+  });
   const wrongQuality = candidate({ resolution: "4K" });
   const wrongAudio = candidate({ audioLanguages: ["Japanese"] });
   assert.equal(matchingPreDownloadStream([web, wrongQuality, wrongAudio], ref, episode), null);
+});
+
+test("a torrent that also links to a page can be downloaded ahead", (t) => {
+  // Torrents need the desktop app.
+  Object.assign(globalThis, { window: { __TAURI_INTERNALS__: {} } });
+  t.after(() => Reflect.deleteProperty(globalThis, "window"));
+  const both = candidate({ url: undefined, externalUrl: "https://web.example/view" });
+  assert.equal(matchingPreDownloadStream([both], ref, episode), both);
+  assert.equal(bestAvailablePreDownloadStream([both], episode), both);
 });
 
 test("offline playback prefers the release stored with its download", () => {

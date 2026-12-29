@@ -2048,6 +2048,8 @@ const settings: Record<string, string> = {
   "You're modding your own client. Custom JS has full access to your Harbor session. Only paste code you wrote or fully trust.":
     "Vous modifiez votre propre client. Le JavaScript personnalisé a un accès complet à votre session Harbor. Ne collez que du code que vous avez écrit ou auquel vous faites entièrement confiance.",
   "You're on the latest version.": "Vous utilisez la dernière version.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} est sorti, mais il n'existe pas encore de version pour cet appareil.",
   "Your account hasn't picked its free {code} address yet. Cloudflare only asks the first time. Quick to set up.":
     "Votre compte n’a pas encore choisi son adresse {code} gratuite. Cloudflare ne la demande que la première fois. La configuration est rapide.",
   "Your color": "Votre couleur",

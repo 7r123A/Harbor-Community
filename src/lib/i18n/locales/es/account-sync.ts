@@ -68,6 +68,10 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "Vincular mis dispositivos automáticamente",
   "devices.unpaired": "Ya no está emparejado. Olvídalo y vuelve a emparejarlo.",
   "devices.connectionsOff": "Conexiones desactivadas",
+  "devices.offlineHint":
+    "Abre Harbor allí y mantén ambos en la misma red. También puede bloquearlo un cortafuegos o una VPN.",
+  "devices.selfBlocked":
+    "Otros dispositivos no pueden conectarse a este. Permite las conexiones entrantes de Harbor en tu cortafuegos o aplicación de seguridad.",
   "devices.accountPaired": "Vinculado a través de tu cuenta de Harbor",
   "devices.accountPairedOn": "Vinculado a través de tu cuenta de Harbor el {date}",
   "devices.forgetHere": "Olvidar en este dispositivo",

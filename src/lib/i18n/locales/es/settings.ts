@@ -2066,6 +2066,8 @@ const settings: Record<string, string> = {
   "You're modding your own client. Custom JS has full access to your Harbor session. Only paste code you wrote or fully trust.":
     "Estás modificando tu propio cliente. El JS personalizado tiene acceso total a tu sesión de Harbor. Pega solo código que hayas escrito o en el que confíes plenamente.",
   "You're on the latest version.": "Tienes la versión más reciente.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} ya está disponible, pero todavía no hay una versión para este dispositivo.",
   "Your account hasn't picked its free {code} address yet. Cloudflare only asks the first time. Quick to set up.":
     "Tu cuenta aún no eligió su dirección {code} gratuita. Cloudflare solo la solicita la primera vez. La configuración es rápida.",
   "Your color": "Tu color",

@@ -19,13 +19,6 @@ export type AddonTag =
   | "configurable"
   | "self-host";
 
-export type CuratedHero = {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  accent: string;
-};
-
 export type CuratedEntry = {
   id: string;
   transportUrl: string;
@@ -34,7 +27,6 @@ export type CuratedEntry = {
   curatorNote?: string;
   warnings?: string[];
   nsfw?: boolean;
-  hero?: CuratedHero;
   rails: string[];
   recommended?: number;
 };
@@ -58,8 +50,4 @@ export function railEntries(railId: string): CuratedEntry[] {
   return CURATED_ADDONS.filter((e) => e.rails.includes(railId)).sort(
     (a, b) => (b.recommended ?? 0) - (a.recommended ?? 0),
   );
-}
-
-export function heroEntry(): CuratedEntry | undefined {
-  return CURATED_ADDONS.find((e) => e.hero != null);
 }

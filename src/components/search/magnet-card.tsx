@@ -3,7 +3,7 @@ import { Play } from "@/components/icons/play-filled";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parse } from "parse-torrent-title";
 import {
-  awaitCastServerReady,
+  awaitRemoteServerReady,
   remoteStreamServerStrict,
   remoteStreamServerUrl,
 } from "@/lib/stremio-server";
@@ -90,9 +90,12 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
     );
   }
 
-  const startPlay = async (fileIdx: number | null, name?: string, engineOverride?: AddResult) => {
+  const startPlay = async (
+    fileIdx: number | null,
+    name?: string,
+    activeEngine: AddResult | null = engine,
+  ) => {
     let url: string;
-    const activeEngine = engineOverride ?? engine;
     if (activeEngine) {
       const idx = fileIdx ?? 0;
       await torrentEngineSelect(activeEngine.info_hash, idx);
@@ -141,17 +144,15 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
       return;
     }
 
-    if (remoteStreamServerUrl()) {
-      const ready = await awaitCastServerReady(8000);
-      if (!ready) {
+    setEngine(null);
+    if (await awaitRemoteServerReady(8000)) {
+      const created = await createAndListFiles(parsed.infoHash, parsed.trackers);
+      if (!created) {
         setMode("error");
-        setError(
-          t("Your remote streaming server is not reachable. Check its address in Settings."),
-        );
+        setError(t("Could not start this torrent."));
         return;
       }
-      const created = await createAndListFiles(parsed.infoHash, parsed.trackers);
-      const videos = (created?.files ?? []).filter(isVideoFile).sort((a, b) => b.length - a.length);
+      const videos = created.files.filter(isVideoFile).sort((a, b) => b.length - a.length);
       if (videos.length === 0) {
         setMode("error");
         setError(t("No playable video file was found in this torrent."));
@@ -162,11 +163,12 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
         setMode("picking");
         return;
       }
-      void startPlay(videos[0]?.idx ?? null, videos[0]?.name);
+      void startPlay(videos[0].idx, videos[0].name, null);
       return;
     }
 
-    if (remoteStreamServerStrict()) {
+    const localIsOff = remoteStreamServerStrict() || !localTorrentAllowed();
+    if (localIsOff || (remoteStreamServerUrl() && !isTauri)) {
       setMode("error");
       setError(t("Your remote streaming server is not reachable. Check its address in Settings."));
       return;
@@ -194,7 +196,6 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
       return;
     }
 
-    setEngine(null);
     const added = await torrentEngineAdd(raw, parsed.trackers, undefined, "magnet-card");
     if (!added || added.files.length === 0) {
       setMode("error");

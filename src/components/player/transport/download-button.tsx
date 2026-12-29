@@ -2,7 +2,9 @@ import { CircleCheck, Download, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { DownloadStatus } from "@/views/player/hooks/use-video-download";
 import { useT } from "@/lib/i18n";
+import { iconKey, type CustomIconMap } from "@/lib/player-chrome";
 import { BigButton } from "./big-button";
+import { CustomIcon } from "./custom-icon-renderer";
 import { Tooltip } from "./tooltip";
 import { withHotkey } from "./hotkey-label";
 
@@ -13,10 +15,21 @@ type Props = {
   onReveal: () => void;
   onReset: () => void;
   iconUrl?: string;
+  /** What somebody chose for this button while it downloads, after it and when it failed. */
+  customIcons?: CustomIconMap;
 };
 
-export function DownloadButton({ status, onStart, onCancel, onReveal, onReset, iconUrl }: Props) {
+export function DownloadButton({
+  status,
+  onStart,
+  onCancel,
+  onReveal,
+  onReset,
+  iconUrl,
+  customIcons,
+}: Props) {
   const t = useT();
+  const ownIcon = (state: string) => customIcons?.[iconKey("download", state)];
   useEffect(() => {
     if (status.kind !== "done") return;
     const timer = setTimeout(onReset, 12000);
@@ -44,6 +57,7 @@ export function DownloadButton({ status, onStart, onCancel, onReveal, onReset, i
     const pct = Math.round(status.ratio * 100);
     const determinate = !!status.totalBytes;
     const detail = formatTooltip(status, speed, t);
+    const icon = ownIcon("downloading");
     return (
       <Tooltip label={detail}>
         <button
@@ -52,7 +66,11 @@ export function DownloadButton({ status, onStart, onCancel, onReveal, onReset, i
           className="group relative flex h-12 w-12 flex-col items-center justify-center rounded-full text-white/90 transition-[background-color,color] hover:bg-white/10 hover:text-white"
         >
           <ProgressRing ratio={status.ratio} indeterminate={!determinate} />
-          {determinate ? (
+          {icon ? (
+            <span className="relative transition-opacity group-hover:opacity-0">
+              <CustomIcon url={icon} size={20} />
+            </span>
+          ) : determinate ? (
             <>
               <Download
                 size={10}
@@ -87,6 +105,7 @@ export function DownloadButton({ status, onStart, onCancel, onReveal, onReset, i
         onClick={onReveal}
         ariaLabel={t("Show downloaded file")}
         tooltip={t("Saved to {folder} · open folder", { folder })}
+        iconUrl={ownIcon("complete")}
       >
         <CircleCheck size={22} strokeWidth={1.9} className="text-emerald-300" />
       </BigButton>
@@ -99,6 +118,7 @@ export function DownloadButton({ status, onStart, onCancel, onReveal, onReset, i
         onClick={onReset}
         ariaLabel={t("Download failed")}
         tooltip={t("Failed: {message}", { message: status.message })}
+        iconUrl={ownIcon("error")}
       >
         <TriangleAlert size={22} strokeWidth={1.9} className="text-red-300" />
       </BigButton>

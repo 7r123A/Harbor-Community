@@ -46,6 +46,10 @@ import { episodePanelQueueMode } from "./queue-mode";
 import { episodeDownloadAction, sharedPlaybackTorrentRisk } from "./download-action";
 import { playLocalAware } from "@/lib/local-library/playback";
 import { localPlayerSrc } from "@/lib/local-library/player-src";
+import {
+  createServerCopyPlayerSrc,
+  planSeriesEpisodePlayback,
+} from "@/lib/local-library/episode-playback";
 import { useT } from "@/lib/i18n";
 import { EpisodeRow } from "./episode-row";
 import { SeasonStepper } from "@/views/detail/season-stepper";
@@ -97,6 +101,7 @@ export function EpisodePanel({
   currentEpisode,
   currentStreamUrl,
   currentStreamRef,
+  currentServerId,
   currentImdbId,
   currentIsAnime,
   corner = "top-right",
@@ -120,6 +125,7 @@ export function EpisodePanel({
   currentEpisode: PlayEpisode | undefined;
   currentStreamUrl?: string;
   currentStreamRef?: PlayerStreamRef | null;
+  currentServerId?: string;
   currentImdbId?: string;
   currentIsAnime?: boolean;
   corner?: PanelCorner;
@@ -311,29 +317,66 @@ export function EpisodePanel({
         onClose();
         return;
       }
-      const streamFlow = () => {
-        if (manualMode) {
-          setPickingFor(ep);
-        } else {
-          onClose();
-          openPicker(playbackMeta, ep, { autoPlay: true });
-        }
+      const playLocalAwareFlow = () => {
+        const streamFlow = () => {
+          if (manualMode) {
+            setPickingFor(ep);
+          } else {
+            onClose();
+            openPicker(playbackMeta, ep, { autoPlay: true });
+          }
+        };
+        playLocalAware({
+          meta,
+          episode: ep,
+          mode: settings.localPlaybackMode,
+          source: "manual",
+          playLocal: (e, o) => {
+            onClose();
+            replacePlayerSrc({
+              ...localPlayerSrc(e, currentIsAnime, ep),
+              startFromZero: o?.fromStart,
+            });
+          },
+          playStream: streamFlow,
+          setMode: (m) => update({ localPlaybackMode: m }),
+        });
       };
-      playLocalAware({
-        meta,
+      void planSeriesEpisodePlayback({
+        meta: playbackMeta,
         episode: ep,
-        mode: settings.localPlaybackMode,
-        source: "manual",
-        playLocal: (e, o) => {
-          onClose();
-          replacePlayerSrc({
-            ...localPlayerSrc(e, currentIsAnime, ep),
-            startFromZero: o?.fromStart,
-          });
+        imdbId: ep.imdbId ?? currentImdbId,
+        settings,
+        currentServerId: currentServerId ?? null,
+      }).then(
+        (plan) => {
+          if (!stillCurrent()) return;
+          if (plan.decision.kind !== "home-server") {
+            playLocalAwareFlow();
+            return;
+          }
+          void createServerCopyPlayerSrc(plan, plan.decision.copy, {
+            meta: playbackMeta,
+            episode: ep,
+          }).then(
+            (src) => {
+              if (!stillCurrent()) return;
+              if (!src) {
+                playLocalAwareFlow();
+                return;
+              }
+              onClose();
+              replacePlayerSrc(src);
+            },
+            () => {
+              if (stillCurrent()) playLocalAwareFlow();
+            },
+          );
         },
-        playStream: streamFlow,
-        setMode: (m) => update({ localPlaybackMode: m }),
-      });
+        () => {
+          if (stillCurrent()) playLocalAwareFlow();
+        },
+      );
     };
     // Only pay for a file-existence check when an episode has a completed download.
     const hasFinishedDownload = downloadsSnapshot().some(

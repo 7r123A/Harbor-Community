@@ -824,6 +824,8 @@ const catalog: Record<string, string> = {
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "Anda menggunakan build terbaru. Build sebelumnya akan muncul di sini saat versi baru dirilis.",
   "You're on the latest version.": "Anda menggunakan versi terbaru.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} sudah dirilis, tetapi belum ada build untuk perangkat ini.",
   "You're set.": "Anda siap.",
   "You're verified": "Anda telah diverifikasi",
   "You've hidden every catalog that matched.":

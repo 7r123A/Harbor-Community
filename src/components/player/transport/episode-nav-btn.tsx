@@ -1,4 +1,5 @@
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
+import { CustomIcon } from "./custom-icon-renderer";
 import { Tooltip } from "./tooltip";
 
 export function EpisodeNavBtn({
@@ -8,6 +9,7 @@ export function EpisodeNavBtn({
   onClick,
   disabled,
   iconOnly,
+  iconUrl,
 }: {
   direction: "prev" | "next";
   label: string;
@@ -15,8 +17,15 @@ export function EpisodeNavBtn({
   onClick: () => void;
   disabled?: boolean;
   iconOnly?: boolean;
+  iconUrl?: string;
 }) {
   const Icon = direction === "prev" ? ChevronsLeft : ChevronsRight;
+  const size = iconOnly ? 22 : 20;
+  const icon = iconUrl ? (
+    <CustomIcon url={iconUrl} size={size} />
+  ) : (
+    <Icon size={size} strokeWidth={2.2} />
+  );
   const button = (
     <button
       onClick={disabled ? undefined : onClick}
@@ -31,9 +40,9 @@ export function EpisodeNavBtn({
           : "text-white/90 hover:bg-white/10 hover:text-white"
       }`}
     >
-      {direction === "prev" && <Icon size={iconOnly ? 22 : 20} strokeWidth={2.2} />}
+      {direction === "prev" && icon}
       {!iconOnly && <span className="text-[14px] font-medium">{label}</span>}
-      {direction === "next" && <Icon size={iconOnly ? 22 : 20} strokeWidth={2.2} />}
+      {direction === "next" && icon}
     </button>
   );
   return tooltip ? <Tooltip label={tooltip}>{button}</Tooltip> : button;

@@ -1847,6 +1847,62 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
     min-width: 0;
     justify-content: center;
   }
+  /* A label such as the speed goes below its icon, as next to it both leave the column. */
+  [data-phone-transport] button.min-w-11:has(> span) {
+    width: 44px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0;
+  }
+  [data-phone-transport] > .grid > :last-child button.min-w-11:has(> span) {
+    width: 38px;
+  }
+  [data-phone-transport] button.min-w-11 > :is(svg, img) {
+    flex-shrink: 0;
+  }
+  [data-phone-transport] button.min-w-11 > span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The sleep timer: a dot tells its time from a time in the film. */
+  [data-phone-transport] button.min-w-11 > span > svg {
+    display: none;
+  }
+  [data-phone-transport] button.min-w-11 > span:has(> svg)::before {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-right: 2px;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+    content: "";
+  }
+  /* Its episode labels are too long in most languages, so they become a clock and a short sign. */
+  [data-phone-transport] button.min-w-11 > span[data-short] {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0;
+  }
+  [data-phone-transport] button.min-w-11 > span[data-short] > svg {
+    display: block;
+    flex-shrink: 0;
+  }
+  [data-phone-transport] button.min-w-11 > span[data-short]::before {
+    display: none;
+  }
+  [data-phone-transport] button.min-w-11 > span[data-short]::after {
+    font-size: 10px;
+    content: attr(data-short);
+  }
 }
 
 html[data-harbor-phone-layout] [data-stream-check] {

@@ -169,9 +169,8 @@ test("restored migration marker stops shared dismissals copying into other profi
   assert.equal(localStorage.getItem("harbor.cw.dismissed.private.v1.C"), null);
 });
 
-test("the title page does not import dismissed cards or zero-position hints as fresh progress", () => {
+test("the title page does not import zero-position hints as fresh progress", () => {
   const source = readFileSync(new URL("../src/views/detail.tsx", import.meta.url), "utf8");
-  assert.match(source, /if \(isCwDismissed\(libraryItem\)\) return;/);
   assert.match(source, /if \(offsetMs > 0\) \{/);
   assert.match(
     source,

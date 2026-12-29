@@ -104,7 +104,6 @@ import {
   readActualPlaybackForTarget,
 } from "@/lib/playback-history";
 import { continuationFor, canReuseRecentRemotePlayback } from "@/lib/player/continue-playback";
-import { readResumeEntry } from "@/lib/resume";
 import { isCwDismissed } from "@/lib/cw-dismiss";
 import { localCwEntryMerged } from "@/lib/local-cw";
 import { isManualWatchedDismissed } from "@/lib/manual-watched";
@@ -1085,9 +1084,7 @@ export const ContinueCard = memo(function ContinueCard({
       return true;
     }
     if (!canReuseRecentRemotePlayback(actual)) return false;
-    const resumeMs =
-      readResumeEntry(playbackMeta.id, episode?.season, episode?.episode)?.ms ?? actual.positionMs;
-    const actor = capturePlaybackActor();
+    const continuation = continuationFor(actual, capturePlaybackActor());
     const historyUrl = src.historyUrl ?? src.url;
     const url = await resolvePlaybackRedirect({
       url: isPlaybackRedirectCandidate(historyUrl) ? historyUrl : src.url,
@@ -1099,9 +1096,9 @@ export const ContinueCard = memo(function ContinueCard({
       ...src,
       url,
       historyUrl,
-      continuation: continuationFor(actual, actor),
+      continuation,
       resume: true,
-      startPositionMs: resumeMs,
+      startPositionMs: continuation.positionMs,
       startFromZero: false,
       startPaused: false,
     });

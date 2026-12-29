@@ -6,7 +6,9 @@ import { act, draw, renderElement, source } from "./helpers/picker-dom.tsx";
 
 const { enterBigPicture, exitBigPicture, getBigPictureState } = await import("@/lib/big-picture");
 const { emitDeepLinkOpen, onDeepLinkOpen } = await import("@/lib/deep-link");
-const { openPage, opensTitle } = await import("@/lib/streams/opens-page");
+const { bigPictureOpens } = await import("@/lib/big-picture-links");
+const { openPage, opensTitle, pageLabel } = await import("@/lib/streams/opens-page");
+const { bpLinkedEpisode } = await import("@/views/big-picture/detail/bp-resume-mark");
 const { useBpTitleLinks } = await import("@/views/big-picture/use-bp-title-links");
 const { BpStreamRow } = await import("@/views/big-picture/bp-stream-row");
 const { StremioRow } = await import("@/views/play-picker/stremio-row");
@@ -40,8 +42,16 @@ test("a link to a title opens inside Harbor, with its episode", () => {
 });
 
 test("a web page still opens in the browser", () => {
-  for (const url of ["https://example.test/a", "https://web.stremio.com/#/detail/movie/tt0111161"])
+  for (const url of ["https://example.test/a", "https://www.stremio.com/downloads"])
     assert.deepEqual(opened(url), { done: true, titles: [], pages: [url] });
+});
+
+test("a title is recognised however the link is written", () => {
+  for (const url of [
+    "Stremio:///detail/movie/tt0111161",
+    "https://web.stremio.com/#/detail/movie/tt0111161",
+  ])
+    assert.equal((opened(url).titles[0] as { id: string }).id, "tt0111161", url);
 });
 
 test("a link that leads nowhere opens nothing", () => {
@@ -51,6 +61,7 @@ test("a link that leads nowhere opens nothing", () => {
     "file:///c:/a",
   ])
     assert.deepEqual(opened(url), { done: false, titles: [], pages: [] });
+  assert.equal(pageLabel(row("stremio:///search?search=a")), "External");
 });
 
 test("only an entry without a file counts as a link to a title", () => {
@@ -117,15 +128,43 @@ test("Big Picture opens the title itself and closes the source list, also for th
   let view = await draw(<Shell shown />);
   await act(() => emitDeepLinkOpen(link));
   await act(() => emitDeepLinkOpen(link));
-  await act(() => emitDeepLinkOpen({ type: "person", id: "5" }));
   assert.equal(closed, 2);
+  assert.equal(bigPictureOpens("movie"), true);
   assert.deepEqual(getBigPictureState().stack.slice(1), [
     { kind: "detail", metaId: "movie:tt0111161" },
   ]);
+  // Another episode of a show that is already open is another page.
+  for (const videoId of ["tt1:2:5", "tt1:2:6"])
+    await act(() => emitDeepLinkOpen({ type: "series", id: "tt1", videoId }));
+  await act(() => emitDeepLinkOpen({ type: "person", id: "5" }));
+  assert.deepEqual(getBigPictureState().stack.slice(2), [
+    { kind: "detail", metaId: "series:tt1", videoId: "tt1:2:5" },
+    { kind: "detail", metaId: "series:tt1", videoId: "tt1:2:6" },
+    { kind: "person", personId: 5, name: "" },
+  ]);
+  assert.equal(opened("stremio:///detail/manga/7").done, false);
+  closed = 2;
   await view.unmount();
   view = await draw(<Shell shown={false} />);
+  assert.equal(bigPictureOpens("movie"), false);
+  assert.equal(opened("stremio:///detail/manga/7").done, true);
   await act(() => emitDeepLinkOpen(link));
   assert.equal(closed, 2);
   await view.unmount();
   exitBigPicture();
+});
+
+test("Big Picture finds the episode a link names, and ignores one the show does not have", () => {
+  const show = {
+    id: "tt1",
+    type: "series",
+    name: "Show",
+    videos: [1, 2].map((season) => ({ id: `own-${season}`, season, episode: 5 })),
+  } as never;
+  const at = (videoId?: string) =>
+    bpLinkedEpisode(show, videoId, { episodes: [], byKey: new Map() } as never)?.season;
+  assert.equal(at("tt1:2:5"), 2);
+  assert.equal(at("own-1"), 1);
+  assert.equal(at("tt1:9:9"), undefined);
+  assert.equal(at(), undefined);
 });

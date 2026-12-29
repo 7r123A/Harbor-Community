@@ -166,3 +166,18 @@ test("streams wrapped in an object and long lists are handled", () => {
   assert.equal(parseSizeBytes(12345), 12345);
   assert.equal(parseSizeBytes("big"), undefined);
 });
+
+test("an entry with only a link to a title is kept, one with another scheme is not", () => {
+  const link = "stremio:///detail/movie/tt0111161";
+  const streams = toStreams(
+    [
+      { name: "Watch this", externalUrl: link },
+      { name: "Other", externalUrl: "file:///c:/a" },
+    ],
+    ctx(movie),
+  );
+  assert.deepEqual(
+    streams.map((s) => s.externalUrl),
+    [link],
+  );
+});

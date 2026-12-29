@@ -30,7 +30,7 @@ import {
   finishPlaybackTrace,
   markPlaybackTrace,
 } from "@/lib/perf/playback-trace";
-import { opensPage } from "@/lib/streams/opens-page";
+import { opensPage, opensTitle } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { cancelDownload, downloadsSnapshot, enqueueDownload } from "@/lib/download/downloads-store";
 import { contextDownloadTask } from "@/lib/download/contextual-preparation";
@@ -369,7 +369,9 @@ export function EpisodePanel({
     if (!pickingFor || roomGuest) return;
     if (opensPage(stream)) {
       setPickError(
-        t("This source opens a website and cannot be played here. Choose another source."),
+        opensTitle(stream)
+          ? t("This entry only opens the page of a title. Choose another source.")
+          : t("This source opens a website and cannot be played here. Choose another source."),
       );
       return;
     }
@@ -509,7 +511,9 @@ export function EpisodePanel({
     if (!ep || resolvingFor) return;
     if (opensPage(stream)) {
       setDownloadError(
-        t("This source opens a website and cannot be downloaded. Choose another source."),
+        opensTitle(stream)
+          ? t("This entry only opens the page of a title. Choose another source.")
+          : t("This source opens a website and cannot be downloaded. Choose another source."),
       );
       return;
     }

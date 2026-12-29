@@ -233,6 +233,7 @@ import {
   isVisible,
 } from "@/lib/keyboard-navigation";
 import { isEditable } from "@/lib/keyboard-navigation/geometry";
+import { bigPictureOpens } from "@/lib/big-picture-links";
 import { enterBigPicture, useBigPictureActive, useBigPictureReturn } from "@/lib/big-picture";
 import { moveMainToMonitor } from "@/lib/monitors";
 import { BpErrorBoundary } from "@/views/big-picture/bp-error-boundary";
@@ -1790,6 +1791,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
             setView("addons");
           });
           const stopOpen = onDeepLinkOpen(({ type, id, videoId }) => {
+            if (bigPictureOpens(type)) return;
             if (type === "person") {
               const personId = Number(id);
               if (Number.isInteger(personId) && personId > 0) openPerson(personId);
@@ -1803,8 +1805,6 @@ function Shell({ onReady }: { onReady?: () => void }) {
               openEBook(id);
               return;
             }
-            // Big Picture opens it itself (use-bp-title-links.ts).
-            if (document.querySelector("[data-bp-root]")) return;
             const hint = parseDeepLinkEpisode(videoId);
             openMeta(
               { id, type: type as MetaType, name: "" },

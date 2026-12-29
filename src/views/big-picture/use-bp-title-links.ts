@@ -1,9 +1,7 @@
 import { useEffect } from "react";
 import { pushBigPicture } from "@/lib/big-picture";
+import { bigPictureOpens, takeTitleLinks } from "@/lib/big-picture-links";
 import { onDeepLinkOpen } from "@/lib/deep-link";
-
-/** Pages that Big Picture does not have. */
-const ELSEWHERE = new Set(["person", "manga", "ebook"]);
 
 /**
  * Opens a linked title inside Big Picture. The source list closes too: the link may lead to the
@@ -12,10 +10,21 @@ const ELSEWHERE = new Set(["person", "manga", "ebook"]);
 export function useBpTitleLinks(shown: boolean, closeSources: () => void): void {
   useEffect(() => {
     if (!shown) return;
-    return onDeepLinkOpen(({ type, id }) => {
-      if (ELSEWHERE.has(type)) return;
+    const release = takeTitleLinks();
+    const stop = onDeepLinkOpen(({ type, id, videoId }) => {
+      if (!bigPictureOpens(type)) return;
+      const personId = Number(id);
+      if (type === "person" && !(Number.isInteger(personId) && personId > 0)) return;
       closeSources();
-      pushBigPicture({ kind: "detail", metaId: `${type}:${id}` });
+      pushBigPicture(
+        type === "person"
+          ? { kind: "person", personId, name: "" }
+          : { kind: "detail", metaId: `${type}:${id}`, ...(videoId ? { videoId } : {}) },
+      );
     });
+    return () => {
+      stop();
+      release();
+    };
   }, [shown, closeSources]);
 }

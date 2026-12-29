@@ -632,6 +632,7 @@ function BigPictureBody({ state }: { state: ReturnType<typeof useBigPicture> }) 
                     {route.kind === "detail" && (
                       <BpDetail
                         metaId={route.metaId}
+                        videoId={route.videoId}
                         pageActive={!playing}
                         onSelect={openDetail}
                         onSources={openSources}

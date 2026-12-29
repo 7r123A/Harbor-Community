@@ -3245,6 +3245,8 @@ const uiFallback: Record<string, string> = {
     "This estimate matches subtitles embedded in the video. They may also be mistimed against speech.",
   "This offset was measured against embedded dialogue near your current scene. Applying it shifts the whole subtitle track; other scenes may still need different timing.":
     "This offset was measured against embedded dialogue near your current scene. Applying it shifts the whole subtitle track; other scenes may still need different timing.",
+  "This entry only opens the page of a title. Choose another source.":
+    "This entry only opens the page of a title. Choose another source.",
   "This source opens a website and cannot be played here. Choose another source.":
     "This source opens a website and cannot be played here. Choose another source.",
   "This source opens a website and cannot be downloaded. Choose another source.":

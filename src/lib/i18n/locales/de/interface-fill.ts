@@ -371,6 +371,8 @@ export default {
   "` or Esc to close": "Mit ` oder Esc schließen",
   "Download preparation timed out. Choose another source.":
     "Zeitüberschreitung beim Vorbereiten des Downloads. Wähle eine andere Quelle.",
+  "This entry only opens the page of a title. Choose another source.":
+    "Dieser Eintrag öffnet nur die Seite eines Titels. Wähle eine andere Quelle.",
   "This source opens a website and cannot be played here. Choose another source.":
     "Diese Quelle öffnet eine Website und lässt sich hier nicht abspielen. Wähle eine andere Quelle.",
   "This source opens a website and cannot be downloaded. Choose another source.":

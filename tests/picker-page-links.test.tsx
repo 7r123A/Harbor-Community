@@ -93,6 +93,7 @@ test("a row that only opens a web page carries no marks of a video", async () =>
 async function tap(stream: ScoredStream, intent: "play" | "download" = "play") {
   const pages: string[] = [];
   const resolving: unknown[] = [];
+  const errors: unknown[] = [];
   const nothing = () => {};
   let pick!: ReturnType<typeof usePickHandler>;
   function Picker() {
@@ -117,7 +118,7 @@ async function tap(stream: ScoredStream, intent: "play" | "download" = "play") {
       setAutoAttemptIdx: nothing,
       setAutoExhausted: nothing,
       setFailedStreams: nothing,
-      setResolveError: nothing,
+      setResolveError: (error) => void (error && errors.push(error)),
       setResolving: (now) => void (now && resolving.push(now)),
     });
     return null;
@@ -127,7 +128,8 @@ async function tap(stream: ScoredStream, intent: "play" | "download" = "play") {
   const view = await renderElement(<Picker />);
   try {
     await act(() => pick.onPlay(stream));
-    return { pages, video: pick.p2pConfirm !== null || resolving.length > 0 };
+    const video = pick.p2pConfirm !== null || resolving.length > 0;
+    return { pages, video, ...(!video && errors.length ? { errors: errors.length } : {}) };
   } finally {
     await act(() => pick.abortResolve());
     await view.unmount();
@@ -138,6 +140,15 @@ async function tap(stream: ScoredStream, intent: "play" | "download" = "play") {
 test("a torrent that also links to a page plays and downloads", async () => {
   for (const intent of ["play", "download"] as const)
     assert.deepEqual(await tap(torrentAndPage, intent), { pages: [], video: true });
+});
+
+test("a link that Harbor cannot open says so", async () => {
+  const search = source("Overall", {
+    infoHash: undefined,
+    url: undefined,
+    externalUrl: "stremio:///search?search=a",
+  });
+  assert.deepEqual(await tap(search), { pages: [], video: false, errors: 1 });
 });
 
 test("a row with only a page opens the page", async () => {

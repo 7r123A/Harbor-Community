@@ -61,3 +61,18 @@ export function savedAnimeEpisode(
   if (at < 0) return null;
   return episodes.slice(at).find((ep) => !isWatched(ep)) ?? null;
 }
+
+/** The episode that a link names, when the title has it. */
+export function bpLinkedEpisode(
+  meta: Meta | null,
+  videoId: string | undefined,
+  ids: BpEpisodeIds,
+): PlayEpisode | undefined {
+  if (!videoId) return undefined;
+  const at = episodeFromVideoId(videoId);
+  const videos = meta?.videos ?? [];
+  const video =
+    videos.find((v) => v.id === videoId) ??
+    videos.find((v) => !!at && v.season === at.season && v.episode === at.episode);
+  return video && bpPlayEpisode(video, ids);
+}

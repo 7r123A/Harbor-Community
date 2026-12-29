@@ -4,9 +4,10 @@ import { createRequire } from "node:module";
 import { once } from "node:events";
 import test from "node:test";
 import WebSocket from "ws";
-import { nearbyDevices } from "../src/lib/devices/discovery.ts";
+import { nearbyDevices, pairedAnswered } from "../src/lib/devices/discovery.ts";
 import { deviceOptions } from "../src/lib/devices/network.ts";
 import { createTvPairing } from "../src/lib/devices/tv-pairing.ts";
+import { evaluateModule } from "./helpers/module-dom.ts";
 import { LanPairSession, pairedHarbor } from "../src/lib/lan-trust.ts";
 import { hashToken, hostTrustStore } from "../src/lib/lan-trust-host.ts";
 
@@ -109,15 +110,66 @@ test("a computer that types a TV's code trusts the TV instead of dialling it", a
   assert.equal(hostTrustStore().peer("tv")?.tokenHash, await hashToken(result.peer.token));
 });
 
-test("the device list offers a waiting TV but not other devices that refuse control", () => {
+test("a Harbor that is off does not hide one at the same address that can be paired", () => {
+  const row = { host: "192.168.1.9", port: 11471, name: "Office" };
+  const on = { ...row, id: "beta", commandable: true };
+  const off = { ...row, id: "stable", commandable: false };
+  const wanted = [{ id: "beta", host: "192.168.1.9", name: "Office" }];
+  assert.deepEqual(nearbyDevices([off, on], []), wanted);
+  assert.deepEqual(nearbyDevices([on, off], []), wanted);
+});
+
+test("a paired device that answered shows that nothing blocks the scan", () => {
+  assert.equal(pairedAnswered([null, { id: "pc" }], [{ peerId: "pc" }]), true);
+  assert.equal(pairedAnswered([{ id: "pc", isSelf: true }], [{ peerId: "pc" }]), false);
+  assert.equal(pairedAnswered([{ id: "other" }], [{ peerId: "pc" }]), false);
+});
+
+test("the device list offers a waiting TV and marks other devices that refuse control", () => {
   const row = { host: "192.168.1.9", port: 11471, commandable: false, name: "Harbor TV" };
   assert.deepEqual(nearbyDevices([{ ...row, id: "tv", tv: true }], []), [
     { id: "tv", host: "192.168.1.9", name: "Harbor TV", tv: true },
   ]);
-  assert.deepEqual(nearbyDevices([{ ...row, id: "pc" }], []), []);
+  assert.deepEqual(nearbyDevices([{ ...row, id: "pc" }], []), [
+    { id: "pc", host: "192.168.1.9", name: "Harbor TV", off: true },
+  ]);
   assert.deepEqual(
     nearbyDevices([{ ...row, id: "tv", tv: true }], [{ peerId: "tv", host: "" }]),
     [],
+  );
+});
+
+test("an LG TV hears of a Harbor that refuses control, but not of other TVs", async () => {
+  const found = [
+    { id: "on", cmd: "1", plat: "windows" },
+    { id: "off", cmd: "0", plat: "windows" },
+    { id: "old", plat: "windows" },
+    { id: "tv", cmd: "0", plat: "webos" },
+  ];
+  class Bonjour {
+    server = { mdns: { on() {} } };
+    destroy() {}
+    find(_type: unknown, heard: (service: unknown) => void) {
+      found.forEach(({ id, ...txt }, i) =>
+        heard({
+          txt: { id, name: `Harbor ${id}`, ...txt },
+          addresses: [`192.168.1.${20 + i}`],
+          port: 11471,
+        }),
+      );
+      return { stop() {} };
+    }
+  }
+  const { discover } = evaluateModule("webos/setup/discovery.mjs", {
+    "bonjour-service": { Bonjour },
+  });
+  const devices = nearbyDevices(await discover(), []);
+  assert.deepEqual(
+    devices.map(({ id, off }) => [id, !!off]),
+    [
+      ["on", false],
+      ["off", true],
+    ],
   );
 });
 

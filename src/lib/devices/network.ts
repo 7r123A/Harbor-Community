@@ -209,9 +209,10 @@ export async function discoverDevices() {
 }
 
 export function reconnectMovedDevices(records: unknown[]) {
-  for (const { id, host } of nearbyDevices(records, [])) {
+  for (const { id, host, off } of nearbyDevices(records, [])) {
     const saved = pairedHarbor(id);
     if (
+      off ||
       !saved ||
       saved.streamingOnly ||
       saved.host === host ||

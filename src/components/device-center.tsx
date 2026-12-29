@@ -13,6 +13,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { emitListToast } from "@/components/lists/list-toast";
 import { LanPairSession, pairFailureText, usePairedHarbors } from "@/lib/lan-trust";
 import { countdown, PAIR_HOST_TTL_MS } from "@/lib/lan-pair-host";
 import { hostTrustStore } from "@/lib/lan-trust-host";
@@ -39,7 +40,7 @@ import {
   readPreferences,
   type DevicePreferences,
 } from "@/lib/devices/preferences";
-import { nearbyDevices, type NearbyDevice } from "@/lib/devices/discovery";
+import { pairedAnswered, nearbyDevices, type NearbyDevice } from "@/lib/devices/discovery";
 import { showDevices } from "@/lib/devices/processing";
 import { useView } from "@/lib/view";
 import { isBigPictureActive, pushBigPicture } from "@/lib/big-picture";
@@ -299,6 +300,8 @@ export function PairDevice({
         if (res.peer.platform !== "webos")
           configureDevices({ peers: [...new Set([...options.peers, res.peer.peerId])] });
         reset();
+        if (res.limited)
+          emitListToast(t("devices.nowStreamingOnly", { name: res.peer.name || "Harbor" }));
         onAdded?.();
         if (res.peer.platform === "webos" && !settings.remoteControlEnabled)
           setError(t("devices.needConnect"));
@@ -353,28 +356,46 @@ export function PairDevice({
               </button>
             )}
           </div>
-          {devices.map((device) => (
-            <button
-              data-bp-focusable
-              data-bp-chip
-              key={device.host}
-              type="button"
-              data-bp-disabled={busy}
-              aria-disabled={busy}
-              disabled={busy}
-              className={row + " disabled:opacity-60"}
-              onClick={() => void pair(device)}
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <MonitorPlay size={20} className="shrink-0" />
-                <span className="truncate">{device.name || "Harbor"}</span>
-              </span>
-              <span className="flex shrink-0 items-center gap-1 text-accent">
-                {t("Pair device")}
-                <ChevronRight size={16} />
-              </span>
-            </button>
-          ))}
+          {devices.map((device) =>
+            device.off ? (
+              // A button, so a remote or gamepad can reach it. It only says what to do.
+              <button
+                data-bp-focusable
+                data-bp-chip
+                key={device.host}
+                type="button"
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-start"
+                onClick={() => setError(`${device.name}: ${t("devices.turnOnThere")}`)}
+              >
+                <MonitorPlay size={20} className="shrink-0 text-ink-muted" />
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{device.name}</span>
+                  <span className="block text-sm text-ink-muted">{t("devices.turnOnThere")}</span>
+                </span>
+              </button>
+            ) : (
+              <button
+                data-bp-focusable
+                data-bp-chip
+                key={device.host}
+                type="button"
+                data-bp-disabled={busy}
+                aria-disabled={busy}
+                disabled={busy}
+                className={row + " disabled:opacity-60"}
+                onClick={() => void pair(device)}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <MonitorPlay size={20} className="shrink-0" />
+                  <span className="truncate">{device.name || "Harbor"}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1 text-accent">
+                  {t("Pair device")}
+                  <ChevronRight size={16} />
+                </span>
+              </button>
+            ),
+          )}
           {!devices.length && !paired.length && (
             <p className="px-4 py-2 text-sm text-ink-muted" role="status">
               {searching
@@ -384,6 +405,12 @@ export function PairDevice({
                   )}
             </p>
           )}
+          {canScan &&
+            !searching &&
+            !devices.some((device) => !device.off) &&
+            !pairedAnswered(records, [...paired, ...trusted]) && (
+              <p className="px-4 py-2 text-sm text-ink-muted">{t("devices.scanHint")}</p>
+            )}
           <button
             data-bp-focusable
             data-bp-chip

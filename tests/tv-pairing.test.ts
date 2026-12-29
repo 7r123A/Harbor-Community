@@ -7,6 +7,7 @@ import WebSocket from "ws";
 import { nearbyDevices, pairedAnswered } from "../src/lib/devices/discovery.ts";
 import { deviceOptions } from "../src/lib/devices/network.ts";
 import { createTvPairing } from "../src/lib/devices/tv-pairing.ts";
+import { evaluateModule } from "./helpers/module-dom.ts";
 import { LanPairSession, pairedHarbor } from "../src/lib/lan-trust.ts";
 import { hashToken, hostTrustStore } from "../src/lib/lan-trust-host.ts";
 
@@ -135,6 +136,40 @@ test("the device list offers a waiting TV and marks other devices that refuse co
   assert.deepEqual(
     nearbyDevices([{ ...row, id: "tv", tv: true }], [{ peerId: "tv", host: "" }]),
     [],
+  );
+});
+
+test("an LG TV hears of a Harbor that refuses control, but not of other TVs", async () => {
+  const found = [
+    { id: "on", cmd: "1", plat: "windows" },
+    { id: "off", cmd: "0", plat: "windows" },
+    { id: "old", plat: "windows" },
+    { id: "tv", cmd: "0", plat: "webos" },
+  ];
+  class Bonjour {
+    server = { mdns: { on() {} } };
+    destroy() {}
+    find(_type: unknown, heard: (service: unknown) => void) {
+      found.forEach(({ id, ...txt }, i) =>
+        heard({
+          txt: { id, name: `Harbor ${id}`, ...txt },
+          addresses: [`192.168.1.${20 + i}`],
+          port: 11471,
+        }),
+      );
+      return { stop() {} };
+    }
+  }
+  const { discover } = evaluateModule("webos/setup/discovery.mjs", {
+    "bonjour-service": { Bonjour },
+  });
+  const devices = nearbyDevices(await discover(), []);
+  assert.deepEqual(
+    devices.map(({ id, off }) => [id, !!off]),
+    [
+      ["on", false],
+      ["off", true],
+    ],
   );
 });
 

@@ -198,7 +198,11 @@ async function applyDevices(): Promise<void> {
     const paired = pairedHarbor(id);
     const trusted = store.peer(id);
     // A pairing made by hand has its own token on both sides; replacing one side would break it.
-    if ((paired && !paired.synced) || (trusted && !trusted.synced)) continue;
+    // It only covers the way from the device that typed the code, so the way back stays as it is.
+    if ((paired && !paired.synced) || (trusted && !trusted.synced)) {
+      keep.add(id);
+      continue;
+    }
     const token = await derivePairToken(me.id, id, device.pub);
     if (!token || !sharing()) continue;
     keep.add(id);

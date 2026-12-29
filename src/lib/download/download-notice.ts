@@ -1,4 +1,5 @@
 import {
+  bytesCame,
   stoppableTransfers,
   stopTransfers,
   subscribeTransfers,
@@ -128,6 +129,8 @@ export function subscribeNotice(listener: () => void): () => void {
   const stops = [
     subscribeDownloads(() => {
       letGo();
+      // The list changes with every piece that comes in, and not while a download hangs.
+      if (running().length > 0) bytesCame();
       later();
     }),
     subscribeTransfers(listener),

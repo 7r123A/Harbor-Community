@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import * as React from "react";
 import { act, FILM, renderElement } from "./helpers/picker-dom.tsx";
 
 const { DvrProvider } = await import("@/lib/dvr/provider");
-const { trackTransfer } = await import("@/lib/download/active-transfers");
+const { bytesCame, trackTransfer } = await import("@/lib/download/active-transfers");
 const {
   cancelDownload,
   downloadById,
@@ -26,6 +26,8 @@ type Request = {
   paused: Notice | null;
 };
 const asked: Request[] = [];
+let questions = 0;
+let allowed = false;
 const cancels = new Map<string, () => void>();
 
 function becomePhone() {
@@ -44,6 +46,11 @@ function becomePhone() {
       unregisterCallback() {},
       invoke: async (command: string, args: Record<string, never>) => {
         if (command === "android_system") asked.push(args.request);
+        if (command === "plugin:notification|is_permission_granted") return allowed;
+        if (command === "plugin:notification|request_permission") {
+          questions += 1;
+          allowed = true;
+        }
         if (command === "download_cancel") cancels.get(args.id)?.();
         if (command === "download_start") {
           await new Promise<void>((_, stop) =>
@@ -90,6 +97,57 @@ async function phone() {
   await act(() => show());
   return view;
 }
+
+test("the first download asks once whether Harbor may show notifications", async () => {
+  localStorage.removeItem("harbor.download-notice.asked");
+  questions = 0;
+  allowed = false;
+  const view = await phone();
+  let one = "";
+  let two = "";
+  try {
+    assert.equal(questions, 0, "not before there is a download");
+    await act(async () => {
+      one = await film(31);
+    });
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    assert.equal(questions, 1);
+    assert.ok(asked.filter((a) => a.downloading).length > 1, "shown at once after a yes");
+    await act(() => cancelDownload(one));
+    allowed = false;
+    await act(async () => {
+      two = await film(32);
+    });
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    assert.equal(questions, 1, "a no is a no");
+  } finally {
+    cancelDownload(one);
+    cancelDownload(two);
+    await view.unmount();
+  }
+});
+
+test("bytes that come in keep the phone awake, a download that hangs does not", async () => {
+  const view = await phone();
+  let end = () => {};
+  mock.timers.enable({ apis: ["Date"], now: Date.now() + 3_600_000 });
+  try {
+    await act(() => void trackTransfer(new Promise<void>((done) => (end = done))));
+    await act(() => bytesCame());
+    let calls = asked.length;
+    await act(() => bytesCame());
+    assert.equal(asked.length, calls, "not for every piece");
+    mock.timers.tick(5 * 60_000);
+    assert.equal(asked.length, calls, "nothing came in");
+    await act(() => bytesCame());
+    assert.equal(asked.length, calls + 1);
+    calls = asked.length;
+  } finally {
+    mock.timers.reset();
+    await act(async () => end());
+    await view.unmount();
+  }
+});
 
 test("the download notification says what runs and its buttons work", async () => {
   const view = await phone();

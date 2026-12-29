@@ -30,12 +30,16 @@ class HarborBackgroundService : Service() {
     private var wifiAwake: WifiManager.WifiLock? = null
     private var work = BackgroundWork(false, false, false)
     private var servingText = ""
+    private val sleeper = Handler(Looper.getMainLooper())
 
     companion object {
         private const val ID = 11471
-        private const val PAUSED_ID = 11470
+        /** 11470 is the music player. */
+        private const val PAUSED_ID = 11469
         private const val CONTROL = "app.harbor.download."
         private const val STOP_DELAY_MS = 1000L
+        /** The page syncs every five minutes while bytes come in. A download that hangs lets the phone sleep. */
+        private const val AWAKE_MS = 15 * 60_000L
         /** Hands a pressed button of the download notification to the page. */
         private var onControl: ((String) -> Unit)? = null
         private val main = Handler(Looper.getMainLooper())
@@ -193,6 +197,7 @@ class HarborBackgroundService : Service() {
     }
 
     private fun holdAwake(on: Boolean) {
+        sleeper.removeCallbacksAndMessages(null)
         if (on && awake == null) {
             awake = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Harbor:download").apply { setReferenceCounted(false) }
@@ -202,8 +207,9 @@ class HarborBackgroundService : Service() {
                 ?.apply { setReferenceCounted(false); acquire() }
         }
         if (on) {
-            // As long as Android lets a download run. Taken again on every change.
-            awake?.acquire(6 * 60 * 60_000L)
+            // A little longer than the timer, which also gives back the lock on the wifi.
+            awake?.acquire(AWAKE_MS + 10_000L)
+            sleeper.postDelayed({ holdAwake(false) }, AWAKE_MS)
         } else {
             awake?.let { if (it.isHeld) it.release() }
             wifiAwake?.let { if (it.isHeld) it.release() }

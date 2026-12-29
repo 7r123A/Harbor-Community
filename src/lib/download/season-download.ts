@@ -20,7 +20,7 @@ import {
   downloadsSnapshot,
   enqueueDownload,
 } from "@/lib/download/downloads-store";
-import { trackTransfer } from "./active-transfers";
+import { bytesCame, trackTransfer } from "./active-transfers";
 import { seasonPackFileMatchesEpisode, streamForSeasonPackEpisode } from "./season-pack";
 
 const MAX_CONCURRENT = 2;
@@ -299,6 +299,7 @@ async function runSeasonPerEpisode({
           }
         }
         settled += 1;
+        bytesCame();
         onProgress?.(settled, targets.length);
       }),
     ),

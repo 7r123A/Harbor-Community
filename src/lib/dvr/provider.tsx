@@ -1,5 +1,10 @@
-import { usesAndroidMpv } from "@/lib/platform";
-import { subscribeTransfers, transfersRunning } from "@/lib/download/active-transfers";
+import { ensureDesktopNotifyPermission } from "@/lib/calendar";
+import { isAndroidTv, usesAndroidMpv } from "@/lib/platform";
+import {
+  subscribeTransfers,
+  transferBeats,
+  transfersRunning,
+} from "@/lib/download/active-transfers";
 import {
   DOWNLOAD_CONTROL,
   pausedNotice,
@@ -34,6 +39,15 @@ type DvrContextValue = {
   dismiss: (id: string) => void;
 };
 
+const ASKED_KEY = "harbor.download-notice.asked";
+
+/** Android 13 shows no notification without a yes. Asked once, for the first download. */
+async function askToNotify(): Promise<boolean> {
+  if (isAndroidTv() || localStorage.getItem(ASKED_KEY)) return false;
+  localStorage.setItem(ASKED_KEY, "1");
+  return ensureDesktopNotifyPermission();
+}
+
 const DvrContext = createContext<DvrContextValue | null>(null);
 
 /** On its own, so a download's progress draws nothing else again. */
@@ -46,6 +60,12 @@ function AndroidBackground({ recordings }: { recordings: boolean }) {
   // Someone asked for this download, so it goes on without "Run in the background" too.
   const transfers = useSyncExternalStore(subscribeTransfers, transfersRunning, transfersRunning);
   const downloading = useDownloading() || transfers;
+  const beats = useSyncExternalStore(subscribeTransfers, transferBeats, transferBeats);
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    if (!usesAndroidMpv() || !downloading || document.visibilityState !== "visible") return;
+    void askToNotify().then((yes) => yes && setAllowed(true));
+  }, [downloading]);
   const servingText = serving
     ? t(settings.remoteControlEnabled ? "Connect with other devices" : "Harbor in a browser")
     : "";
@@ -84,7 +104,7 @@ function AndroidBackground({ recordings }: { recordings: boolean }) {
     };
     document.addEventListener("visibilitychange", onReturn);
     return () => document.removeEventListener("visibilitychange", onReturn);
-  }, [serving, recording, downloading, text, servingText, notices]);
+  }, [serving, recording, downloading, text, servingText, notices, beats, allowed]);
   return null;
 }
 

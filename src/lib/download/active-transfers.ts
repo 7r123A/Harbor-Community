@@ -24,6 +24,22 @@ export const stopTransfers = () => [...stops].forEach((stop) => stop());
 
 export const transfersRunning = () => count > 0;
 
+/** Android keeps the phone awake for 15 minutes at a time, so this must come more often. */
+const BEAT_MS = 5 * 60_000;
+let beats = 0;
+let beatAt = 0;
+
+/** Called for everything that shows a download still moves. One that hangs lets the phone sleep. */
+export function bytesCame(): void {
+  const now = Date.now();
+  if (now - beatAt < BEAT_MS) return;
+  beatAt = now;
+  beats += 1;
+  listeners.forEach((listener) => listener());
+}
+
+export const transferBeats = () => beats;
+
 export function subscribeTransfers(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

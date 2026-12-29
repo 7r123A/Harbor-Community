@@ -9,7 +9,7 @@ import { Captions, Layers, Check, Gauge, Languages, LoaderCircle } from "lucide-
 import { AllAddonsIcon } from "@/components/icons/harbor-glyphs";
 import type { SubtitleMenuProps } from "@/components/player/subtitle-menu/types";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
-import { writePlayerPrefs } from "@/lib/player-prefs";
+import { rememberManualAudioChoice, writePlayerPrefs } from "@/lib/player-prefs";
 import { useSettings } from "@/lib/settings";
 import type { SkipSegment } from "@/lib/skip-intro";
 import type { SpoilerMask } from "@/lib/spoilers";
@@ -48,6 +48,8 @@ export type BpTenFootProps = {
   bridgeRef: RefObject<PlayerBridge | null>;
   snapRef: RefObject<PlayerSnapshot>;
   rememberSubChoice: (t: SubChoiceInput | null | undefined) => void;
+  rememberAudioTrack: boolean;
+  onForgetAudio?: () => void;
   metaImdbId: string | null;
   metaReleaseDate: string | null;
   failure?: { title: string; detail: string; back: string };
@@ -90,7 +92,7 @@ export type BpTenFootProps = {
  */
 function BpTenFoot(props: BpTenFootProps) {
   const t = useBpT();
-  const { src, snap, engine, bridgeRef, snapRef, rememberSubChoice } = props;
+  const { src, snap, engine, bridgeRef, snapRef, rememberSubChoice, rememberAudioTrack } = props;
   const metaId = src.meta.id;
   const resuming = props.pendingResumeSec != null;
 
@@ -131,9 +133,9 @@ function BpTenFoot(props: BpTenFootProps) {
     (id: string) => {
       bridgeRef.current?.setAudioTrack(id);
       const track = snapRef.current.audioTracks.find((x) => x.id === id);
-      if (track?.lang) writePlayerPrefs(metaId, { audioLang: track.lang });
+      if (track) rememberManualAudioChoice(metaId, track, rememberAudioTrack);
     },
-    [bridgeRef, snapRef, metaId],
+    [bridgeRef, snapRef, metaId, rememberAudioTrack],
   );
 
   const onAudioDelay = useCallback(
@@ -240,6 +242,7 @@ function BpTenFoot(props: BpTenFootProps) {
               engine={engine}
               title={src.meta.name ?? src.title}
               onSelect={onAudio}
+              onForget={props.onForgetAudio}
               onDelay={onAudioDelay}
             />
           </BpPlayerSlot>
@@ -394,6 +397,8 @@ export function BpTenFootLayer({ p }: { p: PlayerOverlayLayersProps }) {
       bridgeRef={p.bridgeRef}
       snapRef={p.snapRef}
       rememberSubChoice={p.rememberSubChoice}
+      rememberAudioTrack={settings.rememberAudioTrack}
+      onForgetAudio={p.onForgetRememberedAudio}
       metaImdbId={p.resolvedImdbId}
       metaReleaseDate={p.src.meta.releaseDate ?? null}
       failure={failure}

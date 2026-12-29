@@ -1,5 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { writePlayerPrefs } from "@/lib/player-prefs";
+import {
+  clearRememberedAudioChoice,
+  readPlayerPrefs,
+  rememberManualAudioChoice,
+} from "@/lib/player-prefs";
+import { pickPreferredAudio, trackPreferences } from "@/lib/player/track-preferences";
 import { nextAudioTrack, stepSubFontSize, trackDisplayName } from "@/lib/player/track-cycle";
 import { SportsDockControls } from "./sports/dock-controls";
 import { useDockDrag, type DockSpot } from "./sports/use-dock-drag";
@@ -1338,11 +1343,20 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       const next = nextAudioTrack(snapRef.current.audioTracks, direction);
       if (!next) return;
       bridgeRef.current?.setAudioTrack(next.id);
-      if (next.lang) writePlayerPrefs(src.meta.id, { audioLang: next.lang });
+      rememberManualAudioChoice(src.meta.id, next, settings.rememberAudioTrack);
       showSyncToast("ok", t("Audio: {name}", { name: trackDisplayName(next) }));
     },
-    [showSyncToast, src.meta.id, t],
+    [settings.rememberAudioTrack, showSyncToast, src.meta.id, t],
   );
+  const forgetRememberedAudio = useCallback(() => {
+    clearRememberedAudioChoice(src.meta.id);
+    const prefs = readPlayerPrefs(src.meta.id);
+    const { audioLangs, allow } = trackPreferences(src, settings, prefs);
+    const current = snapRef.current.audioTracks.find((track) => track.selected) ?? null;
+    const want = pickPreferredAudio(allow(snapRef.current.audioTracks), audioLangs);
+    if (want && want.id !== current?.id) bridgeRef.current?.setAudioTrack(want.id);
+    showSyncToast("ok", t("Using your usual audio for this show"));
+  }, [settings, showSyncToast, src, t]);
   const stepSubtitleSize = useCallback(
     (direction: 1 | -1) => {
       const size = stepSubFontSize(settings.subFontSize, direction);
@@ -1821,6 +1835,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     if (chromeVisible) hideChrome();
     else wakeChrome();
   };
+  const rememberedAudioPrefs = readPlayerPrefs(src.meta.id);
+  const canForgetRememberedAudio = Boolean(
+    rememberedAudioPrefs?.audioTrack || rememberedAudioPrefs?.audioLang,
+  );
   const overlayProps: PlayerOverlayLayersProps = {
     tenFoot,
     bpOwnsVisibility,
@@ -1925,6 +1943,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     fullscreen,
     showDraw: inRoom && roomSnapshot.participants.length > 1 && !cast.castDevice,
     metaId: src.meta.id,
+    rememberAudioTrack: settings.rememberAudioTrack,
+    onForgetRememberedAudio: canForgetRememberedAudio ? forgetRememberedAudio : undefined,
     setAnyMenuOpen,
     onSeekStep: seekStep,
     rememberSubChoice,

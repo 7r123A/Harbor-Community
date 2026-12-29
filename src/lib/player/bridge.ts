@@ -11,6 +11,8 @@ export type TrackInfo = {
   kind: "audio" | "subtitle";
   selected: boolean;
   codec?: string;
+  /** Short codec tag from the source (e.g. mpv's `codec`: aac, ac3, eac3, dts). */
+  codecTag?: string;
   channels?: string;
   channelCount?: number;
   title?: string;

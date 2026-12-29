@@ -3,7 +3,7 @@ import { memo, type RefObject } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import { getPlayerShell, type PlayerShellProps } from "@/lib/player-shells/registry";
-import { writePlayerPrefs } from "@/lib/player-prefs";
+import { rememberManualAudioChoice, writePlayerPrefs } from "@/lib/player-prefs";
 import { rememberedChoiceFromLoad, type SubChoiceInput } from "@/lib/subtitles/subtitle-memory";
 import { writePlayerVolume } from "@/lib/player-volume";
 import type { useVideoDownload } from "./hooks/use-video-download";
@@ -22,6 +22,8 @@ export const ShellLayer = memo(function ShellLayer({
   pipMode,
   showDraw,
   metaId,
+  rememberAudioTrack,
+  onForgetRememberedAudio,
   onMenuOpenChange,
   onBack,
   onPlayPause,
@@ -82,6 +84,8 @@ export const ShellLayer = memo(function ShellLayer({
   pipMode: boolean;
   showDraw: boolean;
   metaId: string;
+  rememberAudioTrack: boolean;
+  onForgetRememberedAudio?: () => void;
   onMenuOpenChange: (open: boolean) => void;
   onBack: () => void;
   onPlayPause: () => void;
@@ -172,8 +176,9 @@ export const ShellLayer = memo(function ShellLayer({
       onAudio={(id) => {
         bridgeRef.current?.setAudioTrack(id);
         const t = snapRef.current.audioTracks.find((x) => x.id === id);
-        if (t?.lang) writePlayerPrefs(metaId, { audioLang: t.lang });
+        if (t) rememberManualAudioChoice(metaId, t, rememberAudioTrack);
       }}
+      onForgetAudio={onForgetRememberedAudio}
       onSubtitle={(id) => {
         selectManualSubtitle(
           bridgeRef.current,

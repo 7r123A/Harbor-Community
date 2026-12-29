@@ -20,6 +20,7 @@ export type PlayerShellProps = {
   onMute: () => void;
   onVolume: (v: number) => void;
   onAudio: (id: string) => void;
+  onForgetAudio?: () => void;
   onSubtitle: (id: string | null) => void;
   onSubDelay: (sec: number) => void;
   onAudioDelay: (sec: number) => void;

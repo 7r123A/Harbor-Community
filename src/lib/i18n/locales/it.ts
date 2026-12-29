@@ -485,6 +485,7 @@ const it: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default it;
@@ -493,3 +494,4 @@ import castStudio from "./it/cast-studio";
 import externalAudio from "./it/external-audio";
 import themeHarbor from "./it/theme-harbor";
 import awardWords from "./it/award-words";
+import audioMemory from "./it/audio-memory";

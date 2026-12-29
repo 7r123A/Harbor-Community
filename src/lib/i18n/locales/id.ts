@@ -490,6 +490,7 @@ const id: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default id;
@@ -498,3 +499,4 @@ import castStudio from "./id/cast-studio";
 import externalAudio from "./id/external-audio";
 import themeHarbor from "./id/theme-harbor";
 import awardWords from "./id/award-words";
+import audioMemory from "./id/audio-memory";

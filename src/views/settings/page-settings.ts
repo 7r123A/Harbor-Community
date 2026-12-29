@@ -162,7 +162,7 @@ export const PAGE_SETTINGS: Partial<Record<SectionId, ReadonlyArray<keyof Settin
     "pluginsPosterQuality",
     "addonTimeoutSec",
   ],
-  language: ["feedLocaleBias"],
+  language: ["feedLocaleBias", "rememberAudioTrack"],
   subtitles: [
     "showSubtitleIndicator",
     "localSubtitleToastPosition",

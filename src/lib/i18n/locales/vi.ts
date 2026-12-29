@@ -528,6 +528,7 @@ const vi: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default vi;
@@ -536,3 +537,4 @@ import castStudio from "./vi/cast-studio";
 import externalAudio from "./vi/external-audio";
 import themeHarbor from "./vi/theme-harbor";
 import awardWords from "./vi/award-words";
+import audioMemory from "./vi/audio-memory";

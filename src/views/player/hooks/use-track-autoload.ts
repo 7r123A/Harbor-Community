@@ -1,6 +1,6 @@
 import {
   trackPreferences,
-  pickPreferredAudio,
+  resolveAudioTrack,
   pickAutomaticSubtitle,
   pickRememberedEmbedded,
   subsOffFor,
@@ -23,7 +23,7 @@ import {
   playbackSourceKey,
   readActualPlaybackFor,
 } from "@/lib/playback-history";
-import { playbackAudioChoice, selectPlaybackAudio } from "@/lib/player/audio-choice";
+import { playbackAudioChoice } from "@/lib/player/audio-choice";
 import { continuationAppliesToSource } from "@/lib/player/continue-playback";
 import {
   restorablePlaybackSubtitleChoice,
@@ -71,6 +71,8 @@ import {
 
 import { useLocalSubtitleAutoload } from "./use-local-subtitle-autoload";
 
+const AUDIO_SELECT_RETRY_LIMIT = 2;
+
 export function useTrackAutoload(params: {
   bridgeRef: RefObject<PlayerBridge | null>;
   bridgeReady: boolean;
@@ -104,6 +106,7 @@ export function useTrackAutoload(params: {
     actorKey,
   ]);
   const rememberedAudio = rememberedSession?.audioTrack;
+  const rememberedAudioAt = rememberedSession?.playedAt ?? 0;
   const snapRef = useRef(snap);
   snapRef.current = snap;
   const selectedSubtitleId = snap.subtitleTracks.find((track) => track.selected)?.id ?? null;
@@ -318,6 +321,12 @@ export function useTrackAutoload(params: {
   const autoSubIdRef = useRef<string | null>(null);
   const autoSubSourceRef = useRef<string | null>(null);
   const autoAudioIdRef = useRef<string | null>(null);
+  // Requested by automatic selection but not yet confirmed as selected by mpv.
+  const pendingAudioIdRef = useRef<string | null>(null);
+  const pendingAudioRetriesRef = useRef(0);
+  const pinnedAudioRef = useRef<{ url: string; id: string } | null>(null);
+  const lastAudioPreferenceSigRef = useRef<string | null>(null);
+  const [audioMemoryTick, setAudioMemoryTick] = useState(0);
   const localSubRef = useLocalSubtitleAutoload({
     actorKey,
     bridgeKey,
@@ -674,7 +683,34 @@ export function useTrackAutoload(params: {
   useEffect(() => {
     autoSubIdRef.current = null;
     autoAudioIdRef.current = null;
+    pendingAudioIdRef.current = null;
+    pendingAudioRetriesRef.current = 0;
+    pinnedAudioRef.current = null;
+    lastAudioPreferenceSigRef.current = null;
   }, [src.url]);
+  useEffect(() => {
+    const onAudioMemoryChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ metaId?: string; reason?: string }>).detail;
+      if (detail?.metaId && detail.metaId !== src.meta.id) return;
+      // A hand pick is already visible in the next snapshot. Keep its selection
+      // protected from automatic resolution instead of forcing a rerun now.
+      if (detail?.reason === "manual") {
+        pendingAudioIdRef.current = null;
+        pendingAudioRetriesRef.current = 0;
+        autoAudioIdRef.current = "";
+        pinnedAudioRef.current = null;
+        return;
+      }
+      pinnedAudioRef.current = null;
+      pendingAudioIdRef.current = null;
+      pendingAudioRetriesRef.current = 0;
+      autoAudioIdRef.current = null;
+      autoTrackKeyRef.current = null;
+      setAudioMemoryTick((n) => n + 1);
+    };
+    window.addEventListener("harbor:audio-memory-changed", onAudioMemoryChanged);
+    return () => window.removeEventListener("harbor:audio-memory-changed", onAudioMemoryChanged);
+  }, [src.meta.id]);
 
   const preselectAppliedRef = useRef<string | null>(null);
   useEffect(() => {
@@ -728,6 +764,10 @@ export function useTrackAutoload(params: {
     if (!tracksReloading) return;
     autoSubIdRef.current = null;
     autoAudioIdRef.current = null;
+    pendingAudioIdRef.current = null;
+    pendingAudioRetriesRef.current = 0;
+    pinnedAudioRef.current = null;
+    lastAudioPreferenceSigRef.current = null;
     autoTrackKeyRef.current = null;
     embeddedRestoreRef.current = null;
   }, [tracksReloading]);
@@ -1044,9 +1084,46 @@ export function useTrackAutoload(params: {
       settings.forcedSubsWhenNativeAudio,
       settings.subtitlesOffByDefault,
       settings.trackBlockWords,
+      settings.rememberAudioTrack,
     ]);
-    const key = `${src.url}|${audioIdSig}|${subIdSig}|${preferenceSig}|${playbackSrc.meta.originalLanguage ?? ""}|${snap.firstFrameReady ? 1 : 0}`;
-    if (autoTrackKeyRef.current === key) return;
+    if (lastAudioPreferenceSigRef.current !== preferenceSig) {
+      lastAudioPreferenceSigRef.current = preferenceSig;
+      pinnedAudioRef.current = null;
+    }
+    const key = `${src.url}|${audioIdSig}|${subIdSig}|${preferenceSig}|${playbackSrc.meta.originalLanguage ?? ""}|${snap.firstFrameReady ? 1 : 0}|${audioMemoryTick}`;
+    const curAudio = snap.audioTracks.find((t) => t.selected) ?? null;
+    const pinned = pinnedAudioRef.current;
+    if (pinned && pinned.url === src.url && !tracksReloading) {
+      const stillPresent = snap.audioTracks.some((track) => track.id === pinned.id);
+      if (!stillPresent) {
+        // A disappearing (or temporarily empty) track list is not a hand pick.
+        pinnedAudioRef.current = null;
+        pendingAudioIdRef.current = null;
+        pendingAudioRetriesRef.current = 0;
+        autoAudioIdRef.current = null;
+      }
+    }
+    if (autoTrackKeyRef.current === key) {
+      const pendingId = pendingAudioIdRef.current;
+      // Confirmation can arrive on the same snapshot signature.
+      if (pendingId != null && curAudio?.id === pendingId) {
+        pendingAudioIdRef.current = null;
+        pendingAudioRetriesRef.current = 0;
+        return;
+      }
+      if (pendingId == null || pendingAudioRetriesRef.current >= AUDIO_SELECT_RETRY_LIMIT) {
+        // Retries exhausted: drop stale pending/pin so a later metadata snapshot
+        // starts a fresh attempt instead of inheriting the exhausted counter.
+        if (pendingId != null) {
+          pendingAudioIdRef.current = null;
+          pendingAudioRetriesRef.current = 0;
+          pinnedAudioRef.current = null;
+          autoAudioIdRef.current = curAudio?.id ?? null;
+        }
+        return;
+      }
+      // Pending is still unconfirmed and below the retry limit: fall through and retry.
+    }
     if (snap.audioTracks.length === 0 && snap.subtitleTracks.length === 0) return;
     autoTrackKeyRef.current = key;
     bridgeRef.current?.setAudioNormalize(settings.audioNormalize);
@@ -1057,21 +1134,99 @@ export function useTrackAutoload(params: {
 
     let effAudio: (typeof snap.audioTracks)[number] | null = null;
     if (snap.audioTracks.length > 0) {
-      const cur = snap.audioTracks.find((t) => t.selected) ?? null;
+      const cur = curAudio;
+      const clearPending = () => {
+        pendingAudioIdRef.current = null;
+        pendingAudioRetriesRef.current = 0;
+      };
+      const pinnedForUrl = pinnedAudioRef.current?.url === src.url ? pinnedAudioRef.current : null;
+      const pinnedTrack = pinnedForUrl
+        ? snap.audioTracks.find((track) => track.id === pinnedForUrl.id)
+        : undefined;
+      const requestAudio = (id: string): boolean => {
+        if (pendingAudioIdRef.current === id) {
+          if (pendingAudioRetriesRef.current >= AUDIO_SELECT_RETRY_LIMIT) return false;
+          pendingAudioRetriesRef.current += 1;
+        } else {
+          pendingAudioRetriesRef.current = 0;
+          pendingAudioIdRef.current = id;
+        }
+        bridgeRef.current?.setAudioTrack(id);
+        return true;
+      };
+      // A request still waiting for mpv to apply is not a manual pick, even if
+      // the snapshot still reports the previous track as selected.
+      const awaitingRequest =
+        pendingAudioIdRef.current != null && (cur == null || cur.id !== pendingAudioIdRef.current);
+      // The empty-string sentinel marks a manual pick whose snapshot has not
+      // settled yet; protect it even while no track is selected.
+      const manualPickPending = autoAudioIdRef.current === "";
       const userPicked =
-        cur != null && autoAudioIdRef.current != null && cur.id !== autoAudioIdRef.current;
+        !awaitingRequest &&
+        autoAudioIdRef.current != null &&
+        (manualPickPending || (cur != null && cur.id !== autoAudioIdRef.current));
       if (userPicked) {
         effAudio = cur;
+        clearPending();
+        pinnedAudioRef.current = null;
       } else {
-        const want =
-          // A known choice is explicit user intent, even if its title matches
-          // an automatic-selection exclusion such as "commentary".
-          selectPlaybackAudio(snap.audioTracks, rememberedAudio) ??
-          pickPreferredAudio(allow(snap.audioTracks), audioLangs);
-        effAudio = want ?? cur;
-        if (want) {
-          if (!cur || cur.id !== want.id) bridgeRef.current?.setAudioTrack(want.id);
-          autoAudioIdRef.current = want.id;
+        const resolved = resolveAudioTrack(snap.audioTracks, {
+          audioLangs,
+          allow,
+          rememberedAudio,
+          rememberedAudioAt,
+          prefs,
+          rememberAudioTrack: settings.rememberAudioTrack,
+        });
+        const want = resolved.track;
+        // Keep a pin through harmless decoder enrichment (labels, codec
+        // descriptions, resolved layouts) only while the current metadata still
+        // resolves to that same remembered track. New semantic metadata (a real
+        // title appearing, ambiguity, block words) invalidates a provisional pin.
+        const pinnedStillValid =
+          !!pinnedTrack && resolved.source === "memory" && want?.id === pinnedTrack.id;
+        if (pinnedTrack && pinnedStillValid) {
+          autoAudioIdRef.current = pinnedTrack.id;
+          if (cur?.id === pinnedTrack.id) {
+            effAudio = pinnedTrack;
+            clearPending();
+          } else if (requestAudio(pinnedTrack.id)) {
+            // mpv has not applied the remembered track yet: keep the pin and
+            // try again, up to a bounded number of attempts, instead of treating
+            // the old selection as a hand pick.
+            effAudio = pinnedTrack;
+          } else {
+            // mpv rejected the remembered track repeatedly; accept its choice.
+            pinnedAudioRef.current = null;
+            clearPending();
+            autoAudioIdRef.current = cur?.id ?? null;
+            effAudio = cur ?? pinnedTrack;
+          }
+        } else {
+          if (pinnedTrack) pinnedAudioRef.current = null;
+          if (want) {
+            if (cur?.id === want.id) {
+              effAudio = want;
+              clearPending();
+              autoAudioIdRef.current = want.id;
+              if (resolved.source === "memory") {
+                pinnedAudioRef.current = { url: src.url, id: want.id };
+              }
+            } else if (requestAudio(want.id)) {
+              effAudio = want;
+              autoAudioIdRef.current = want.id;
+              if (resolved.source === "memory") {
+                pinnedAudioRef.current = { url: src.url, id: want.id };
+              }
+            } else {
+              clearPending();
+              autoAudioIdRef.current = cur?.id ?? null;
+              effAudio = cur ?? want;
+            }
+          } else {
+            clearPending();
+            effAudio = cur;
+          }
         }
       }
     }
@@ -1154,25 +1309,88 @@ export function useTrackAutoload(params: {
     snap.discoveringCaptions,
     settings,
     rememberedAudio,
+    rememberedAudioAt,
     rememberedSession,
+    audioMemoryTick,
     playbackSrc.meta.originalLanguage,
   ]);
 
   const audioRestoreWarningRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!rememberedAudio || !snap.firstFrameReady) return;
+    if (!snap.firstFrameReady) return;
     // mpv can clear its track list at natural EOF; that is not a failed restore.
     if (snap.status === "ended" || snap.audioTracks.length === 0) return;
+    const prefs = readPlayerPrefs(src.meta.id);
+    const resetAt = prefs?.audioPreferenceResetAt ?? 0;
+    const memoryAt = prefs?.audioTrackUpdatedAt ?? 0;
+    const hasMemory = !!settings.rememberAudioTrack && !!prefs?.audioTrack && memoryAt >= resetAt;
+    const hasRemembered = !!rememberedAudio && rememberedAudioAt >= resetAt;
+    // Nothing valid was saved for this play (for example after Forget): silence.
+    if (!hasMemory && !hasRemembered) return;
+    // An empty string is the sentinel set by a manual pick; suppress the warning
+    // even if the snapshot has not reported the selected track yet.
+    if (autoAudioIdRef.current === "") return;
     const current = snap.audioTracks.find((track) => track.selected);
-    if (current && autoAudioIdRef.current && current.id !== autoAudioIdRef.current) return;
-    if (selectPlaybackAudio(snap.audioTracks, rememberedAudio)) return;
+    if (current && autoAudioIdRef.current != null && current.id !== autoAudioIdRef.current) return;
+    // Warn only when the actual resolution order had to fall back to language
+    // preferences despite a still-valid saved session or per-show candidate.
+    const { audioLangs, allow } = trackPreferences(playbackSrc, settings, prefs);
+    const resolved = resolveAudioTrack(snap.audioTracks, {
+      audioLangs,
+      allow,
+      rememberedAudio,
+      rememberedAudioAt,
+      prefs,
+      rememberAudioTrack: settings.rememberAudioTrack,
+    });
+    if (resolved.source !== "language") return;
+    // A different codec or region can make the saved track unmatched while the
+    // same language still plays. That is not a failed restore worth a toast.
+    const played = resolved.track;
+    if (!played) return;
+    {
+      const languageTag = (value?: string) => {
+        const tag = (value ?? "").trim().toLowerCase().split(/[-_]/)[0] ?? "";
+        return tag === "und" || tag === "unknown" || tag === "undetermined" ? "" : tag;
+      };
+      const normalizeTitle = (value?: string) =>
+        (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+      const playedLang = languageTag(played.lang);
+      const candidates = [
+        ...(hasMemory && prefs?.audioTrack ? [prefs.audioTrack] : []),
+        ...(hasRemembered && rememberedAudio ? [rememberedAudio] : []),
+      ];
+      for (const saved of candidates) {
+        const savedLang = languageTag(saved.lang);
+        if (playedLang && savedLang) {
+          if (playedLang === savedLang) return;
+          continue;
+        }
+        if (!playedLang && !savedLang) {
+          if (!played.title && /^(?:audio\s+\d+|und)\s*·/i.test(saved.title ?? "")) return;
+          const savedTitle = normalizeTitle(saved.title);
+          const playedTitle = normalizeTitle(played.title ?? played.label);
+          if (savedTitle && playedTitle && savedTitle === playedTitle) return;
+        }
+      }
+    }
     if (audioRestoreWarningRef.current === src.url) return;
     audioRestoreWarningRef.current = src.url;
     emitListToast(
       t("The saved audio track could not be restored. Choose an audio track."),
       "error",
     );
-  }, [src.url, snap.status, snap.firstFrameReady, snap.audioTracks, rememberedAudio]);
+  }, [
+    src.url,
+    src.meta.id,
+    snap.status,
+    snap.firstFrameReady,
+    snap.audioTracks,
+    rememberedAudio,
+    rememberedAudioAt,
+    settings,
+    playbackSrc,
+  ]);
 
   const delaysAppliedRef = useRef<{ url: string; bridge: PlayerBridge } | null>(null);
   useEffect(() => {

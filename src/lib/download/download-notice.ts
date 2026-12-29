@@ -21,14 +21,57 @@ export type DownloadNotice = {
   text: string;
   /** Null while no size is known. */
   progress: number | null;
-  actions: { id: "pause" | "resume" | "cancel"; label: string }[];
+  actions: { id: "pause" | "resume" | "cancel" | "cancel-paused"; label: string }[];
 };
 
 /** Paused with the notification's own button. Only these get a notification to resume them. */
-let held = new Set<string>();
+const held = new Set<string>();
+/** Being paused right now, one after the other. Until its turn a download still counts as running. */
+const pausing = new Set<string>();
+const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((listener) => listener());
+
+/** A download that runs again or has ended is no longer paused from here. */
+function letGo(): void {
+  if (held.size === 0) return;
+  const status = new Map(downloadsSnapshot().map((d) => [d.id, d.status]));
+  for (const id of held) if (status.get(id) !== "paused" && !pausing.has(id)) held.delete(id);
+}
+
+/** Canceling cannot be undone, so the button asks for a second tap within this time. */
+const CONFIRM_MS = 5000;
+let armed: { what: string; timer: ReturnType<typeof setTimeout> } | null = null;
+
+function disarm(): void {
+  if (armed) clearTimeout(armed.timer);
+  armed = null;
+}
+
+/** False for the first tap. What the button would cancel must still be the same at the second. */
+function confirmed(what: string): boolean {
+  const again = armed?.what === what;
+  disarm();
+  if (!again)
+    armed = {
+      what,
+      timer: setTimeout(() => {
+        armed = null;
+        changed();
+      }, CONFIRM_MS),
+    };
+  changed();
+  return again;
+}
+
+const cancelLabel = (t: Translate, what: string) =>
+  t(armed?.what === what ? "Confirm cancellation" : "Cancel");
+const listed = (which: string, items: DownloadItem[]) =>
+  [which, ...items.map((d) => d.id).sort()].join(" ");
 
 const running = () => downloadsSnapshot().filter((d) => d.status === "downloading");
 const waiting = () => downloadsSnapshot().filter((d) => d.status === "paused" && held.has(d.id));
+
+const canPause = (d: DownloadItem) => d.canPause !== false;
 
 const name = (d: DownloadItem) =>
   [d.title, d.episode != null && d.subtitle].filter(Boolean).join(" · ");
@@ -41,9 +84,9 @@ export function runningNotice(t: Translate): DownloadNotice | null {
   const progress = downloadPercent(items);
   const actions: DownloadNotice["actions"] = [];
   // A season that still adds episodes would start new ones right after a pause.
-  if (items.length > 0 && !transfersRunning() && items.every((d) => d.canPause !== false))
-    actions.push({ id: "pause", label: t("Pause") });
-  if (items.length > 0 || stoppableTransfers()) actions.push({ id: "cancel", label: t("Cancel") });
+  if (!transfersRunning() && items.some(canPause)) actions.push({ id: "pause", label: t("Pause") });
+  if (items.length > 0 || stoppableTransfers())
+    actions.push({ id: "cancel", label: cancelLabel(t, listed("running", items)) });
   return {
     title:
       items.length === 0
@@ -67,7 +110,7 @@ export function pausedNotice(t: Translate): DownloadNotice | null {
     progress,
     actions: [
       { id: "resume", label: t("Resume") },
-      { id: "cancel", label: t("Cancel") },
+      { id: "cancel-paused", label: cancelLabel(t, listed("paused", items)) },
     ],
   };
 }
@@ -81,26 +124,51 @@ export function subscribeNotice(listener: () => void): () => void {
       listener();
     }, 1000);
   };
-  const stops = [subscribeDownloads(later), subscribeTransfers(listener)];
+  listeners.add(listener);
+  const stops = [
+    subscribeDownloads(() => {
+      letGo();
+      later();
+    }),
+    subscribeTransfers(listener),
+    () => listeners.delete(listener),
+  ];
   return () => {
+    disarm();
     if (timer) clearTimeout(timer);
     stops.forEach((stop) => stop());
   };
 }
 
+const ids = (items: DownloadItem[]) => items.map((d) => d.id);
+
 export async function pressDownloadControl(id: unknown): Promise<void> {
-  const active = running().map((d) => d.id);
   if (id === "pause") {
     // Noted first: the service ends with the last download, and its notification with it.
-    held = new Set([...waiting().map((d) => d.id), ...active]);
+    // One that cannot pause goes on, and the notification then names only that one.
+    const active = ids(running().filter(canPause));
+    for (const each of active) {
+      pausing.add(each);
+      held.add(each);
+    }
     await runDownloadBatch(active, "pause");
+    for (const each of active) pausing.delete(each);
+    letGo();
+    changed();
   } else if (id === "resume") {
-    await runDownloadBatch(
-      waiting().map((d) => d.id),
-      "resume",
-    );
+    await runDownloadBatch(ids(waiting()), "resume");
   } else if (id === "cancel") {
+    const items = running();
+    if (!confirmed(listed("running", items))) return;
     stopTransfers();
-    await runDownloadBatch([...active, ...waiting().map((d) => d.id)], "cancel");
+    await runDownloadBatch(ids(items), "cancel");
+  } else if (id === "cancel-paused") {
+    const items = waiting();
+    if (!confirmed(listed("paused", items))) return;
+    await runDownloadBatch(ids(items), "cancel");
+  } else if (id === "dismiss") {
+    // Swiped away: it stays paused, and Harbor lists it.
+    for (const each of ids(waiting())) held.delete(each);
+    changed();
   }
 }

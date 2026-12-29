@@ -74,12 +74,14 @@ class HarborBackgroundService : Service() {
             val actions = download.getJSONArray("actions")
             for (i in 0 until actions.length()) {
                 val action = actions.getJSONObject(i)
-                val press = PendingIntent.getService(context, 0,
-                    Intent(context, HarborBackgroundService::class.java).setAction(CONTROL + action.getString("id")),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                addAction(Notification.Action.Builder(null, action.getString("label"), press).build())
+                addAction(Notification.Action.Builder(null, action.getString("label"),
+                    press(context, action.getString("id"))).build())
             }
         }
+
+        private fun press(context: Context, id: String) = PendingIntent.getService(context, 0,
+            Intent(context, HarborBackgroundService::class.java).setAction(CONTROL + id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         /** Paused downloads need no service. This one can be swiped away. */
         private fun showPaused(context: Context, paused: JSONObject?) {
@@ -87,6 +89,8 @@ class HarborBackgroundService : Service() {
             if (paused == null) { manager.cancel(PAUSED_ID); return }
             val shown = notification(context, true, paused.getString("text"), paused.getString("title"), null, paused)
             shown.flags = shown.flags and Notification.FLAG_ONGOING_EVENT.inv()
+            // Without this the next change of any download would bring it back.
+            shown.deleteIntent = press(context, "dismiss")
             manager.notify(PAUSED_ID, shown)
         }
 

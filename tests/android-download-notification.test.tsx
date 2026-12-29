@@ -5,8 +5,14 @@ import { act, FILM, renderElement } from "./helpers/picker-dom.tsx";
 
 const { DvrProvider } = await import("@/lib/dvr/provider");
 const { trackTransfer } = await import("@/lib/download/active-transfers");
-const { cancelDownload, downloadById, enqueueDownload, pauseDownload } =
-  await import("@/lib/download/downloads-store");
+const {
+  cancelDownload,
+  downloadById,
+  enqueueDownload,
+  enqueueManagedDownload,
+  pauseDownload,
+  resumeDownload,
+} = await import("@/lib/download/downloads-store");
 
 type Notice = {
   title: string;
@@ -72,15 +78,22 @@ const press = (id: string) =>
     await new Promise((done) => setTimeout(done, 20));
   });
 
-test("the download notification says what runs and its buttons work", async () => {
+/** The settings load as on a computer: only the part under test is on a phone. */
+async function phone() {
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
   const view = await renderElement(
     <Later>
       <DvrProvider>{null}</DvrProvider>
     </Later>,
   );
+  becomePhone();
+  await act(() => show());
+  return view;
+}
+
+test("the download notification says what runs and its buttons work", async () => {
+  const view = await phone();
   try {
-    becomePhone();
-    await act(() => show());
     assert.equal(now().download, null);
 
     let first = "";
@@ -108,12 +121,15 @@ test("the download notification says what runs and its buttons work", async () =
     await press("pause");
     assert.deepEqual([now().downloading, now().download], [false, null]);
     assert.equal(now().paused?.title, "A film (2)");
-    assert.deepEqual(buttons(now().paused), ["resume", "cancel"]);
+    assert.deepEqual(buttons(now().paused), ["resume", "cancel-paused"]);
 
     await press("resume");
     assert.deepEqual([now().downloading, now().paused], [true, null]);
     assert.equal(downloadById(old)?.status, "paused", "it was not paused from here");
 
+    await press("cancel");
+    assert.equal(downloadById(first)?.status, "downloading", "one tap may be a slip");
+    assert.equal(now().download?.actions.at(-1)?.label, "Confirm cancellation");
     await press("cancel");
     assert.deepEqual(
       [first, second, old].map((id) => downloadById(id)?.status),
@@ -132,6 +148,7 @@ test("the download notification says what runs and its buttons work", async () =
     );
     assert.deepEqual(buttons(now().download), ["cancel"]);
     await press("cancel");
+    await press("cancel");
     assert.equal(stop.signal.aborted, true);
     assert.equal(now().downloading, false);
 
@@ -141,6 +158,76 @@ test("the download notification says what runs and its buttons work", async () =
     await act(async () => end());
     cancelDownload(old);
   } finally {
+    await view.unmount();
+  }
+});
+
+test("only what is still paused from the notification counts as that", async () => {
+  const view = await phone();
+  const settled = () => act(() => new Promise((done) => setTimeout(done, 1100)));
+  let one = "";
+  let two = "";
+  try {
+    await act(async () => {
+      one = await film(11);
+    });
+    await press("pause");
+    assert.deepEqual(buttons(now().paused), ["resume", "cancel-paused"]);
+    await act(() => resumeDownload(one));
+    await act(() => pauseDownload(one));
+    await settled();
+    assert.equal(now().paused, null, "this time it was paused in Harbor");
+
+    await act(() => resumeDownload(one));
+    await press("pause");
+    await act(async () => {
+      two = await film(12);
+    });
+    await settled();
+    assert.equal(now().paused, null);
+    await press("cancel");
+    await press("cancel");
+    assert.deepEqual(
+      [one, two].map((id) => downloadById(id)?.status),
+      ["paused", "canceled"],
+      "the notification only showed the one that ran",
+    );
+    await settled();
+    assert.equal(now().paused?.title, "A film");
+    await press("dismiss");
+    assert.equal(now().paused, null, "swiped away");
+    assert.equal(downloadById(one)?.status, "paused");
+  } finally {
+    cancelDownload(one);
+    await view.unmount();
+  }
+});
+
+test("Pause stays when only some of the downloads can pause", async () => {
+  const view = await phone();
+  let one = "";
+  let book = "";
+  try {
+    await act(async () => {
+      one = await film(21);
+      book = enqueueManagedDownload({
+        metaId: "book:1",
+        title: "A book",
+        path: "/downloads/book.epub",
+        format: "epub",
+        run: () => new Promise(() => {}),
+      });
+    });
+    await act(() => new Promise((done) => setTimeout(done, 1100)));
+    assert.deepEqual(buttons(now().download), ["pause", "cancel"]);
+    await press("pause");
+    await act(() => new Promise((done) => setTimeout(done, 1100)));
+    assert.equal(downloadById(one)?.status, "paused");
+    assert.equal(now().download?.title, "A book");
+    assert.deepEqual(buttons(now().download), ["cancel"]);
+  } finally {
+    cancelDownload(one);
+    cancelDownload(book);
     await view.unmount();
   }
 });

@@ -82,6 +82,7 @@ const PickerCard = page(`${views}play-picker/primary-card.tsx`, "PrimaryCard", {
 });
 const Kids = page(`${views}kids-detail.tsx`, "KidsDetailView", {
   "@/lib/cinemeta": { meta: async () => null, narrowMediaType: say },
+  "@/lib/named-title": { withName: (title: object) => title },
   "@/lib/view": { useView: () => ({}) },
   "./kids/kids-filter": { dropUnreleased: () => [], dropUnsafeGenres: () => [] },
 });

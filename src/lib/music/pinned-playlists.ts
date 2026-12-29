@@ -51,6 +51,13 @@ export function getPinnedMusicPlaylists(): MusicPinnedPlaylist[] {
   return opened === null || opened === inOwnName(STORE) ? list : NONE;
 }
 
+export function replacePinnedPlaylists(entries: MusicPinnedPlaylist[]) {
+  if (opened !== inOwnName(STORE)) return;
+  list = entries.slice(0, LIMIT);
+  writeLocalJson(opened, list);
+  notify();
+}
+
 export function isMusicPlaylistPinned(id: string): boolean {
   return getPinnedMusicPlaylists().some((entry) => entry.id === id);
 }

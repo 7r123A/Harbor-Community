@@ -206,18 +206,27 @@ function lookupTitle(value: string): string {
     .trim();
 }
 
+function sourceSlug(ebook: EBook): string {
+  // Local IDs are paths or Android document URIs. The folder index already
+  // supplied a title, so never use the ID as a title or metadata search term.
+  if (ebook.providerId?.startsWith("local:") || !ebook.sourceItemId) return "";
+  try {
+    return (
+      decodeURIComponent(ebook.sourceItemId)
+        .split("/")
+        .filter(Boolean)
+        .at(-1)
+        ?.replace(/[-_]+/g, " ") ?? ""
+    );
+  } catch {
+    return "";
+  }
+}
+
 function metadataLookups(ebooks: EBook[]): Array<{ query: string; owner: string }> {
   return ebooks.flatMap((ebook) => {
     const owner = ebook.seriesTitle || ebook.title;
-    let slug = "";
-    try {
-      slug =
-        decodeURIComponent(ebook.sourceItemId ?? "")
-          .split("/")
-          .filter(Boolean)
-          .at(-1)
-          ?.replace(/[-_]+/g, " ") ?? "";
-    } catch {}
+    const slug = sourceSlug(ebook);
     return [...new Set([owner, ...(ebook.altTitle?.split("|") ?? []), slug])]
       .map((query) => query && lookupTitle(query))
       .filter((query): query is string => !!query)
@@ -2232,15 +2241,7 @@ function sourceFallback(ebook: EBook): EBook {
   if (ebook.source !== "source") return { ...ebook };
   if (/\p{Script=Arabic}/u.test(ebook.title)) return { ...ebook };
   const language = getUiLanguage();
-  let slug = "";
-  try {
-    slug =
-      decodeURIComponent(ebook.sourceItemId ?? "")
-        .split("/")
-        .filter(Boolean)
-        .at(-1)
-        ?.replace(/[-_]+/g, " ") ?? "";
-  } catch {}
+  const slug = sourceSlug(ebook);
   const alternatives = [...(ebook.altTitle?.split("|") ?? []), slug].filter(Boolean);
   const localized = alternatives.find((title) =>
     language === "ar"

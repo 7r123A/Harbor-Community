@@ -1,12 +1,14 @@
+import { AdultFilterNotice } from "@/components/adult-filter-notice";
 import { AlertCircle, ChevronRight, Compass, Loader2, RefreshCw } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
 import { useEffect, useMemo, useState } from "react";
 import {
-  listSources,
+  listSourcesWithCount,
   type ServerConfig,
   type SuwayomiSource,
 } from "@/lib/manga/sources/suwayomi/provider";
 import { languageName } from "@/lib/manga/types";
+import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { subscribeSuwayomiSourcesChanged } from "@/lib/manga/sources/suwayomi/source-events";
 import { CARD, INPUT } from "../shared";
@@ -34,7 +36,15 @@ export function SourcePicker({
 }) {
   const t = useT();
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [sources, setSources] = useState<SuwayomiSource[]>([]);
+  const { settings } = useSettings();
+  const hideAdult = settings.hideContent.adult;
+  const [result, setResult] = useState<{
+    sources: SuwayomiSource[];
+    hiddenCount: number;
+    hideAdult: boolean;
+  }>();
+  const sources = result?.hideAdult === hideAdult ? result.sources : [];
+  const hiddenCount = result?.hideAdult === hideAdult ? result.hiddenCount : 0;
   const [query, setQuery] = useState("");
   const [reload, setReload] = useState(0);
 
@@ -43,10 +53,10 @@ export function SourcePicker({
   useEffect(() => {
     let cancelled = false;
     setState("loading");
-    listSources(config)
+    listSourcesWithCount(config)
       .then((list) => {
         if (cancelled) return;
-        setSources(list);
+        setResult({ ...list, hideAdult });
         setState("ready");
       })
       .catch(() => {
@@ -55,7 +65,7 @@ export function SourcePicker({
     return () => {
       cancelled = true;
     };
-  }, [config.baseUrl, config.auth?.username, config.auth?.password, reload]);
+  }, [config.baseUrl, config.auth?.username, config.auth?.password, reload, hideAdult]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -96,6 +106,7 @@ export function SourcePicker({
         />
       </div>
 
+      {state === "ready" && <AdultFilterNotice count={hiddenCount} />}
       {state === "loading" && sources.length === 0 ? (
         <div className={`flex items-center justify-center gap-2.5 py-10 text-ink-subtle ${CARD}`}>
           <Loader2 size={17} className="animate-spin" />
@@ -106,7 +117,7 @@ export function SourcePicker({
           <AlertCircle size={16} className="text-danger" />
           <span className="text-[13.5px]">{t("Could not load sources")}</span>
         </div>
-      ) : filtered.length === 0 ? (
+      ) : !sources.length && hiddenCount ? null : filtered.length === 0 ? (
         <div
           className={`flex flex-col items-center gap-2 py-10 text-center text-ink-muted ${CARD}`}
         >

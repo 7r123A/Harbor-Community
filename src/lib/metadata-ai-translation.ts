@@ -17,14 +17,20 @@ import type { Settings } from "@/lib/settings/types";
 
 type Kind = "title" | "overview";
 type Entry = { text: string | undefined; englishFallback?: boolean };
+type ListOptions = { language?: string; fresh?: Freshness };
 
 const CACHE_KEY = "harbor.ai-meta-translations.v1";
 const CACHE_LIMIT = 600;
 /** Pages wait this long at most. A slower answer is kept for the next time. */
 const MAX_WAIT_MS = 1500;
+/** Text that fills in later, such as the Discord card, has time for a slow model. */
+const PATIENT_WAIT_MS = 30_000;
 /** Titles are asked for one by one across a page; those asked together share a request. */
 const GATHER_MS = 15;
 const AI_BATCH = 8;
+/** A translator that keeps failing is left alone for a while instead of slowing every page. */
+const FAILURES_BEFORE_PAUSE = 2;
+const PAUSE_MS = 60_000;
 
 /** The language missing text is translated into, or null while that is off. */
 function targetFor(kind: Kind, settings: Settings, language: string | undefined): string | null {
@@ -55,6 +61,16 @@ function loadCache(): Map<string, string> {
   return cache;
 }
 
+/** A translation still in use moves to the end, so the oldest unused ones go first. */
+function cachedTranslation(key: string): string | undefined {
+  const map = loadCache();
+  const hit = map.get(key);
+  if (hit == null) return undefined;
+  map.delete(key);
+  map.set(key, hit);
+  return hit;
+}
+
 function remember(key: string, value: string): void {
   const map = loadCache();
   map.delete(key);
@@ -78,6 +94,31 @@ function instructions(kind: Kind, target: string): string {
 
 const cacheKeyOf = (kind: Kind, target: string, text: string) => `${kind}|${target}|${text}`;
 
+let failures = 0;
+let pausedUntil = 0;
+
+function noteAnswer(all: Array<string | null>): void {
+  failures = all.some(Boolean) ? 0 : failures + 1;
+  if (failures < FAILURES_BEFORE_PAUSE) return;
+  failures = 0;
+  pausedUntil = Date.now() + PAUSE_MS;
+}
+
+/**
+ * How long a cache may keep a result made of translated texts. Each result has its own, so a slow
+ * text in one does not cost another its place. A text that went out untranslated shortens it to a
+ * minute, and to nothing once its translation arrives: the next look gets it then.
+ */
+export type Freshness = { until: number };
+
+export function freshness(): Freshness {
+  return { until: Infinity };
+}
+
+export function isFresh(fresh: Freshness): boolean {
+  return fresh.until > Date.now();
+}
+
 const pending = new Map<string, Promise<string | null>>();
 type Answers = Array<Promise<string | null>>;
 const gathering = new Map<string, { texts: string[]; answers: Promise<Answers> }>();
@@ -87,15 +128,22 @@ function ask(kind: Kind, target: string, texts: string[]): Answers {
   const settings = loadStoredSettings();
   const key = aiKey(settings).trim();
   const ai = key ? { key, model: settings.aiSearchModel, groq: aiIsGroq(settings) } : null;
-  const size = ai ? AI_BATCH : 1;
+  const translator = import("@/lib/review-translation");
+  if (!ai) {
+    const all = translator.then(({ googleTranslateTogether }) =>
+      googleTranslateTogether(texts, target as UiLanguage, noteAnswer),
+    );
+    return texts.map((_, i) => all.then((answers) => answers[i]!).catch(() => null));
+  }
   const answers: Answers = [];
-  for (let start = 0; start < texts.length; start += size) {
-    const part = texts.slice(start, start + size);
-    const request = import("@/lib/review-translation")
+  for (let start = 0; start < texts.length; start += AI_BATCH) {
+    const part = texts.slice(start, start + AI_BATCH);
+    const request = translator
       .then(({ translateReviews }) =>
         translateReviews(part, target as UiLanguage, ai, "auto", instructions(kind, target)),
       )
       .catch(() => []);
+    void request.then(noteAnswer);
     part.forEach((_, i) => answers.push(request.then((all) => all[i] ?? null)));
   }
   return answers;
@@ -136,31 +184,49 @@ function translate(kind: Kind, target: string, text: string): Promise<string | n
 async function translateMissing(
   kind: Kind,
   entries: Entry[],
-  language: string | undefined,
+  { language, patient, fresh }: ListOptions & { patient?: boolean },
 ): Promise<Array<string | undefined>> {
   const out = entries.map((entry) => entry.text);
   const target = targetFor(kind, loadStoredSettings(), language);
   if (!target) return out;
+  const paused = Date.now() < pausedUntil;
   const waiting: Promise<void>[] = [];
+  const keepUntil = (time: number) => {
+    if (fresh) fresh.until = Math.min(fresh.until, time);
+  };
+  let missing = 0;
+  let sent = false;
   entries.forEach(({ text, englishFallback }, i) => {
     const source = text?.trim();
     if (!source || (!englishFallback && isTextInLanguage(source, target))) return;
-    const hit = loadCache().get(cacheKeyOf(kind, target, source));
-    if (hit != null) out[i] = hit;
-    else
-      waiting.push(
-        translate(kind, target, source).then((translated) => {
-          if (translated) out[i] = translated;
-        }),
-      );
+    const hit = cachedTranslation(cacheKeyOf(kind, target, source));
+    if (hit != null) {
+      out[i] = hit;
+      return;
+    }
+    missing += 1;
+    if (paused) return;
+    waiting.push(
+      translate(kind, target, source).then((translated) => {
+        if (!translated) return;
+        out[i] = translated;
+        missing -= 1;
+        if (sent) keepUntil(0);
+      }),
+    );
   });
-  if (waiting.length === 0) return out;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    Promise.all(waiting),
-    new Promise<void>((resolve) => (timer = setTimeout(resolve, MAX_WAIT_MS))),
-  ]);
-  clearTimeout(timer);
+  if (waiting.length > 0) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      Promise.all(waiting),
+      new Promise<void>(
+        (resolve) => (timer = setTimeout(resolve, patient ? PATIENT_WAIT_MS : MAX_WAIT_MS)),
+      ),
+    ]);
+    clearTimeout(timer);
+  }
+  sent = true;
+  if (missing > 0) keepUntil(paused ? pausedUntil : Date.now() + PAUSE_MS);
   return out.slice();
 }
 
@@ -168,41 +234,68 @@ async function translateMissing(
 export function aiTranslateTitles(
   entries: Entry[],
   language?: string,
+  fresh?: Freshness,
 ): Promise<Array<string | undefined>> {
-  return translateMissing("title", entries, language);
+  return translateMissing("title", entries, { language, fresh });
 }
 
 export function aiTranslateOverviews(
   entries: Entry[],
   language?: string,
+  fresh?: Freshness,
 ): Promise<Array<string | undefined>> {
-  return translateMissing("overview", entries, language);
+  return translateMissing("overview", entries, { language, fresh });
 }
 
-type OneOptions = { language?: string; englishFallback?: boolean };
+type OneOptions = ListOptions & {
+  englishFallback?: boolean;
+  /** Nothing waits for this text, so a slow answer is still used. */
+  patient?: boolean;
+};
 
 export async function aiTranslateTitle(
   text: string | undefined,
-  opts?: OneOptions,
+  { englishFallback, ...opts }: OneOptions = {},
 ): Promise<string | undefined> {
-  const entry = { text, englishFallback: opts?.englishFallback };
-  return (await aiTranslateTitles([entry], opts?.language))[0];
+  return (await translateMissing("title", [{ text, englishFallback }], opts))[0];
 }
 
 export async function aiTranslateOverview(
   text: string | undefined,
-  opts?: OneOptions,
+  { englishFallback, ...opts }: OneOptions = {},
 ): Promise<string | undefined> {
-  const entry = { text, englishFallback: opts?.englishFallback };
-  return (await aiTranslateOverviews([entry], opts?.language))[0];
+  return (await translateMissing("overview", [{ text, englishFallback }], opts))[0];
 }
 
 /** The TMDB title pick, translated when it fell back to English. */
-export async function aiPickTmdbTitle(args: Parameters<typeof pickTmdbTitle>[0]): Promise<string> {
+export async function aiPickTmdbTitle(
+  args: Parameters<typeof pickTmdbTitle>[0],
+  fresh?: Freshness,
+): Promise<string> {
   const picked = pickTmdbTitle(args);
   const translated = await aiTranslateTitle(picked, {
     language: args.targetLanguage ?? undefined,
     englishFallback: !!args.english?.trim() && shouldUseEnglishTitle(args),
+    fresh,
   });
   return translated?.trim() || picked;
+}
+
+/**
+ * TMDB's overview in the metadata language. TMDB leaves it empty when the language has none, so
+ * its English one is translated then. English itself is no answer: the caller may know the text
+ * in the right language from another source.
+ */
+export async function aiPickTmdbOverview(
+  overview: string | null | undefined,
+  english: string | null | undefined,
+  opts: Omit<OneOptions, "englishFallback">,
+): Promise<string> {
+  const own = overview?.trim() || "";
+  const fallback = english?.trim() || "";
+  const translated = await aiTranslateOverview(own || fallback, {
+    ...opts,
+    englishFallback: !!fallback && (!own || own === fallback),
+  });
+  return !own && translated === fallback ? "" : translated?.trim() || own;
 }

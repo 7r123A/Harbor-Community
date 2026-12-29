@@ -6,6 +6,7 @@ const screensaver: Record<string, string> = {
   "Black screen": "검은 화면",
   "Black screen keeps the display dark while Harbor is idle.":
     "Harbor가 유휴 상태일 때 검은 화면으로 디스플레이를 어둡게 유지합니다.",
+  "Show clock on black screen": "검은 화면에 시계 표시",
   "Show clock": "시계 표시",
   "Show the time while the dark screensaver is active.":
     "어두운 화면 보호기가 활성화된 동안 시간을 표시합니다.",

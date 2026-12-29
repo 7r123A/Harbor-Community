@@ -3,6 +3,7 @@ import { useContextMenu } from "@/lib/context-menu";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { ProfileChip } from "@/chrome/sidebar/profile-chip";
 import { CollapseToggle } from "@/chrome/sidebar/collapse-toggle";
 import { SidebarBigPictureEntry } from "@/chrome/sidebar/big-picture-entry";
@@ -34,6 +35,7 @@ export function NordSidebar() {
   const { view, setView, chromeHidden } = useView();
   const { locked, unlock, hiddenTabs } = useParental();
   const { settings } = useSettings();
+  const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
   const t = useT();
   const collapsed = settings.sidebarCollapsed;
   const [pinFor, setPinFor] = useState<View | null>(null);
@@ -100,18 +102,35 @@ export function NordSidebar() {
               aria-label={t("chrome.harborHome")}
               className="flex items-center gap-2.5 text-ink"
             >
-              <HarborMark
-                bootDock
-                className="h-[26px] w-[26px] shrink-0 drop-shadow-[0_0_10px_#88c0d05c]"
-              />
-              {!collapsed && (
-                <span
-                  className="hidden text-[27px] font-medium leading-none lg:inline"
-                  style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.4px" }}
-                >
-                  Harbor
-                </span>
+              {customMark ? (
+                <img
+                  src={customMark}
+                  alt=""
+                  draggable={false}
+                  className="h-[26px] w-[26px] shrink-0 object-contain"
+                />
+              ) : (
+                <HarborMark
+                  bootDock
+                  className="h-[26px] w-[26px] shrink-0 drop-shadow-[0_0_10px_#88c0d05c]"
+                />
               )}
+              {!collapsed &&
+                (customWordmark ? (
+                  <img
+                    src={customWordmark}
+                    alt=""
+                    draggable={false}
+                    className="hidden h-7 w-auto max-w-[150px] object-contain lg:inline-block"
+                  />
+                ) : (
+                  <span
+                    className="hidden text-[27px] font-medium leading-none lg:inline"
+                    style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.4px" }}
+                  >
+                    Harbor
+                  </span>
+                ))}
             </button>
           </div>
 

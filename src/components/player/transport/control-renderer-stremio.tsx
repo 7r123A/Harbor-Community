@@ -50,7 +50,7 @@ import { CastButton } from "./cast-button";
 import { TimeStart } from "./time-display";
 import { StremioBtn } from "./stremio-btn";
 import { StremioVolume } from "./stremio-volume";
-import { renderCustomIconControlStremio } from "./custom-icon-renderer";
+import { downloadIconState, renderCustomIconControlStremio } from "./custom-icon-renderer";
 import { WindowControlButtons } from "./window-control-buttons";
 import { IdentifySongButton } from "@/components/identify-song-button";
 import { FullscreenClock } from "@/components/player/fullscreen-clock";
@@ -141,6 +141,7 @@ export type StremioRenderCtx = {
   onMute: () => void;
   onVolume: (v: number) => void;
   onAudio: (id: string) => void;
+  onForgetAudio?: () => void;
   onSubtitle: (id: string | null) => void;
   onSubDelay: (sec: number) => void;
   onAudioDelay: (sec: number) => void;
@@ -178,11 +179,11 @@ function getStremioState(id: PlayerControlId, ctx: StremioRenderCtx): string | u
     case "dvr":
       return ctx.isLiveChannel ? "recording" : "idle";
     case "cast":
-      return "idle";
+      return ctx.extras?.castConnected ? "connected" : "idle";
     case "pip":
       return "inactive";
     case "download":
-      return ctx.download?.kind ?? "idle";
+      return downloadIconState(ctx.download?.kind);
   }
   return undefined;
 }
@@ -431,6 +432,7 @@ export function RenderedStremioControl({
           onCancel={ctx.onDownloadCancel}
           onReveal={ctx.onDownloadReveal}
           onReset={ctx.onDownloadReset}
+          customIcons={ctx.customIcons}
         />
       );
     case "speed-menu":
@@ -441,6 +443,7 @@ export function RenderedStremioControl({
           onRate={ctx.onRate}
           sleep={ctx.sleep}
           onOpenChange={ctx.setSpeedMenuOpen}
+          metaId={ctx.meta?.id}
         />
       );
     case "chapter-menu":
@@ -528,6 +531,7 @@ export function RenderedStremioControl({
           delaySec={ctx.snap.audioDelaySec}
           engine={ctx.engine}
           onSelect={ctx.onAudio}
+          onForget={ctx.onForgetAudio}
           onDelay={ctx.onAudioDelay}
           onOpenChange={ctx.setAudioMenuOpen}
           useOverlayPopup={ctx.useOverlayPopups}
@@ -551,6 +555,8 @@ export function RenderedStremioControl({
           onToggle={ctx.onToggleDraw}
           onToggleHideOthers={ctx.onToggleHideOthers}
           onClear={ctx.onClearDraw}
+          iconUrl={iconUrl}
+          stremio
         />
       );
     case "screenshot":

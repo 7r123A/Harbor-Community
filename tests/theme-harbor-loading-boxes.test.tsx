@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import type { ReactElement, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cssRules, cssValue } from "./helpers/css-rules.ts";
 import { evaluateModule, quietImports, withDomPage, type DomPage } from "./helpers/module-dom.ts";
 
@@ -72,6 +73,7 @@ const places: [string, () => ReactElement][] = [
     "the channels to choose from",
     () => {
       const { ChannelPicker } = load("src/views/multiview/channel-picker.tsx", {
+        "react-dom": { createPortal },
         "@/lib/iptv/favorites": { useFavorites: () => new Set() },
       });
       return (

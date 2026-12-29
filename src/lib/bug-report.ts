@@ -103,7 +103,8 @@ export async function collectDiagnostics(opts: {
   let osName = "unknown";
   let osVer = "";
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  if (/windows nt 10/i.test(ua)) osName = "Windows";
+  if (/\bAndroid\b/i.test(ua)) osName = "Android";
+  else if (/windows nt 10/i.test(ua)) osName = "Windows";
   else if (/mac os x/i.test(ua)) osName = "macOS";
   else if (/linux/i.test(ua)) osName = "Linux";
   try {
@@ -157,7 +158,9 @@ export async function submitErrorReport(args: {
   const macMatch = ua.match(/Mac OS X ([\d_.]+)/i);
   let os = "unknown";
   let osVersion = "";
-  if (winMatch) {
+  if (/\bAndroid\b/i.test(ua)) {
+    os = "Android";
+  } else if (winMatch) {
     os = "Windows";
     osVersion = winMatch[1] === "10.0" ? "10/11" : winMatch[1];
   } else if (macMatch) {

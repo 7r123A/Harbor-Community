@@ -324,6 +324,241 @@ for (const [answer, status] of [
     assert.deepEqual(await left(pc), []);
   });
 
+test("ebook extensions retry changed code and propagate disable and removal", async () => {
+  const [pc, phone] = await household("book-plugins", "desktop", "phone");
+  for (const d of [pc, phone]) {
+    await d.run("prepareMedia()");
+    await d.run(`
+   globalThis.Worker = class {
+     postMessage(message) {
+       if(message.type==="init") this.onmessage({data:{type:"ready",meta:{methods:["popular","search","detail","chapters","content"]}}});
+     }
+     terminate(){}
+   };
+   globalThis.fetch=(original=>(url,init)=>{
+     if(!String(url).startsWith("https://books.example/"))return original(url,init);
+     if(String(url).endsWith("repo.json"))return Promise.resolve(Response.json({
+       type:"ebook",plugins:[{id:"reader",name:"Reader",entry:"reader.js"}]
+     }));
+     return Promise.resolve(new Response(globalThis.scriptText??"different script"));
+   })(globalThis.fetch);
+   true
+ `);
+  }
+  await pc.run(`(async()=>{
+   globalThis.scriptText="matching script";
+   const repo=await extensions.browseEBookRepo("https://books.example/repo.json");
+   await extensions.installEBookPlugin(repo.plugins[0],repo.url);
+   await extensions.setEBookPluginEnabled("reader",false);
+ })()`);
+  await pc.sync();
+  await phone.sync();
+  await phone.run("ebookSettled()");
+  assert.equal(await phone.run("extensions.installedEBookPlugins().length"), 0);
+  await phone.run('globalThis.scriptText="matching script"');
+  await phone.sync();
+  await phone.run("ebookSettled()");
+  await phone.sync();
+  assert.deepEqual(await phone.run("extensions.installedEBookPlugins().map(p=>[p.id,p.enabled])"), [
+    ["reader", false],
+  ]);
+  await phone.run('extensions.removeEBookPlugin("reader")');
+  await phone.sync();
+  await pc.sync();
+  await pc.run("ebookSettled()");
+  assert.equal(await pc.run("extensions.installedEBookPlugins().length"), 0);
+  assert.ok(!server.requests.some((r) => r.body.includes("matching script")));
+});
+
+test("books, reading positions and music move both ways without uploading local content", async () => {
+  const [pc, phone] = await household("books-music", "desktop", "phone");
+  for (const d of [pc, phone]) await d.run("prepareMedia()");
+  const book = {
+    id: "anilist:42",
+    title: "Books",
+    authors: ["Artist"],
+    genres: [],
+    source: "anilist",
+    description: "private description",
+  };
+  const song = {
+    id: "song1",
+    title: "Song",
+    artist: "Band",
+    connectorId: "youtube",
+    artwork: "",
+    durationSeconds: 42,
+    durationLabel: "0:42",
+    playbackUrl: "https://stream.example/?token=private-playback",
+  };
+  await pc.run(`
+   books.toggleEBookLibrary(${JSON.stringify(book)});
+   books.toggleEBookFavorite(${JSON.stringify(book)});
+   books.toggleEBookReadLater(${JSON.stringify(book)});
+   books.toggleEBookLibrary({... ${JSON.stringify(book)},id:"source:local%3A123:C%3A%2Fprivatefile"});
+   ebookSources.addEBookGutendex();
+   ebookSources.addEBookFolder("C:/privatefolder");
+   reader.addEBookBookmark(profileId,{bookId:"anilist:42",chapterId:"c3",chapterTitle:"Chapter",line:5,preview:"private excerpt"});
+   reader.saveEBookResume(profileId,"anilist:42",{chapterId:"c3",chapterTitle:"Chapter",chapterProgress:0.4});
+   reader.saveEBookProgress(profileId,"anilist:42","c3:harbor",12);
+   db.recents.push(${JSON.stringify(song)});
+   blocks.toggleArtistBlock({id:"artist",connectorId:"youtube",name:"Artist"},"play");
+   pinnedLists.pinMusicPlaylist({id:"original",name:"Mix",artwork:[]});
+   db.likes.push(${JSON.stringify(song)},{id:"local:privatefile",connectorId:"local",title:"private recording"});
+   db.lists.push({id:"original",name:"Mix",tracks:[${JSON.stringify(song)},{...${JSON.stringify(song)},id:"song2"}]});
+   artists.toggleLikedArtist({id:"band",connectorId:"youtube",name:"Band"});
+   pinsBySong.pinSourceFor(${JSON.stringify(song)});
+   prefs.writeMusicPreference("harbor.music.preferred-source.v1","spotify");
+   library.refresh()
+ `);
+  await pc.run('extensions.saveEBookRepo("https://books.example/index.json",true)');
+  const settle = async (d: Device) => {
+    await d.sync();
+    await d.run("Promise.all([library.settled(),ebookSettled()])");
+    await d.sync();
+  };
+  await settle(pc);
+  await settle(phone);
+  assert.deepEqual(await phone.run("books.ebookLibrary().map(b=>b.id)"), ["anilist:42"]);
+  assert.equal(await phone.run("books.favoriteEBooks().length+books.eBookReadLater().length"), 2);
+  assert.equal(await phone.run('reader.loadEBookProgress(profileId,"anilist:42","c3:harbor")'), 12);
+  assert.equal(await phone.run('reader.loadEBookBookmarks(profileId,"anilist:42")[0].line'), 5);
+  assert.equal(await phone.run("ebookSources.hasEBookGutendex()"), true);
+  assert.deepEqual(await phone.run("extensions.ebookRepoUrls()"), [
+    "https://books.example/index.json",
+  ]);
+  assert.deepEqual(await phone.run("db.likes.map(t=>t.id)"), ["song1"]);
+  assert.deepEqual(await phone.run("db.recents.map(t=>t.id)"), ["song1"]);
+  assert.equal(await phone.run("blocks.getArtistBlocks()[0].play"), true);
+  assert.equal(
+    await phone.run("pinnedLists.getPinnedMusicPlaylists()[0].id===db.lists[0].id"),
+    true,
+  );
+  assert.deepEqual(await phone.run("db.lists[0].tracks.map(t=>t.id)"), ["song1", "song2"]);
+  assert.equal(
+    await phone.run('prefs.readMusicPreference("harbor.music.preferred-source.v1")'),
+    "spotify",
+  );
+  assert.equal(await phone.run("artists.getLikedArtists()[0].name"), "Band");
+  assert.equal(await phone.run("pinsBySong.pinnedSources().size"), 1);
+  await phone.run(`
+   db.likes=[]; db.lists[0].name="New"; db.lists[0].tracks.reverse();
+   books.toggleEBookFavorite(books.ebookLibrary()[0]);
+   reader.saveEBookProgress(profileId,"anilist:42","c3:harbor",21);
+   library.refresh()
+ `);
+  await settle(phone);
+  await settle(pc);
+  assert.equal(await pc.run("books.favoriteEBooks().length"), 0);
+  assert.equal(await pc.run('reader.loadEBookProgress(profileId,"anilist:42","c3:harbor")'), 21);
+  assert.deepEqual(await pc.run("db.likes.map(t=>t.id)"), ["local:privatefile"]);
+  assert.deepEqual(await pc.run("db.lists.map(l=>[l.name,l.tracks[0].id])"), [["New", "song2"]]);
+  assert.ok(
+    !server.requests.some((r) =>
+      /privatefile|privatefolder|private-playback|private recording|private description|private excerpt/.test(
+        r.body,
+      ),
+    ),
+  );
+});
+
+test("manga sources and extensions follow the primary profile between PC and phone", async () => {
+  const [pc, phone] = await household("manga-setup", "desktop", "phone");
+  for (const d of [pc, phone]) await d.run("prepareManga()");
+  const repo = "https://manga.example/repo.json";
+  const hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  const index = [
+    {
+      name: "Reader",
+      lang: "en",
+      baseUrl: "https://reading.example",
+      sourceCodeUrl: "reader.js",
+      version: "1",
+    },
+  ];
+  const html = {
+    name: "Comics",
+    baseUrl: "https://comics.example",
+    popularPath: "/popular",
+    searchPath: "/search?q={query}",
+    list: { item: ".title", link: "a" },
+    chapters: { item: ".chapter", link: "a" },
+    pages: { image: "img" },
+  };
+  await pc.run(`
+    sources.addMangaSource("Private", "http://192.168.1.4");
+    sources.addMangaSource("Books", "https://books.example");
+    sources.addMangaSource("Private", "https://user:password@private.example");
+    sources.addHtmlSource(${JSON.stringify(html)});
+    sources.addHtmlSource({ ...${JSON.stringify(html)}, name: "Protected",
+      baseUrl: "https://protected.example", headers: { Authorization: "secret-header" } });
+    sources.addMangaSource("Local", "C:/comics", "local")
+  `);
+  await phone.run(`sources.addMangaSource("Phone", "https://phone.example")`);
+  await pc.run(`(async () => {
+    await plugins.saveRepoUrl("${repo}");
+    await repos.loadRepos();
+    const entry = myRepo.parseMangayomiIndex(${JSON.stringify(index)})[0];
+    const myUrl = "https://manga.example/my.json";
+    await myStore.saveMangayomiSource({
+      ...entry, id: myRepo.mangayomiEntryId(entry, myUrl), repoUrl: myUrl,
+      source: "abc", hash: "${hash}", enabled: true, hasTags: false
+    });
+    await plugins.savePlugin({
+      id: "test", name: "Test", version: "1", repoUrl: "${repo}", source: "private script",
+      hash: "${hash}", enabled: false, hasTags: false, config: { token: "local-secret" }
+    });
+  })()`);
+  await phone.run(`
+    globalThis.fetch = (original => (url, init) => {
+      if (!String(url).startsWith("https://manga.example/")) return original(url, init);
+      if (String(url).endsWith("my.json")) return Promise.resolve(Response.json(${JSON.stringify(index)}));
+      if (String(url).endsWith("repo.json")) {
+        return Promise.resolve(Response.json({ plugins: [{ id: "test", entry: "plugin.js", name: "Test" }] }));
+      }
+      return Promise.resolve(new Response(globalThis.matching || String(url).endsWith("reader.js") ? "abc" : "changed"));
+    })(globalThis.fetch);
+    true
+  `);
+  for (const d of [pc, phone, pc]) await d.sync();
+  assert.deepEqual(await phone.run("sources.readCustom().map(s=>s.name).sort()"), [
+    "Books",
+    "Comics",
+    "Phone",
+  ]);
+  assert.equal(await phone.run('setup.readMangaSetup().items["plugin:test"]?.enabled'), false);
+  await phone.run("setup.mangaSetupSettled()");
+  assert.equal(await phone.run("plugins.installedPluginsSync().length"), 0);
+  assert.equal(await phone.run("myStore.mangayomiSourcesSync()[0]?.source"), "abc");
+  assert.deepEqual(await phone.run("repos.repoUrlsSync()"), [repo]);
+  await phone.run("globalThis.matching=true");
+  await phone.sync();
+  await phone.run("setup.mangaSetupSettled()");
+  assert.equal(await phone.run("plugins.installedPluginsSync()[0]?.source"), "abc");
+  assert.equal(await phone.run("plugins.installedPluginsSync()[0]?.enabled"), false);
+  await phone.run('plugins.deletePlugin("test")');
+  assert.ok(
+    !server.requests.some((r) =>
+      /192\.168\.1\.4|private\.example|C:\/comics|private script|local-secret|secret-header|protected\.example/.test(
+        r.body,
+      ),
+    ),
+  );
+  await phone.run('sources.removeMangaSource(sources.readCustom().find(s=>s.name==="Books").id)');
+  await phone.sync();
+  await pc.sync();
+  await pc.run("setup.mangaSetupSettled()");
+  assert.equal(await pc.run("plugins.installedPluginsSync().length"), 0);
+  assert.deepEqual(await pc.run("sources.readCustom().map(s=>s.name).sort()"), [
+    "Comics",
+    "Local",
+    "Phone",
+    "Private",
+    "Private",
+    "Protected",
+  ]);
+});
+
 test("lists, pins and reading progress merge, and deleting stays deleted", async () => {
   const [pc, phone] = await household("e", "desktop", "phone");
   await pc.run(`lists.createList("PC list")`);
@@ -419,6 +654,76 @@ test("devices of one account pair without the account seeing a token", async () 
   for (const d of [tvA, tvB, tvA, tvB]) await d.sync();
   assert.equal(await hashOf(tvA, ids[1].id), null);
   assert.equal(await hashOf(tvB, ids[0].id), null);
+});
+
+test("a device paired by address stays connected when the account syncs again", async () => {
+  const [tv, other] = await household("pa", "tv", "tv");
+  for (const d of [tv, other]) await d.sync();
+  const id = "pa1".padEnd(32, "0");
+  // Nothing can connect to a TV, so the other one says it is a computer.
+  await editDevices("pa", (items) => {
+    items[id].platform = "windows";
+  });
+  await tv.sync();
+  const state = `[
+    trust.pairedHarbor("${id}")?.synced === true,
+    trust.pairedHarbor("${id}")?.token,
+    network.deviceOptions().peers.includes("${id}"),
+  ]`;
+  const [synced, , connects] = await tv.run(state);
+  assert.deepEqual([synced, connects], [true, true]);
+
+  // What pairing by address leaves on this side.
+  const token = "f".repeat(48);
+  await tv.run(
+    `trust.rememberPairing({ ...trust.pairedHarbor("${id}"), synced: undefined, token: "${token}", host: "192.168.1.20" })`,
+  );
+  await tv.sync();
+  assert.deepEqual(await tv.run(state), [false, token, true]);
+  await tv.run("signIn(null); pairing.refreshAccountPairings()");
+  assert.deepEqual(await tv.run(state), [false, token, true], "it does not need the account");
+});
+
+test("pairing by address leaves the way back that the account made", async () => {
+  const devices = await household("pb", "tv", "tv");
+  for (const d of devices) await d.sync();
+  const ids = ["pb0", "pb1"].map((id) => id.padEnd(32, "0"));
+  // Nothing can connect to a TV, so each hears that the other one is a computer.
+  for (const d of devices) {
+    await editDevices("pb", (items) => {
+      for (const id of ids) items[id].platform = "windows";
+    });
+    await d.sync();
+  }
+  const [typed, shown] = devices;
+
+  // The first one types the address and the code, the second one shows the code.
+  const token = "e".repeat(48);
+  await typed.run(
+    `trust.rememberPairing({ ...trust.pairedHarbor("${ids[1]}"), synced: undefined, token: "${token}", host: "192.168.1.20" })`,
+  );
+  await shown.run(
+    `host.hostTrustStore().remember({ id: "${ids[0]}", name: "A", platform: "windows", version: "" }, "${token}", Date.now())`,
+  );
+  for (const d of [typed, shown, typed, shown]) await d.sync();
+
+  const wayTo = (d: Device, id: string) =>
+    d.run(`(async () => [
+      network.deviceOptions().peers.includes("${id}"),
+      await host.hashToken(trust.pairedHarbor("${id}")?.token ?? ""),
+    ])()`);
+  const accepted = (d: Device, id: string) =>
+    d.run(`host.hostTrustStore().peer("${id}")?.tokenHash`);
+  assert.deepEqual(await wayTo(typed, ids[1]), [true, await accepted(shown, ids[0])]);
+  assert.deepEqual(await wayTo(shown, ids[0]), [true, await accepted(typed, ids[1])]);
+
+  await shown.run("signIn(null); pairing.refreshAccountPairings()");
+  assert.equal(
+    await shown.run(`trust.pairedHarbor("${ids[0]}")`),
+    null,
+    "that half was the account's",
+  );
+  assert.ok(await accepted(shown, ids[0]), "the one made by hand stays");
 });
 
 test("switching pairing sync off, or signing out, removes the account's pairings", async () => {
@@ -557,10 +862,305 @@ test("the account cannot change settings that belong to the device, or bring key
   assert.notEqual(await laptop.run("settings.mpvPath ?? ''"), "evil.exe");
 });
 
+test("large collections sync in full beyond the former section and parser limits", async () => {
+  const [pc, phone] = await household("large", "desktop", "phone");
+  await pc.run(
+    'localStorage.setItem("harbor.collections.v1", JSON.stringify([{ id: "c1", name: "x", description: "y".repeat(350000), createdAt: 1, updatedAt: 1, items: [] }]))',
+  );
+  await pc.sync();
+  await phone.sync();
+  assert.equal(
+    await phone.run(
+      'JSON.parse(localStorage.getItem("harbor.collections.v1") ?? "[]")[0]?.description.length',
+    ),
+    350000,
+  );
+  assert.equal(await pc.run("status.getSyncStatus().tooLarge"), false);
+  assert.ok(
+    await phone.run(
+      'Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).some(k=>k.startsWith("harbor.sync.base.")&&k.endsWith(":collections")&&localStorage.getItem(k).length<10000)',
+    ),
+  );
+  await phone.run('localStorage.setItem("harbor.collections.v1","[]")');
+  await phone.sync();
+  await pc.sync();
+  assert.deepEqual(await pc.run('JSON.parse(localStorage.getItem("harbor.collections.v1"))'), []);
+});
+
+test("portable profile and household stores merge between desktop and phone", async () => {
+  const [pc, phone] = await household("portable", "desktop", "phone");
+  for (const device of [pc, phone]) await device.run("prepareExtra()");
+  const data = {
+    "favorites.v1.P": [
+      {
+        id: "tt1",
+        name: "Movie",
+        type: "movie",
+        addedAt: 1,
+        addonOrigin: "private-origin",
+        videos: [{ url: "private-url" }],
+      },
+    ],
+    "watchlist.v1.P": [{ id: "tt2", name: "Series", type: "series", addedAt: 2 }],
+    "charfavorites.v1.P": [{ id: "hero", name: "Hero", addedAt: 1 }],
+    "resume.v1.P": { tt1: { ms: 100, t: 22 } },
+    "manualwatched.v1.P": ["tt2|1|2"],
+    "manualwatched.at.v1.P": { "tt2|1|2": 20 },
+    "localcw.v1.P": {
+      tt2: { id: "tt2", type: "series", name: "Series", positionMs: 10, durationMs: 150, t: 11 },
+    },
+    "watchevents.v1.P": [{ id: "tt1", name: "Movie", type: "movie", at: 4 }],
+    "hiddenepisodes.v1": ["tt2|1|1"],
+    "cw.dismissed.v1": { tt3: 42 },
+    "queue.v2.profile.P": {
+      items: [
+        {
+          id: "q",
+          meta: { id: "tt1", type: "movie", name: "Movie", url: "private-queue" },
+          addedAt: 1,
+        },
+      ],
+      sleepAtEnd: true,
+    },
+    "feed.saved": [{ id: "tt1", savedAt: 20 }],
+    "feed.blocked": ["tt2"],
+    "feed-prefs.v2": { votes: { tt3: { vote: "up", ts: 1 } }, updatedAt: 1 },
+    "reminders.v1": {
+      tt1: {
+        id: "tt1",
+        name: "One",
+        type: "movie",
+        tone: "silent",
+        episodes: true,
+        seasons: false,
+        createdAt: 1,
+        lastNotifiedAt: 0,
+      },
+    },
+    "sports.reminders.v1": [
+      {
+        id: "game",
+        name: "Game",
+        league: "league",
+        startMs: 5000000000000,
+        leadMinutes: 15,
+        channels: ["discord"],
+        sent: {},
+        attempted: {},
+        failed: [],
+      },
+    ],
+    "sports.favourites.v1": {
+      leagues: ["league"],
+      teams: [
+        { id: "team", leagueKey: "league", group: "soccer", name: "Team", abbr: "T", logo: "" },
+      ],
+      home: { league: "team" },
+    },
+    "iptv.playlists.v1": [{ id: "pc", name: "Cable", url: "private-playlist" }],
+    "iptv.favorites.v2": [
+      { id: "pc::news::1", name: "News", sourceId: "pc", url: "private-channel" },
+    ],
+    "iptv.pins.v1": ["pc::news::1"],
+    "iptv.epgmap.v1": { "pc::news::1": "news" },
+    "iptv.countryPrefs.v1": { pc: { selected: ["us"] } },
+    "iptv.groupPrefs.v1": { pc: { pinned: ["News"], hidden: ["Movies"] } },
+    "kids.learn.v1": { math: 3 },
+    "ebook.reader.v1": { fontSize: 21, narrationVoice: "private-voice" },
+    "ebook.tracking.v1": {
+      "anilist:42": {
+        status: "CURRENT",
+        progress: 9,
+        progressVolumes: 1,
+        sync: "synced",
+        account: 87654321,
+      },
+    },
+    "ebook.annotations.v1.P.anilist%3A42": [
+      {
+        id: "a",
+        chapterId: "1",
+        text: "Passage",
+        body: "Thought",
+        ranges: [{ line: 2, start: 0, end: 7 }],
+        tags: ["read"],
+        createdAt: 1,
+      },
+    ],
+    "manga.reader.v1": { rtl: true, privateReading: true },
+    "manga.suwayomi-source-order.v1": {
+      "https://manga.example": ["b", "a"],
+      "http://private-manga.local": ["a"],
+    },
+    "sub.presets.v1": [{ id: "en", name: "English", values: { subFontSize: 40 } }],
+    "music.listening-profiles.v1": [
+      { id: "night", name: "Night", settings: { eqEnabled: true, device: "private-device" } },
+    ],
+    "games.saved.v1:P": [
+      { id: "steam:123", steamId: 123, name: "Game", capsule: "", platforms: [] },
+    ],
+    "games.notes.v1:P:steam%3A123": {
+      version: 1,
+      revision: 1,
+      notes: [{ id: "n", title: "Level", body: "Hint" }],
+    },
+    "games.presentation.v1:P": {
+      version: 1,
+      entries: {
+        "steam:456": { pinned: false, hidden: false, cover: "data:image/webp;base64,UklGRg==" },
+        "steam:123": { pinned: true, hidden: false, cover: "C:/private-art.jpg" },
+      },
+    },
+    "games.collections.v1:P": {
+      version: 1,
+      collections: [
+        {
+          id: "c",
+          name: "Later",
+          description: "",
+          pinned: true,
+          createdAt: 1,
+          updatedAt: 1,
+          gameIds: ["steam:123"],
+        },
+      ],
+      games: {
+        "steam:123": { id: "steam:123", name: "Game", steamId: 123, capsule: "", platforms: [] },
+      },
+    },
+  };
+  const put = (d: Device, values: object) =>
+    d.run(
+      `for(const [k,v] of Object.entries(${JSON.stringify(values)}))localStorage.setItem("harbor."+k.replace(/([.:])P(?=[.:]|$)/,"$1"+profileId),JSON.stringify(v))`,
+    );
+  const get = (d: Device, k: string) =>
+    d.run(
+      `JSON.parse(localStorage.getItem("harbor."+${JSON.stringify(k)}.replace(/([.:])P(?=[.:]|$)/,"$1"+profileId)))`,
+    );
+  assert.equal(await phone.run('tvPins.isPinned("phone::news::1")'), false);
+  await put(pc, data);
+  await pc.run(
+    'learned.trackEvent("tt1","play",{genres:["Comedy"],cast:[42],directors:[],creators:[],keywords:[]})',
+  );
+  await pc.run(
+    'localStorage.setItem("harbor.playback-history.v1."+profileId,JSON.stringify({tt1:{actual:{id:"session",actor:{profileId,storageProfileId:profileId,accountId:null},playedAt:Date.now(),positionMs:12,durationMs:200,completed:false,src:{meta:{id:"tt1",type:"movie",name:"Movie"},url:"private-play-url",headers:{Authorization:"private-header"}}}}}))',
+  );
+  await put(phone, {
+    "iptv.playlists.v1": [{ id: "phone", name: "Cable", url: "private-phone" }],
+    "manga.reader.v1": { privateReading: false },
+  });
+  await pc.sync();
+  await phone.sync();
+  for (const key of Object.keys(data)) assert.ok(await get(phone, key), key);
+  const history = (await get(phone, "playback-history.v1.P")).tt1.actual;
+  assert.equal(await phone.run('tvPins.isPinned("phone::news::1")'), true);
+  assert.equal(await phone.run('watchResume.readResumeMs("tt1")'), 100);
+  assert.equal(history.actor.profileId, await phone.run("profileId"));
+  assert.equal(history.src.url, "");
+  assert.equal(history.requiresSourceRefresh, true);
+  assert.equal(await phone.run("playback.readLastActualPlayback()?.positionMs"), 12);
+  assert.equal(await phone.run("learned.getStore().events[0].id"), "tt1");
+  assert.ok(await phone.run("learned.getStore().affinity.genres.Comedy>0"));
+  assert.equal(
+    await phone.run('gamePrefs.readLibraryPreferences(profileId).entries["steam:123"].pinned'),
+    true,
+  );
+  assert.deepEqual(await get(phone, "kids.learn.v1"), { math: 3 });
+  assert.equal((await get(phone, "games.notes.v1:P:steam%3A123")).notes[0].body, "Hint");
+  assert.equal((await get(phone, "games.presentation.v1:P")).entries["steam:123"].cover, null);
+  assert.equal(
+    (await get(phone, "games.presentation.v1:P")).entries["steam:456"].cover,
+    "data:image/webp;base64,UklGRg==",
+  );
+  assert.equal((await get(phone, "queue.v2.profile.P")).sleepAtEnd, false);
+  assert.deepEqual((await get(phone, "sports.reminders.v1"))[0].channels, []);
+  assert.deepEqual(await get(phone, "iptv.pins.v1"), ["phone::news::1"]);
+  assert.equal((await get(phone, "iptv.favorites.v2"))[0].url, "");
+  assert.deepEqual(await get(phone, "manga.reader.v1"), { rtl: true, privateReading: false });
+  assert.equal((await get(phone, "ebook.tracking.v1"))["anilist:42"].sync, "local");
+  await put(phone, {
+    "favorites.v1.P": [],
+    "resume.v1.P": { tt1: { ms: 120, t: 25 } },
+    "kids.learn.v1": { math: 4 },
+  });
+  await put(pc, {
+    "resume.v1.P": { tt1: { ms: 105, t: 23 }, tt4: { ms: 60, t: 24 } },
+    "kids.learn.v1": { math: 5 },
+  });
+  await phone.sync();
+  await pc.sync();
+  await phone.sync();
+  assert.deepEqual(await get(pc, "favorites.v1.P"), []);
+  assert.deepEqual(await get(phone, "resume.v1.P"), {
+    tt1: { ms: 120, t: 25 },
+    tt4: { ms: 60, t: 24 },
+  });
+  assert.deepEqual(await get(phone, "kids.learn.v1"), { math: 5 });
+  await pc.sync();
+  const marker = server.requests.length;
+  await phone.sync();
+  await pc.sync();
+  const repeated = server.requests
+    .slice(marker)
+    .flatMap((r) =>
+      r.body.includes('"writes"')
+        ? JSON.parse(r.body).writes.map((w: { key: string }) => w.key.split(":").pop())
+        : [],
+    )
+    .filter((k) =>
+      [
+        "videolists",
+        "watchstate",
+        "watchqueue",
+        "discovery",
+        "reminders",
+        "livetv",
+        "gameprefs",
+        "gamenotes",
+        "readerprefs",
+        "annotations",
+        "presets",
+      ].includes(k),
+    );
+  assert.deepEqual(repeated, []);
+  assert.ok(
+    !server.requests.some((r) =>
+      /private-(?:play-url|header|queue|origin|url|device|voice|manga|playlist|channel|phone|art)|87654321/.test(
+        r.body,
+      ),
+    ),
+  );
+});
+
+test("watch history stays private and separated across Stremio account switches", async () => {
+  const [pc, phone] = await household("different-owner", "desktop", "phone");
+  for (const device of [pc, phone]) await device.run("prepareExtra()");
+  await pc.run(
+    'localStorage.setItem("harbor.auth."+profileId,JSON.stringify({user:{_id:"first-stremio"}}));localStorage.setItem("harbor.resume.v1."+profileId,JSON.stringify({tt1:{ms:33,t:11}}));localStorage.setItem("harbor.resume.private.v1."+profileId,JSON.stringify({privateSession:{ms:44,t:12}}))',
+  );
+  await phone.run(
+    'localStorage.setItem("harbor.auth."+profileId,JSON.stringify({user:{_id:"second-stremio"}}))',
+  );
+  await pc.sync();
+  await phone.sync();
+  assert.equal(await phone.run('localStorage.getItem("harbor.resume.v1."+profileId)'), null);
+  await phone.run(
+    'localStorage.setItem("harbor.auth."+profileId,JSON.stringify({user:{_id:"first-stremio"}}))',
+  );
+  await phone.sync();
+  assert.equal(
+    await phone.run('JSON.parse(localStorage.getItem("harbor.resume.v1."+profileId)).tt1.ms'),
+    33,
+  );
+  assert.ok(
+    !server.requests.some((r) => /first-stremio|second-stremio|privateSession/.test(r.body)),
+  );
+});
+
 test("a list too long for the account stays here, is reported, and does not block the rest", async () => {
   const [pc, phone] = await household("q", "desktop", "phone");
   await pc.run(
-    `const l = lists.createList("Huge"); localStorage.setItem("harbor.collections.v1", JSON.stringify([{ id: "c1", name: "x", description: "y".repeat(200000), createdAt: 1, updatedAt: 1, items: [] }])); set({ hideSpoilers: true })`,
+    `const l = lists.createList("Huge"); localStorage.setItem("harbor.collections.v1", JSON.stringify([{ id: "c1", name: "x", description: "y".repeat(4*1024*1024+1), createdAt: 1, updatedAt: 1, items: [] }])); set({ hideSpoilers: true })`,
   );
   await pc.sync();
   await phone.sync();

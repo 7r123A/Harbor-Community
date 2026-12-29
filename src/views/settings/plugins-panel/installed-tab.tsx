@@ -1,3 +1,4 @@
+import { AdultFilterNotice } from "@/components/adult-filter-notice";
 import { useState } from "react";
 import { Loader2, Puzzle, RefreshCw } from "../icons";
 import { useT } from "@/lib/i18n";
@@ -23,11 +24,15 @@ type Group = {
   plugins: PluginView[];
 };
 
-function groupByRepo(hideAdult: boolean): Group[] {
+function groupByRepo(hideAdult: boolean) {
+  let hiddenCount = 0;
   const map = new Map<string, Group>();
   for (const adapter of pluginKinds()) {
     for (const p of adapter.plugins()) {
-      if (hideAdult && p.nsfw) continue;
+      if (hideAdult && p.nsfw) {
+        hiddenCount++;
+        continue;
+      }
       const key = `${adapter.kind}|${p.repoUrl}`;
       const g = map.get(key) ?? {
         key,
@@ -40,14 +45,14 @@ function groupByRepo(hideAdult: boolean): Group[] {
       map.set(key, g);
     }
   }
-  return [...map.values()];
+  return { groups: [...map.values()], hiddenCount };
 }
 
 export function InstalledTab({ onAddRepository }: { onAddRepository: () => void }) {
   const t = useT();
   const { settings, update } = useSettings();
   usePluginKindsVersion();
-  const groups = groupByRepo(settings.hideContent.adult);
+  const { groups, hiddenCount } = groupByRepo(settings.hideContent.adult);
   const waitSeconds = Math.max(8, Math.min(120, settings.addonTimeoutSec ?? 30));
   const [refreshing, setRefreshing] = useState(false);
   // Only a plugin Harbor stood down has anything to gain from a run: one that answers comes back,
@@ -171,7 +176,8 @@ export function InstalledTab({ onAddRepository }: { onAddRepository: () => void 
             </SButton>
           </SettingRow>
         )}
-        {groups.length === 0 ? (
+        <AdultFilterNotice count={hiddenCount} />
+        {groups.length === 0 && !hiddenCount ? (
           <SettingRow
             icon={<Puzzle size={18} strokeWidth={2} />}
             label={t("Nothing installed yet")}

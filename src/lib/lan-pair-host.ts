@@ -3,6 +3,14 @@ import { PAIR_CODE_LEN, normalizePairCode, validToken } from "./lan-trust";
 import { randomHex, sameSecret, type PeerIdentity } from "./lan-trust-host";
 
 export const PAIR_HOST_TTL_MS = 2 * 60 * 1000;
+
+/** The time a pairing code has left, like 1:05. */
+export function countdown(expiresAt: number, now: number): string {
+  const left = Math.max(0, Math.round((expiresAt - now) / 1000));
+  const mins = Math.floor(left / 60);
+  const secs = left % 60;
+  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
 export const PAIR_HOST_MAX_MISSES = 5;
 // Host-wide budgets across all sockets, so reconnecting never resets them.
 export const PAIR_BEGIN_LIMIT = { max: 3, windowMs: 60 * 1000 };
@@ -59,17 +67,24 @@ export function randomPairCode(len = PAIR_CODE_LEN): string {
   return out;
 }
 
+// Control characters, marks that turn the reading direction, and spaces without a width. The two
+// joiners between them stay: Persian and emoji need them.
+const UNSEEN =
+  /[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g;
+
 export function readPeer(raw: unknown): PeerIdentity | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const shown = (v: unknown, max: number) =>
+    text(typeof v === "string" ? v.replace(UNSEEN, " ") : v, max);
   const id = text(r.id, 128);
   if (!id) return null;
   return {
     id,
-    name: text(r.name, 80),
-    platform: text(r.platform, 24),
-    version: text(r.version, 32),
+    name: shown(r.name, 80),
+    platform: shown(r.platform, 24),
+    version: shown(r.version, 32),
   };
 }
 
@@ -94,6 +109,8 @@ export class SlidingWindow {
 
 /** One pairing at a time, bound to the socket that began it; the host shows `current().code` to the user. */
 export class HostPairing {
+  /** Whether the last pairing that was begun has succeeded. */
+  succeeded = false;
   private pending: PendingPairing | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly now: () => number;
@@ -135,6 +152,7 @@ export class HostPairing {
     const now = this.now();
     if (this.begins.full(now) || this.failures.full(now)) return { ok: false, code: "busy" };
     this.begins.record(now);
+    this.succeeded = false;
     const expiresAt = now + PAIR_HOST_TTL_MS;
     const scope = streamingOnly ? { streamingOnly: true } : {};
     this.set({ ...scope, clientId, peer, code: randomPairCode(), expiresAt, misses: 0 });
@@ -178,6 +196,7 @@ export class HostPairing {
       this.set(null);
       return { ok: false, code: "expired" };
     }
+    this.succeeded = true;
     this.set(null);
     const offered = secret ? await codeToken(secret, open.code) : proposed;
     const adopted =

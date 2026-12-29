@@ -31,6 +31,7 @@ import { episodeLabel } from "@/lib/local-library/player-src";
 import { useSettings } from "@/lib/settings";
 import { formatBytes } from "@/lib/together/source-descriptor";
 import { SFX } from "@/lib/sfx";
+import { opensPage, pageLabel } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import type { PlayEpisode } from "@/lib/view";
 import {
@@ -281,7 +282,7 @@ export function BpStreamRow({
   const dubSub = settings.showDubBadge ? sourceDubSub(stream, isAnime) : null;
   const languages = soundOf(stream);
   const detail = detailLine(rawDescription, streamSummaryParts(stream), headline);
-  const external = !stream.url && !stream.infoHash && Boolean(stream.externalUrl);
+  const external = opensPage(stream);
   const p2p = !cached && !external && stream.infoHash != null;
   const needsCache = !cached && !external && !stream.url && stream.infoHash == null;
 
@@ -296,7 +297,11 @@ export function BpStreamRow({
         SFX.click();
         onPick();
       }}
-      aria-label={`${download ? t("Download") : t("Play")} ${quality} ${headline}`}
+      aria-label={
+        external
+          ? `${t(pageLabel(stream))} ${headline}`
+          : `${download ? t("Download") : t("Play")} ${quality} ${headline}`
+      }
       className={`${ROW} items-stretch text-ink ${
         failed
           ? "border-[var(--bp-edge)] opacity-70"
@@ -408,10 +413,10 @@ export function BpStreamRow({
               className="animate-spin motion-reduce:[animation-duration:2.4s]"
               strokeWidth={2.4}
             />
-          ) : download ? (
-            <ArrowDownToLine size={19} strokeWidth={2.2} />
           ) : external ? (
             <ExternalLink size={19} strokeWidth={2.2} />
+          ) : download ? (
+            <ArrowDownToLine size={19} strokeWidth={2.2} />
           ) : (
             <Play size={19} className="fill-current" strokeWidth={0} />
           )}

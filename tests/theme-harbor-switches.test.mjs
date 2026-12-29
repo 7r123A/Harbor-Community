@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import "./_localstorage-stub.ts";
+import * as addonIssues from "../src/lib/addon-issues.ts";
 import { JSDOM } from "jsdom";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -171,6 +172,7 @@ test("other themes, Big Picture and kid shells keep their switches", () => {
 
 test("the knob of an add-on's switch stands out from the filled track", () => {
   const pane = {
+    "@/lib/addon-issues": addonIssues,
     "@/lib/addon-store": { isAddonEnabled: () => true },
     "./addons-utils": {
       addonKey: () => "one",

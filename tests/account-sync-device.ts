@@ -48,6 +48,8 @@ g.window = Object.assign(events, {
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
 });
 g.document = {
+  images: [],
+  getElementsByTagName: () => [],
   documentElement: {
     dataset: platform === "tv" ? { harborWebos: "" } : {},
     hasAttribute: () => false,
@@ -202,6 +204,87 @@ const ctx = {
   lists,
   pins,
   manga,
+  async prepareExtra() {
+    const extras = await import("@/lib/layout-sync/portable-stores");
+    extras.registerPortableStores();
+    Object.assign(ctx, {
+      playback: await import("@/lib/playback-history"),
+      watchResume: await import("@/lib/resume"),
+      learned: await import("@/lib/discover/store"),
+      gamePrefs: await import("@/lib/games/library-preferences"),
+      tvPins: await import("@/lib/iptv/pins"),
+    });
+  },
+  async prepareMedia() {
+    await import("./_indexeddb-stub");
+    const ebooks = await import("@/lib/layout-sync/ebooks");
+    const extensions = await import("@/lib/layout-sync/ebook-extensions");
+    const music = await import("@/lib/layout-sync/music");
+    const prefs = await import("@/lib/layout-sync/music-preferences");
+    ebooks.registerEBooks();
+    const ebookSettled = await extensions.prepareEBookExtensions();
+    await prefs.prepareMusicPreferences();
+    const db = { recents: [] as any[], likes: [] as any[], lists: [] as any[] };
+    async function call(command: string, args: any = {}) {
+      if (command === "music_get_recents") return structuredClone(db.recents);
+      if (command === "music_add_recent") {
+        db.recents = [args.track, ...db.recents.filter((t) => t.id !== args.track.id)].slice(0, 50);
+        return;
+      }
+      if (command === "music_get_liked") return structuredClone(db.likes);
+      if (command === "music_list_playlists") return structuredClone(db.lists);
+      if (command === "music_set_liked") {
+        db.likes = db.likes.filter((t) => t.id !== args.track.id);
+        if (args.liked) db.likes.push(args.track);
+        return;
+      }
+      if (command === "music_create_playlist") {
+        const p = { id: crypto.randomUUID(), name: args.name, tracks: [] };
+        db.lists.push(p);
+        return structuredClone(p);
+      }
+      const p = db.lists.find((l) => l.id === args.playlistId);
+      if (command === "music_delete_playlist") db.lists = db.lists.filter((l) => l !== p);
+      else if (command === "music_add_tracks_to_playlist") p.tracks.push(...args.tracks);
+      else if (command === "music_remove_from_playlist")
+        p.tracks = p.tracks.filter((t: any) => t.id !== args.trackId);
+      else if (command === "music_rename_playlist") p.name = args.name;
+      else if (command === "music_reorder_playlist") {
+        const index = p.tracks.findIndex((t: any) => t.id === args.trackId);
+        p.tracks.splice(args.toIndex, 0, ...p.tracks.splice(index, 1));
+      } else throw new Error(command);
+      return structuredClone(p);
+    }
+    const library = music.registerMusicLibrary(call);
+    await library.refresh();
+    Object.assign(ctx, {
+      db,
+      library,
+      ebookSettled,
+      books: await import("@/lib/ebook/library"),
+      reader: await import("@/lib/ebook/reader-state"),
+      ebookSources: await import("@/lib/ebook/sources"),
+      extensions: await import("@/lib/ebook/extensions"),
+      blocks: await import("@/lib/music/artist-blocks"),
+      pinnedLists: await import("@/lib/music/pinned-playlists"),
+      artists: await import("@/lib/music/liked-artists"),
+      pinsBySong: await import("@/lib/music/pinned-sources"),
+      prefs: await import("@/lib/music/preferences"),
+    });
+  },
+  async prepareManga() {
+    await import("./_indexeddb-stub");
+    const setup = await import("@/lib/layout-sync/manga-sources");
+    await setup.prepareMangaSync();
+    Object.assign(ctx, {
+      setup,
+      myRepo: await import("@/lib/manga/sources/mangayomi/repo"),
+      myStore: await import("@/lib/manga/sources/mangayomi/store"),
+      sources: await import("@/lib/manga/sources"),
+      plugins: await import("@/lib/manga/plugins/store"),
+      repos: await import("@/lib/manga/plugins/repos"),
+    });
+  },
   watched,
   apply,
   parked,

@@ -4,6 +4,12 @@ import {
   isAdultInstallation,
 } from "@/lib/addons-store/adult-filter";
 import { addonBaseUrl, addonResourceUrl } from "@/lib/addon-url";
+import {
+  addonIssueKey,
+  readAddonJson,
+  recordAddonResult,
+  type AddonFailureCode,
+} from "@/lib/addon-issues";
 import { streamKey } from "./identity";
 import { safeFetch as fetch, safeFetchLocal, safeFetchWithTimeout } from "@/lib/safe-fetch";
 import type { Addon } from "@/lib/addons";
@@ -71,7 +77,7 @@ export type StreamRequest = {
   context?: StreamRequestContext;
 };
 
-export type AddonFailureCode = "blocked" | "timeout" | "http" | "unreachable";
+export type { AddonFailureCode } from "@/lib/addon-issues";
 
 export type AddonFailure = {
   id: string;
@@ -246,7 +252,6 @@ export async function fetchAddonStreams(
           name,
           p: (async () => {
             let result = await fetchOne(addon, req.type, id, signal, timeoutMs, altTypes, prefetch);
-            if (result.failure) noteFailure(addon.manifest.id, name, result.failure);
             if (!result.failure && result.streams.length === 0 && !signal.aborted) {
               for (const alternate of fallbackIds) {
                 const retry = await fetchOne(
@@ -258,7 +263,7 @@ export async function fetchAddonStreams(
                   [],
                   prefetch,
                 );
-                if (retry.failure) noteFailure(addon.manifest.id, name, retry.failure);
+                if (retry.failure) result = retry;
                 if (retry.streams.length > 0) {
                   console.info(
                     `[addons] ${name}: ${idScheme(id)} returned empty, ${idScheme(alternate)} matched`,
@@ -269,6 +274,8 @@ export async function fetchAddonStreams(
                 if (signal.aborted) break;
               }
             }
+            if (result.failure && !signal.aborted)
+              noteFailure(addon.manifest.id, name, result.failure);
             return result.streams.map((s, idx) => ({
               ...s,
               addonPriority: priority,
@@ -292,7 +299,7 @@ export async function fetchAddonStreams(
       addonId: addon.manifest.id,
       name: `${addon.manifest.name}[${idScheme(id)}]`,
       p: fetchOne(addon, types[0], id, signal, timeoutMs, types.slice(1), prefetch).then((r) => {
-        if (r.failure)
+        if (r.failure && !signal.aborted)
           noteFailure(addon.manifest.id, `${addon.manifest.name}[${idScheme(id)}]`, r.failure);
         return r.streams.map((s, idx) => ({
           ...s,
@@ -497,13 +504,16 @@ async function fetchOne(
   altTypes: string[] = [],
   prefetch = false,
 ): Promise<{ streams: Stream[]; failure?: AddonFailureCode }> {
-  return prefetchRequest(
+  const key = addonIssueKey(addon.transportUrl);
+  const result = await prefetchRequest(
     JSON.stringify([addon.transportUrl, addon.manifest.id, type, id, altTypes, timeoutMs]),
     signal,
     prefetch,
     (sharedSignal) => fetchOneUncached(addon, type, id, sharedSignal, timeoutMs, altTypes),
     (result) => !result.failure && result.streams.length > 0,
   );
+  if (!signal.aborted) recordAddonResult(key, "stream", result.failure);
+  return result;
 }
 
 async function fetchOneUncached(
@@ -554,12 +564,10 @@ async function fetchOneUncached(
         },
         signal: ac.signal,
       });
-      if (!res.ok) {
-        dwarn(`[addons] ${addon.manifest.name} returned ${res.status} for ${t}/${id}`);
-        return { failure: "http" };
-      }
-      const json = (await res.json()) as { streams?: RawStream[] };
-      const list = json.streams ?? [];
+      const { data, failure } = await readAddonJson(res);
+      if (failure) return { failure };
+      const list = (data as { streams?: RawStream[] } | null)?.streams;
+      if (!Array.isArray(list)) return { failure: "invalid" };
       const ranked = isAddonRanked(addon);
       const streams = list.map((s) => {
         const mapped = {

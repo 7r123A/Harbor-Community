@@ -9,9 +9,12 @@ import {
 } from "../playback-history";
 import type { RemoteStream } from "../remote/protocol";
 import { remoteStream } from "../remote/phone-playback";
+import { readResumeEntry } from "../resume";
+import { isAnimePlayback, watchedThresholdForId } from "../watched-threshold";
 import type { Meta } from "../cinemeta";
 import type { PlayEpisode, PlayerSrc } from "../view";
 import { isLocalUrl } from "./local-url";
+import { PLAYBACK_FINISH_RATIO } from "./playback-end";
 import {
   persistablePlaybackIdentity,
   playbackTransportFingerprint,
@@ -110,6 +113,41 @@ export function continuationAppliesToSource(
   );
 }
 
+/** The latest place in the resume store. Trackers write to the IMDb id, Harbor to the opened one. */
+function newestStoredPlace({ meta, episode, imdbId, imdbIdVerified }: PlayerSrc) {
+  const entries = [readResumeEntry(meta.id, episode?.season, episode?.episode)];
+  if (imdbIdVerified && imdbId && imdbId !== meta.id) {
+    if (!episode) entries.push(readResumeEntry(imdbId));
+    else if (episode.imdbSeason != null && episode.imdbEpisode != null)
+      entries.push(readResumeEntry(imdbId, episode.imdbSeason, episode.imdbEpisode));
+  }
+  // A zero marks the next episode to watch. It is not a place.
+  return entries.reduce(
+    (best, entry) => (entry && entry.ms > 0 && (!best || entry.t > best.t) ? entry : best),
+    null,
+  );
+}
+
+/** Where to go on: the place Harbor stopped at, unless a tracker or another device has a later one. */
+function newestPositionMs(target: ActualPlayback): number {
+  const stored = newestStoredPlace(target.src);
+  if (!stored || stored.t <= target.playedAt) return target.positionMs;
+  const { durationMs } = target;
+  // Trakt and Simkl only know a percentage. Their milliseconds come from an assumed runtime.
+  const percentOnly = stored.source === "trakt" || stored.source === "simkl";
+  const ms =
+    percentOnly && stored.pct !== undefined && durationMs > 0 ? stored.pct * durationMs : stored.ms;
+  // An explicit start skips the player's own check, so what was finished elsewhere starts over here.
+  const ratio = durationMs > 0 ? ms / durationMs : (stored.pct ?? 0);
+  const finishedPct = watchedThresholdForId(
+    target.src.meta.id,
+    isAnimePlayback(target.src),
+    PLAYBACK_FINISH_RATIO * 100,
+  );
+  // Media servers refuse a fraction of a millisecond.
+  return ratio * 100 >= finishedPct ? 0 : Math.round(ms);
+}
+
 export function continuationFor(
   target: ActualPlayback,
   actor: PlaybackActor,
@@ -119,7 +157,8 @@ export function continuationFor(
     id: target.id,
     actor,
     restart,
-    positionMs: restart ? 0 : target.positionMs,
+    playedAt: target.playedAt,
+    positionMs: restart ? 0 : newestPositionMs(target),
     sourceKey: actualPlaybackSourceKey(target),
     target: {
       metaId: target.src.meta.id,

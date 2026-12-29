@@ -24,6 +24,15 @@ export class AnotherListener extends Error {
 
 let opened: { name: string | null | undefined; ready: Promise<unknown> } | null = null;
 let openTheirs: () => void = () => {};
+const listeners = new Set<(opening: boolean) => void>();
+
+export function subscribeMusicLibraryWrites(listener: (opening: boolean) => void) {
+  listeners.add(listener);
+  if (opened) listener(true);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 /** Only one library is open at a time, and every command goes into that one. The player opens it. */
 export function openMusicLibrary<T>(name: string | null, ready: Promise<T>): Promise<T> {
@@ -31,6 +40,7 @@ export function openMusicLibrary<T>(name: string | null, ready: Promise<T>): Pro
   opened = now;
   // It may still be the one before that is open, so nothing goes into it until this has worked.
   ready.catch(() => (now.name = undefined));
+  for (const listener of listeners) listener(true);
   return ready;
 }
 
@@ -52,7 +62,17 @@ export async function inMusicLibrary<T>(
     await last.ready;
   }
   if (opened && opened.name !== whose) throw new AnotherListener();
-  return invoke<T>(command, args);
+  const result = await invoke<T>(command, args);
+  if (
+    command === "music_set_liked" ||
+    command === "music_add_recent" ||
+    (command.includes("playlist") &&
+      !command.startsWith("music_list_") &&
+      !command.startsWith("music_catalog_"))
+  ) {
+    for (const listener of listeners) listener(false);
+  }
+  return result;
 }
 
 /** What the library of whoever is there holds, and nothing once somebody else is there. */

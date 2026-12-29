@@ -5,6 +5,7 @@ import { useAutoDownload } from "@/lib/auto-download";
 import { runAutoDownloadCheck, useIsRunning } from "@/lib/auto-download/runner";
 import { useT } from "@/lib/i18n";
 import { AutoDownloadAdd } from "./auto-download-add";
+import { AutoDownloadAlertSwitch } from "./auto-download-alert-switch";
 import { AutoDownloadRow } from "./auto-download-row";
 
 export function AutoDownloadButton() {
@@ -83,6 +84,7 @@ export function AutoDownloadModal({ onClose }: { onClose: () => void }) {
         <div className="px-6 pt-5">
           <AutoDownloadAdd />
         </div>
+        <AutoDownloadAlertSwitch />
 
         <div className="min-h-[300px] flex-1 overflow-y-auto px-6 pb-6">
           {list.length === 0 ? (
@@ -111,7 +113,7 @@ function CheckNowButton() {
   return (
     <button
       type="button"
-      onClick={() => void runAutoDownloadCheck(true)}
+      onClick={() => void runAutoDownloadCheck()}
       disabled={running}
       className="flex h-9 shrink-0 items-center gap-2 rounded-lg border border-edge bg-canvas/40 px-3.5 text-[12.5px] font-medium text-ink-muted transition duration-150 hover:border-ink-subtle hover:text-ink active:scale-[0.97] disabled:opacity-60"
     >

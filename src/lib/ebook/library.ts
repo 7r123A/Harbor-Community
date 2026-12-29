@@ -8,6 +8,13 @@ const READ_LATER_KEY = "harbor.ebook.read-later.v1";
 const LEGACY_KEY = "harbor.novel.library.v1";
 const LEGACY_FAVORITES_KEY = "harbor.novel.favorites.v1";
 
+export function replaceEBookLists(library: EBook[], favorites: EBook[], later: EBook[]) {
+  setItemOrThrow(KEY, JSON.stringify(library));
+  setItemOrThrow(FAVORITES_KEY, JSON.stringify(favorites));
+  setItemOrThrow(READ_LATER_KEY, JSON.stringify(later));
+  window.dispatchEvent(new Event("harbor:ebook-library"));
+}
+
 function read(key: string, legacyKey: string): EBook[] {
   try {
     const stored = localStorage.getItem(key) ?? localStorage.getItem(legacyKey) ?? "[]";

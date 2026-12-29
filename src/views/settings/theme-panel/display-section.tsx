@@ -110,7 +110,7 @@ export function AmbienceSection() {
           {settings.screensaverStyle === "dark" && (
             <Nested>
               <ToggleRow
-                label={t("Show clock")}
+                label={t("Show clock on black screen")}
                 sub={t("Show the time while the dark screensaver is active.")}
                 value={settings.screensaverDarkClock}
                 onChange={(v) => update({ screensaverDarkClock: v })}

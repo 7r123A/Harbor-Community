@@ -68,6 +68,15 @@ export function trackEvent(id: string, kind: EventKind, meta?: ProfileSnapshot, 
   notify();
 }
 
+export function replaceDiscoverEvents(events: DiscoverStore["events"]) {
+  const next = events.slice(-MAX_EVENTS);
+  const store = { events: next, affinity: buildAffinity(next, Date.now()) };
+  durableSetItem(KEY, JSON.stringify(store));
+  mem = store;
+  affinityDirty = false;
+  notify();
+}
+
 export function getStore(): DiscoverStore {
   flushAffinity();
   return mem;

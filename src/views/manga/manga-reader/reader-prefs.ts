@@ -14,7 +14,7 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   navPos: "stack-br",
   doubleGap: 0,
   smartSpreads: true,
-  singleCover: false,
+  singleCover: true,
   flipSound: true,
   focusMode: false,
   cropBorders: false,
@@ -23,11 +23,26 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   enablePageDownload: false,
 };
 
+const SINGLE_COVER_MIGRATION_KEY = "harbor.manga.reader.singleCoverDefault.v1";
+
 export function loadPrefs(key = PREFS_KEY): ReaderPrefs {
   try {
-    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(key) || "{}") };
+    const raw = localStorage.getItem(key);
+    const stored = raw ? JSON.parse(raw) : null;
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return { ...DEFAULT_PREFS };
+    // The old default paired the first page with page 2, shifting every
+    // spread before the first wide page. Migrate that saved default once.
+    const migrationKey = `${SINGLE_COVER_MIGRATION_KEY}:${key}`;
+    if (localStorage.getItem(migrationKey) !== "1") {
+      localStorage.setItem(migrationKey, "1");
+      if (stored.singleCover === false) {
+        stored.singleCover = true;
+        localStorage.setItem(key, JSON.stringify(stored));
+      }
+    }
+    return { ...DEFAULT_PREFS, ...stored };
   } catch {
-    return DEFAULT_PREFS;
+    return { ...DEFAULT_PREFS };
   }
 }
 

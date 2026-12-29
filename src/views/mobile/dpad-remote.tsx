@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Monitor, Volume2, VolumeX } from "lucide-react";
-import type { RemoteNavKey, RemoteSnapshot } from "@/lib/remote/protocol";
+import { asksBeforeBack, type RemoteNavKey, type RemoteSnapshot } from "@/lib/remote/protocol";
+import { useVolumeSteps } from "@/lib/remote/volume-step";
 import { SERVICES } from "@/lib/providers/streaming";
 import type { StreamingService } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
@@ -64,6 +65,9 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
   const t = useT();
   const { sendCommand, snapshot, connected } = useMobileRemote();
   const nav = (key: RemoteNavKey) => sendCommand({ action: "nav", key });
+  const stepVolume = useVolumeSteps(snapshot, sendCommand);
+  // The volume of a cast device cannot be reached from here.
+  const casting = snapshot.target.kind === "cast";
   const playing = snapshot.playing && !snapshot.idle;
   const watching = !!snapshot.mediaId && !snapshot.idle;
   const pagerRef = useRef<HTMLDivElement>(null);
@@ -259,14 +263,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
               color: pressed === dir ? "var(--color-accent)" : undefined,
             }}
           >
-            <img
-              src="/remote-icons/up.png"
-              alt=""
-              aria-hidden
-              draggable={false}
-              className="object-contain"
-              style={{ width: 34, height: 34, transform: `rotate(${rotate}deg)` }}
-            />
+            <RemoteIcon name="up" size={34} transform={`rotate(${rotate}deg)`} />
           </span>
         ))}
 
@@ -322,7 +319,10 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
       >
         <Pane>
           <div className="flex w-full justify-around">
-            <Circle label={t("Back")} onPress={() => (watching ? setConfirm("back") : nav("back"))}>
+            <Circle
+              label={t("Back")}
+              onPress={() => (asksBeforeBack(snapshot) ? setConfirm("back") : nav("back"))}
+            >
               <RemoteIcon name="back" size={26} />
             </Circle>
             <Circle
@@ -363,26 +363,19 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
                 sendCommand({ action: "seek", positionSec: snapshot.positionSec + 10 })
               }
             >
-              <RemoteIcon name="previous" size={26} flip />
+              <RemoteIcon name="previous" size={26} transform="scaleX(-1)" />
             </Circle>
           </div>
         </Pane>
 
         <Pane>
           <div className="flex w-full justify-around">
-            <Circle
-              label={t("Volume down")}
-              onPress={() =>
-                sendCommand({
-                  action: "setVolume",
-                  volume: Math.max(0, (snapshot.volume ?? 1) - 0.1),
-                })
-              }
-            >
+            <Circle label={t("Volume down")} disabled={casting} onPress={() => stepVolume(-0.1)}>
               <VolumeX size={26} strokeWidth={2.2} />
             </Circle>
             <Circle
               label={t("Mute")}
+              disabled={casting}
               onPress={() => sendCommand({ action: "setMuted", muted: !snapshot.muted })}
             >
               {snapshot.muted ? (
@@ -391,15 +384,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
                 <Volume2 size={26} strokeWidth={2.2} />
               )}
             </Circle>
-            <Circle
-              label={t("Volume up")}
-              onPress={() =>
-                sendCommand({
-                  action: "setVolume",
-                  volume: Math.min(1, (snapshot.volume ?? 1) + 0.1),
-                })
-              }
-            >
+            <Circle label={t("Volume up")} disabled={casting} onPress={() => stepVolume(0.1)}>
               <Volume2 size={26} strokeWidth={2.2} />
             </Circle>
           </div>
@@ -476,23 +461,35 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
   );
 }
 
-function RemoteIcon({
+/* The pictures are white, so they are used as a mask and take the text colour of the button. */
+export function RemoteIcon({
   name,
   size = 22,
-  flip = false,
+  transform,
 }: {
   name: string;
   size?: number;
-  flip?: boolean;
+  transform?: string;
 }) {
+  const mask = `url("/remote-icons/${name}.png")`;
   return (
-    <img
-      src={`/remote-icons/${name}.png`}
-      alt=""
+    <span
       aria-hidden
-      draggable={false}
-      style={{ width: size, height: size, transform: flip ? "scaleX(-1)" : undefined }}
-      className="object-contain"
+      className="block shrink-0"
+      style={{
+        width: size,
+        height: size,
+        transform,
+        backgroundColor: "currentColor",
+        maskImage: mask,
+        WebkitMaskImage: mask,
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+        maskPosition: "center",
+        WebkitMaskPosition: "center",
+      }}
     />
   );
 }
@@ -532,11 +529,13 @@ function Circle({
   label,
   onPress,
   big,
+  disabled,
   children,
 }: {
   label: string;
   onPress: () => void;
   big?: boolean;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -544,7 +543,8 @@ function Circle({
       type="button"
       aria-label={label}
       onClick={onPress}
-      className={`flex items-center justify-center rounded-full transition-transform duration-100 active:scale-90 ${
+      disabled={disabled}
+      className={`flex items-center justify-center rounded-full transition-transform duration-100 active:scale-90 disabled:opacity-40 disabled:active:scale-100 ${
         big
           ? "h-[64px] w-[64px] bg-accent text-canvas shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55)]"
           : "h-[54px] w-[54px] bg-elevated/60 text-ink ring-1 ring-edge-soft/50"

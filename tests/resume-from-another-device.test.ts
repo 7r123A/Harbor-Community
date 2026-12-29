@@ -4,6 +4,7 @@ import test from "node:test";
 import { getEpisodeProgress } from "../src/lib/episode-progress.ts";
 import { setManualWatched } from "../src/lib/manual-watched.ts";
 import { adoptRemoteResume, readResumeEntry, saveResumeMs } from "../src/lib/resume.ts";
+import { stoppedAt, type LibraryItem } from "../src/lib/stremio.ts";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-01-10T10:00:00Z");
@@ -41,4 +42,29 @@ test("an older place does not replace the one from here", () => {
   adoptRemoteResume("tt92", 5 * MIN, LONG_AGO);
   adoptRemoteResume("tt92", 5 * MIN, Number.NaN);
   assert.equal(readResumeEntry("tt92")?.ms, 30 * MIN);
+});
+
+test("editing a Stremio library entry does not make its place newer", () => {
+  const item = (lastWatched: string | undefined, _mtime: unknown) =>
+    ({ _id: "tt95", type: "movie", state: { lastWatched }, _mtime }) as unknown as LibraryItem;
+  const iso = (t: number) => new Date(t).toISOString();
+  assert.equal(stoppedAt(item(iso(LONG_AGO), iso(NOW))), LONG_AGO);
+  assert.equal(stoppedAt(item(undefined, iso(NOW))), NOW);
+  assert.equal(stoppedAt(item("", NOW)), NOW);
+  assert.ok(Number.isNaN(stoppedAt(item(undefined, undefined))));
+
+  // Stopped here at 80 min yesterday. The entry was edited today, its place is three days old.
+  saveResumeMs(
+    "tt95",
+    80 * MIN,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    NOW - 24 * 60 * MIN,
+  );
+  adoptRemoteResume("tt95", 20 * MIN, stoppedAt(item(iso(LONG_AGO), iso(NOW))));
+  assert.equal(readResumeEntry("tt95")?.ms, 80 * MIN);
 });

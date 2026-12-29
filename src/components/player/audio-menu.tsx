@@ -31,6 +31,8 @@ type Props = {
   delaySec: number;
   engine: "html5" | "mpv";
   onSelect: (id: string) => void;
+  /** Forgets the remembered audio choice for this show and returns to usual preferences. */
+  onForget?: () => void;
   onDelay: (sec: number) => void;
   onOpenChange?: (open: boolean) => void;
   useOverlayPopup?: boolean;
@@ -274,6 +276,19 @@ function MenuBody(props: Props & ExternalAudioProps & { onClose: () => void }) {
               onClose();
             }}
           />
+        )}
+        {props.onForget && tracks.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              props.onForget?.();
+              onClose();
+            }}
+            className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[12.5px] font-medium text-ink-muted transition-colors hover:bg-canvas/55 hover:text-ink"
+          >
+            <RotateCcw size={13} strokeWidth={2.2} className="shrink-0" />
+            {t("Use my usual audio for this show")}
+          </button>
         )}
         {external && <AddAudioButton job={external.job} onAction={external.onAction} />}
       </div>

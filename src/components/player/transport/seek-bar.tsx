@@ -5,6 +5,7 @@ import {
   usePlaybackPositionGated,
   usePlaybackBufferedGated,
   usePlaybackDownloadedGated,
+  usePlaybackFullyCachedGated,
   setSeekHovering,
 } from "@/lib/player/playback-clock";
 import { BUFFER_PAD_SEC, useTrickplayState } from "@/lib/trickplay";
@@ -13,6 +14,7 @@ import { useSeekrState } from "@/lib/seekr";
 import { useSkipSegmentsView } from "@/lib/skip-intro/segment-store";
 import { ChapterLabel, ThumbPreview } from "@/components/player/thumb-preview";
 import { SeekBarVisual } from "./seek-bar-visual";
+import { useSeekDrag } from "./use-seek-drag";
 import { useHoverExitGuard } from "./use-hover-exit-guard";
 import { fmtTime } from "./transport-utils";
 import type { Chapter } from "@/lib/player/bridge";
@@ -37,7 +39,6 @@ export function SeekBar({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const [scrub, setScrub] = useState<number | null>(null);
   const [pending, setPending] = useState<number | null>(null);
   const [overDot, setOverDot] = useState(false);
   const pendingAtRef = useRef<number | null>(null);
@@ -51,11 +52,38 @@ export function SeekBar({
   const position = usePlaybackPositionGated(active || jumpMarks);
   const buffered = usePlaybackBufferedGated(active);
   const downloaded = usePlaybackDownloadedGated(active);
+  const fullyCached = usePlaybackFullyCachedGated(active);
   const dur = durationSec || 1;
+  const fromEvent = (clientX: number): number => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r?.width) return 0;
+    return Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * dur;
+  };
+  const onLeave = useCallback(() => {
+    setHover(null);
+    setOverDot(false);
+  }, []);
+  const commitSeek = (time: number) => {
+    setPending(time);
+    pendingAtRef.current = Date.now();
+    onSeek(time);
+  };
+  const { scrub, handlers } = useSeekDrag(fromEvent, commitSeek, {
+    start: () => {
+      setPending(null);
+      pendingAtRef.current = null;
+    },
+    hover: (x, time) => {
+      setHover(time);
+      const r = ref.current?.getBoundingClientRect();
+      if (r?.width)
+        setOverDot(Math.abs(x - r.left - (positionRef.current / dur) * r.width) <= baseDot / 2 + 8);
+    },
+    leave: onLeave,
+  });
   const value = scrub ?? pending ?? position;
   const pct = Math.max(0, Math.min(1, value / dur)) * 100;
   const cacheFill = Math.max(0, Math.min(1, (position + buffered) / dur));
-  const fullyCached = downloaded >= 0.999;
   const bufferedPct = useMemo(
     () =>
       fullyCached || settings.seekBarFill === false ? 0 : Math.max(cacheFill, downloaded) * 100,
@@ -105,12 +133,6 @@ export function SeekBar({
     [skipSegments, durationSec, dur],
   );
 
-  const clearInteraction = () => {
-    setScrub(null);
-    setHover(null);
-    setOverDot(false);
-  };
-
   useEffect(() => {
     setSeekHovering(hover != null || scrub != null);
   }, [hover, scrub]);
@@ -118,21 +140,6 @@ export function SeekBar({
   useEffect(() => {
     positionRef.current = position;
   }, [position]);
-  useEffect(() => {
-    const clearInterruptedInteraction = () => {
-      setScrub(null);
-      setHover(null);
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== "visible") clearInterruptedInteraction();
-    };
-    window.addEventListener("blur", clearInterruptedInteraction);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.removeEventListener("blur", clearInterruptedInteraction);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, []);
   useEffect(() => {
     if (pending == null) return;
     let frameId: number;
@@ -151,69 +158,19 @@ export function SeekBar({
     return () => cancelAnimationFrame(frameId);
   }, [pending]);
 
-  const fromEvent = (clientX: number): number => {
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return 0;
-    const x = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-    return x * dur;
-  };
-
-  const onMove = (e: React.PointerEvent) => {
-    setHover(fromEvent(e.clientX));
-    if (scrub != null) setScrub(fromEvent(e.clientX));
-    const r = ref.current?.getBoundingClientRect();
-    if (r && r.width > 0) {
-      const pointerX = e.clientX - r.left;
-      const dotX = (positionRef.current / dur) * r.width;
-      setOverDot(Math.abs(pointerX - dotX) <= baseDot / 2 + 8);
-    }
-  };
-  const onLeave = useCallback(() => {
-    setHover(null);
-    setOverDot(false);
-  }, []);
   const hoverGuardRef = useRef(false);
   hoverGuardRef.current = hover != null && scrub == null;
   useHoverExitGuard(ref, hoverGuardRef, onLeave);
-  const onCancel = () => clearInteraction();
-  const onDown = (e: React.PointerEvent) => {
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
-    setPending(null);
-    pendingAtRef.current = null;
-    setScrub(fromEvent(e.clientX));
-  };
-  const onUp = (e: React.PointerEvent) => {
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
-    if (scrub != null) {
-      onSeek(scrub);
-      setPending(scrub);
-      pendingAtRef.current = Date.now();
-    }
-    setScrub(null);
-  };
-
   return (
     <div dir="ltr" className="pointer-events-auto group/seek relative h-12">
       <div
         ref={ref}
         data-player-seekbar
-        onPointerMove={onMove}
-        onPointerLeave={onLeave}
-        onPointerDown={onDown}
-        onPointerUp={onUp}
-        onPointerCancel={onCancel}
+        {...handlers}
         onClick={(e) => {
-          if (e.isTrusted) return;
-          const seek = fromEvent(e.clientX);
-          setPending(seek);
-          pendingAtRef.current = Date.now();
-          onSeek(seek);
+          if (!e.isTrusted) commitSeek(fromEvent(e.clientX));
         }}
-        className="absolute inset-x-0 top-1/2 -translate-y-1/2 cursor-pointer"
+        className="absolute inset-0 flex cursor-pointer items-center"
       >
         <SeekBarVisual
           settings={settings}

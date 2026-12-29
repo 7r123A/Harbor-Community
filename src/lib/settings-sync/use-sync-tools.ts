@@ -79,8 +79,8 @@ export function syncStatusText({ enabled, status }: Pick<SyncTools, "enabled" | 
   if (status.phase === "off" || status.phase === "signed-out" || status.phase === "no-refresh") {
     return "Sign in to your Harbor account to sync.";
   }
-  if (status.lastError) return "Could not reach Harbor. Your changes are kept and sync later.";
   if (status.tooLarge) return "Some lists are too long to sync. They stay on this device.";
+  if (status.lastError) return "Could not reach Harbor. Your changes are kept and sync later.";
   if (status.phase !== "idle" || status.queued > 0) return "Syncing…";
   return "Up to date";
 }

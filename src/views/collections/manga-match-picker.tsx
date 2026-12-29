@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Search, X } from "lucide-react";
 import { TvMenuKeys } from "@/components/tv-modal-close";
+import { useEscape } from "@/components/modal-shell";
 import { useT } from "@/lib/i18n";
 import { CoverImg } from "@/components/cover-img";
 import { searchMangaEverywhereExhaustive } from "@/lib/manga/api";
 import { activeMangaProvider, activeMangaSource, hasAnyMangaSource } from "@/lib/manga/sources";
+import { useCloseOnBack } from "@/lib/use-close-on-back";
 import type { MangaSummary } from "@/lib/manga/model";
 import type { MangaTag } from "@/lib/manga/types";
 
@@ -36,6 +38,8 @@ export function MangaMatchPicker({
   onClose: () => void;
 }) {
   const t = useT();
+  useCloseOnBack(true, onClose);
+  useEscape(onClose);
   const hasSource = useMemo(() => hasAnyMangaSource(), []);
   const [query, setQuery] = useState(name);
   const [debounced, setDebounced] = useState(name);

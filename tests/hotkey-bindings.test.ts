@@ -6,6 +6,7 @@ import {
   HOTKEYS,
   HOTKEY_OFF,
   bindingsOverlap,
+  createHotkeyMatcher,
   effectiveBinding,
   eventToBinding,
   eventToUnshiftedBinding,
@@ -28,6 +29,22 @@ function key(k: string, init: Partial<KeyboardEvent> = {}): KeyboardEvent {
     ...init,
   } as KeyboardEvent;
 }
+
+test("keyless WebView events cannot activate a shortcut or match an unbound action", () => {
+  for (const value of [undefined, null, "", 229]) {
+    const event = key("k", { key: value as string, shiftKey: true });
+    assert.equal(eventToBinding(event), null);
+    assert.equal(eventToUnshiftedBinding(event), null);
+    for (const scope of ["Global", "Player"] as const) {
+      assert.equal(findHotkeyMatch(event, {}, scope), null);
+      const match = createHotkeyMatcher(event, { globalSearchOverlay: HOTKEY_OFF }, scope);
+      assert.equal(
+        HOTKEYS.some(({ id }) => match(id)),
+        false,
+      );
+    }
+  }
+});
 
 test("remote arrows respect overrides, scope and modified seek steps", () => {
   const right = key("ArrowRight");

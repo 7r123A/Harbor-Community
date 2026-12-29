@@ -437,3 +437,10 @@ export function useTeamSchedule(team: { leagueKey: string; id: string } | null, 
 
   return { games, loading };
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === STORAGE_KEY) {
+      notify();
+    }
+  });

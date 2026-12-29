@@ -744,3 +744,11 @@ if (typeof window !== "undefined") {
     for (const s of subs) s();
   });
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === storeKey()) {
+      memoryFallback = null;
+      subs.forEach((fn) => fn());
+    }
+  });

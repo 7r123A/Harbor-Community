@@ -1,4 +1,5 @@
 import { Minimize2 } from "./icons";
+import { isWindowsDesktop } from "@/lib/platform";
 import { useSettings } from "@/lib/settings";
 import { ToggleRow } from "./shared";
 import { SettingGroup } from "./kit";
@@ -46,6 +47,16 @@ export function TrayRow() {
         value={settings.pauseUnfocused}
         onChange={(pauseUnfocused) => update({ pauseUnfocused })}
       />
+      {isWindowsDesktop() && (
+        <ToggleRow
+          label={t("Media keys start a paused video in the background")}
+          sub={t(
+            "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.",
+          )}
+          value={settings.mediaKeysInBackground}
+          onChange={(mediaKeysInBackground) => update({ mediaKeysInBackground })}
+        />
+      )}
     </SettingGroup>
   );
 }

@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use crate::http_redirect::same_origin;
-use crate::source_challenge::is_dle_guard_page;
+use crate::source_challenge::{is_dle_guard_page, is_suspended_service};
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Semaphore, SemaphorePermit};
@@ -612,6 +612,8 @@ async fn harbor_fetch_inner(
                         &retry_args,
                         browser.status,
                         browser.content_type.as_deref(),
+                        &browser.body,
+                        None,
                     )
                 {
                     return login_and_retry(app, retry_args, image_generation, request_id).await;
@@ -1052,7 +1054,15 @@ async fn harbor_fetch_inner(
         (res.text().await.unwrap_or_default(), None)
     };
 
-    if !retried && needs_source_login(&retry_args, status, content_type.as_deref()) {
+    if !retried
+        && needs_source_login(
+            &retry_args,
+            status,
+            content_type.as_deref(),
+            &body,
+            response_headers.get("www-authenticate").map(String::as_str),
+        )
+    {
         return login_and_retry(app, retry_args, image_generation, request_id).await;
     }
 
@@ -1071,7 +1081,7 @@ async fn harbor_fetch_inner(
         None
     };
     let challenge_body = challenge_html.as_deref().unwrap_or(&body);
-    let dle_challenge = is_dle_guard_page(challenge_body);
+    let dle_challenge = is_dle_guard_page(challenge_body) && !is_suspended_service(challenge_body);
     let challenged =
         dle_challenge || is_cloudflare_challenge(status, cf_mitigated.as_deref(), challenge_body);
 
@@ -1117,6 +1127,8 @@ async fn harbor_fetch_inner(
                                 &retry_args,
                                 browser.status,
                                 browser.content_type.as_deref(),
+                                &browser.body,
+                                None,
                             )
                         {
                             return login_and_retry(app, retry_args, image_generation, request_id)
@@ -1238,12 +1250,39 @@ fn browser_text_response(
     }
 }
 
+fn needs_source_login(
+    args: &HarborFetchArgs,
+    status: u16,
+    content_type: Option<&str>,
+    body: &str,
+    authenticate: Option<&str>,
+) -> bool {
+    if status != 401
+        || !can_open_solver(args)
+        || !content_type.is_some_and(|kind| kind.to_ascii_lowercase().contains("text/html"))
+        || !browser_request(args).is_some_and(|request| request.allows_navigation())
+        || is_suspended_service(body)
+    {
+        return false;
+    }
 
-fn needs_source_login(args: &HarborFetchArgs, status: u16, content_type: Option<&str>) -> bool {
-    status == 401
-        && can_open_solver(args)
-        && content_type.is_some_and(|kind| kind.to_ascii_lowercase().contains("text/html"))
-        && browser_request(args).is_some_and(|request| request.allows_navigation())
+    // Background requests can receive a hosting provider's HTML error page.
+    // Require a browser authentication prompt or an actual sign-in form.
+    if let Some(scheme) = authenticate.and_then(|value| value.split_ascii_whitespace().next()) {
+        if scheme.eq_ignore_ascii_case("basic") || scheme.eq_ignore_ascii_case("digest") {
+            return true;
+        }
+    }
+    static LOGIN_FORM: OnceLock<regex::Regex> = OnceLock::new();
+    let form = LOGIN_FORM.get_or_init(|| {
+        regex::Regex::new(
+            r#"(?ix)
+            <input\b[^>]*\stype\s*=\s*["']?password\b
+            | <form\b[^>]*\saction\s*=\s*[^>\s]*(?:log-?in|sign-?in)\b"#,
+        )
+        .unwrap()
+    });
+    form.is_match(&body[..body.floor_char_boundary(64 * 1024)])
 }
 
 async fn login_and_retry(
@@ -1474,20 +1513,20 @@ fn is_cloudflare_hard_block(body: &str) -> bool {
 }
 
 fn is_cloudflare_challenge(status: u16, cf_mitigated: Option<&str>, body: &str) -> bool {
-    if is_cloudflare_hard_block(body) {
+    if cf_mitigated != Some("challenge") && !matches!(status, 403 | 503) {
+        return false;
+    }
+    if is_cloudflare_hard_block(body) || is_suspended_service(body) {
         return false;
     }
     if cf_mitigated == Some("challenge") {
         return true;
     }
-    if !matches!(status, 403 | 503) {
-        return false;
-    }
     body.contains("Just a moment")
         || body.contains("cf_chl_opt")
         || body.contains("challenge-form")
         || body.contains("cf-please-wait")
-        || body.contains("challenge-platform")
+        || (body.contains("/cdn-cgi/challenge-platform/") && body.contains("/orchestrate/"))
         || body.contains("Enable JavaScript and cookies to continue")
 }
 
@@ -1766,6 +1805,30 @@ mod tests {
     }
 
     #[test]
+    fn source_errors_do_not_open_verification_windows() {
+        let request: HarborFetchArgs =
+            serde_json::from_str(r#"{"url":"https://example.org/manifest.json"}"#).unwrap();
+        let html = Some("text/html; charset=utf-8");
+        let suspended = "This service has been suspended.";
+        let prompts = |body: &str, auth: Option<&str>| {
+            super::needs_source_login(&request, 401, html, body, auth)
+        };
+        assert!(!prompts(suspended, None));
+        assert!(!prompts(suspended, Some("Basic")));
+        assert!(!prompts("Unauthorized", None));
+        assert!(!prompts("", Some("Bearer")));
+        let passive = "<script src='/cdn-cgi/challenge-platform/scripts/jsd/main.js'></script>";
+        for status in [403, 503] {
+            assert!(!is_cloudflare_challenge(status, None, passive));
+            assert!(!is_cloudflare_challenge(
+                status,
+                Some("challenge"),
+                suspended
+            ));
+        }
+    }
+
+    #[test]
     fn browser_fallback_preserves_safe_text_requests_and_rejects_credentials() {
         let mut request = HarborFetchArgs {
             url: "https://example.org/catalog".into(),
@@ -1785,12 +1848,30 @@ mod tests {
             allow_image_challenge: None,
             return_image_asset: None,
         };
-        assert!(super::needs_source_login(&request, 401, Some("text/html")));
-        assert!(!super::needs_source_login(&request, 200, Some("text/html")));
+        let form = r#"<form><input type="password"></form>"#;
+        let html = Some("text/html");
+        assert!(super::needs_source_login(&request, 401, html, form, None));
+        assert!(super::needs_source_login(
+            &request,
+            401,
+            html,
+            "",
+            Some("Basic realm=\"Reader\"")
+        ));
+        assert!(super::needs_source_login(
+            &request,
+            401,
+            html,
+            "<form action='/sign-in'>",
+            None,
+        ));
+        assert!(!super::needs_source_login(&request, 200, html, form, None));
         assert!(!super::needs_source_login(
             &request,
             401,
-            Some("application/json")
+            Some("application/json"),
+            form,
+            None,
         ));
         assert!(super::can_browser_fallback(&request));
         request.headers = Some(HashMap::from([("Accept".into(), "text/html".into())]));

@@ -8,10 +8,11 @@ type WithUrl = { url: string };
 export type PluginStoreApi<P extends WithId, R extends WithUrl> = {
   subscribe: (cb: () => void) => () => void;
   pluginsSync: () => P[];
+  loaded: () => boolean;
   loadPlugins: () => Promise<P[]>;
   savePlugin: (p: P) => Promise<void>;
   deletePlugin: (id: string) => Promise<void>;
-  loadRepos: () => Promise<R[]>;
+  loadRepos: (strict?: boolean) => Promise<R[]>;
   saveRepo: (r: R) => Promise<void>;
   deleteRepo: (url: string) => Promise<void>;
 };
@@ -122,6 +123,7 @@ export function createPluginStore<P extends WithId, R extends WithUrl = WithUrl>
       };
     },
     pluginsSync,
+    loaded: () => cache !== null,
     loadPlugins() {
       if (loading) return loading;
       const startedAt = generation;
@@ -155,7 +157,8 @@ export function createPluginStore<P extends WithId, R extends WithUrl = WithUrl>
       cache = pluginsSync().filter((x) => x.id !== id);
       notify();
     },
-    async loadRepos() {
+    async loadRepos(strict) {
+      if (strict) return readAll<R>(REPO_STORE);
       try {
         return await readAll<R>(REPO_STORE);
       } catch {

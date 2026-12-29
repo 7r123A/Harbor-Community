@@ -78,8 +78,14 @@ async function classifyFailure(client: ReturnType<typeof configClient>): Promise
 }
 
 export async function listSources(config: ServerConfig): Promise<SuwayomiSource[]> {
+  return (await listSourcesWithCount(config)).sources;
+}
+
+export async function listSourcesWithCount(config: ServerConfig) {
   const client = configClient(config);
-  return visibleSuwayomiSources(await loadSources(client, await pickTransport(client)));
+  const all = await loadSources(client, await pickTransport(client));
+  const sources = visibleSuwayomiSources(all);
+  return { sources, hiddenCount: all.length - sources.length };
 }
 
 function mapPage(config: ServerConfig, sourceId: string, res: RestPage): SuwayomiPage {

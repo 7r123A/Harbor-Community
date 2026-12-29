@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups":
+    "Показывать уведомления при паузе и возобновлении воспроизведения",
+  "Hidden by the adult content filter · {count}": "Скрыто фильтром контента для взрослых · {count}",
   "View on Harbor": "Открыть в Harbor",
   "View Episode on Harbor": "Открыть серию в Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -850,6 +853,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Этот пульт не сопряжён. Снова отсканируйте QR-код в настройках Harbor на компьютере.",
   "Pair {name} with this Harbor?": "Сопрячь {name} с этим Harbor?",
+  "Open Harbor to see the code.": "Откройте Harbor, чтобы увидеть код.",
   "Type this code on that computer. Only pair computers you trust.":
     "Введите этот код на том компьютере. Сопрягайте только компьютеры, которым доверяете.",
   "Another computer": "Другой компьютер",
@@ -1002,6 +1006,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Открыть Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Отсканируйте код телефоном или откройте адрес и введите код.",
+  "Toggle Discord Rich Presence": "Переключить расширенный статус Discord",
+  "Turn Discord Rich Presence on or off.": "Включить или выключить расширенный статус Discord.",
+  Presence: "Присутствие",
+  "Toggle playback presence": "Переключить присутствие воспроизведения",
+  "Turn playback presence on or off.": "Включить или выключить присутствие воспроизведения.",
+  "Toggle music presence": "Переключить присутствие музыки",
+  "Turn music presence on or off.": "Включить или выключить присутствие музыки.",
+  "Toggle reading presence": "Переключить присутствие чтения",
+  "Turn reading presence on or off.": "Включить или выключить присутствие чтения.",
+  "Playback presence": "Присутствие воспроизведения",
+  "Music presence": "Присутствие музыки",
+  "Reading presence": "Присутствие чтения",
 };
 
 export default settingsRefinements;

@@ -224,6 +224,10 @@ const personalization: Record<string, string> = {
   "Pattern (e.g. \\bremux\\b)": "Desen (ör. \\bremux\\b)",
   "Pause when minimized": "Küçültülünce duraklat",
   "Pause when unfocused": "Odak kaybolunca duraklat",
+  "Media keys start a paused video in the background":
+    "Medya tuşları arka planda duraklatılmış videoyu başlatır",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Kapalıyken, bir videoyu duraklatıp başka bir pencereye geçtiğinde medya tuşları diğer uygulamalarına geçer. Harbor'daki müzik bu tuşları her zaman kullanır.",
   "Pausing after {n} more": "{n} bölüm daha sonra duraklatılacak",
   "Pausing in {time}": "{time} sonra duraklatılacak",
   "Pausing when this one ends": "Bu bölüm bitince duraklatılacak",
@@ -1626,6 +1630,8 @@ const personalization: Record<string, string> = {
   "You're modding your own client. Custom JS has full access to your Harbor session. Only paste code you wrote or fully trust.":
     "Kendi istemcinizi değiştiriyorsunuz. Özel JS, Harbor oturumunuza tam erişebilir. Yalnızca yazdığınız veya tamamen güvendiğiniz kodu yapıştırın.",
   "You're on the latest version.": "En son sürümü kullanıyorsunuz.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} yayınlandı, ancak bu cihaz için henüz bir sürümü yok.",
   "You've hidden every catalog that matched.": "Eşleşen tüm katalogları gizlediniz.",
   "You've hidden the one catalog that matched.": "Eşleşen tek kataloğu gizlediniz.",
   "You've sailed these waters dry.": "Bu sularda keşfedecek bir şey kalmadı.",

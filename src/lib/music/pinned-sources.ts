@@ -39,6 +39,15 @@ export function loadPinnedSources(): Promise<void> {
   return loading;
 }
 
+export function pinnedSources() {
+  return new Map(pins ?? []);
+}
+
+export function replacePinnedSources(next: Map<string, PinnedSource>) {
+  pins = new Map([...next].slice(-LIMIT));
+  persist();
+}
+
 function persist(): void {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {

@@ -282,7 +282,7 @@ export function BpSubtitleFind(props: BpSubtitleFindProps) {
   // shell's single listener, and a second one on window fires as well.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.length !== 1 || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key?.length !== 1 || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       setQuery((q) => q + e.key);
     };

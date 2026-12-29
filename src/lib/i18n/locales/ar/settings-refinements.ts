@@ -1,4 +1,6 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "إظهار إشعارات الإيقاف المؤقت والاستئناف",
+  "Hidden by the adult content filter · {count}": "أخفاها فلتر محتوى البالغين · {count}",
   "View on Harbor": "عرض على Harbor",
   "View Episode on Harbor": "عرض الحلقة على Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -863,6 +865,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "جهاز التحكم هذا غير مقترن. امسح رمز QR في إعدادات Harbor على حاسوبك مرة أخرى.",
   "Pair {name} with this Harbor?": "هل تريد إقران {name} مع Harbor هذا؟",
+  "Open Harbor to see the code.": "افتح Harbor لرؤية الرمز.",
   "Type this code on that computer. Only pair computers you trust.":
     "اكتب هذا الرمز على ذلك الحاسوب. لا تقرن إلا الحواسيب التي تثق بها.",
   "Another computer": "حاسوب آخر",
@@ -1007,6 +1010,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "فتح Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "امسح هذا بهاتفك، أو افتح العنوان وأدخل الرمز.",
+  "Toggle Discord Rich Presence": "تبديل Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "تشغيل Discord Rich Presence أو إيقافه.",
+  Presence: "الحضور",
+  "Toggle playback presence": "تبديل حضور التشغيل",
+  "Turn playback presence on or off.": "تشغيل حضور التشغيل أو إيقافه.",
+  "Toggle music presence": "تبديل حضور الموسيقى",
+  "Turn music presence on or off.": "تشغيل حضور الموسيقى أو إيقافه.",
+  "Toggle reading presence": "تبديل حضور القراءة",
+  "Turn reading presence on or off.": "تشغيل حضور القراءة أو إيقافه.",
+  "Playback presence": "حضور التشغيل",
+  "Music presence": "حضور الموسيقى",
+  "Reading presence": "حضور القراءة",
 };
 
 export default settingsRefinements;

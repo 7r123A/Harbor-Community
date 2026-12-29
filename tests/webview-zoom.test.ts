@@ -81,3 +81,28 @@ test("in a browser the settings zoom the page and leave the webview alone", asyn
   assert.equal(document.getElementById("root")!.style.zoom, "1.25");
   await act(async () => root.unmount());
 });
+
+test("Android phone scale updates the viewport and resetting restores device width", async () => {
+  const viewport = document.createElement("meta");
+  viewport.name = "viewport";
+  viewport.content = "width=device-width, initial-scale=1.0, viewport-fit=cover";
+  document.head.append(viewport);
+  const phone = dom.window as unknown as Record<string, unknown>;
+  phone.__TAURI_INTERNALS__ = {};
+  phone.__TAURI_OS_PLUGIN_INTERNALS__ = { platform: "android" };
+  zooms.length = 0;
+  try {
+    await setWebviewZoom(0.85);
+    assert.match(viewport.content, /initial-scale=0\.85/);
+    await setWebviewZoom(1.25);
+    assert.match(viewport.content, /initial-scale=1\.25/);
+    assert.doesNotMatch(viewport.content, /width=device-width/);
+    await setWebviewZoom(1);
+    assert.equal(viewport.content, "width=device-width, initial-scale=1.0, viewport-fit=cover");
+    assert.deepEqual(zooms, []);
+  } finally {
+    viewport.remove();
+    delete phone.__TAURI_OS_PLUGIN_INTERNALS__;
+    delete phone.__TAURI_INTERNALS__;
+  }
+});

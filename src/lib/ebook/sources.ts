@@ -69,7 +69,7 @@ function write(sources: EBookSource[]): boolean {
   return saved;
 }
 
-function sourceId(kind: EBookSource["kind"], location: string): string {
+export function sourceId(kind: EBookSource["kind"], location: string): string {
   let hash = 2166136261;
   for (const char of location) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return `${kind}:${(hash >>> 0).toString(36)}`;

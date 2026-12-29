@@ -360,6 +360,10 @@ export default {
   "` or Esc to close": "बंद करने के लिए ` या Esc दबाएँ",
   "Download preparation timed out. Choose another source.":
     "डाउनलोड तैयार करने का समय खत्म हो गया। दूसरा स्रोत चुनें।",
+  "This entry only opens the page of a title. Choose another source.":
+    "यह प्रविष्टि केवल किसी शीर्षक का पेज खोलती है। कोई दूसरा स्रोत चुनें।",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "यह स्रोत वेबसाइट खोलता है और इसे यहाँ चलाया नहीं जा सकता। दूसरा स्रोत चुनें।",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "यह स्रोत वेबसाइट खोलता है और इसे डाउनलोड नहीं किया जा सकता। दूसरा स्रोत चुनें।",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -385,6 +389,10 @@ export default {
   "Turn off pre-download notifications": "प्री-डाउनलोड के नोटिफ़िकेशन बंद करें",
   "Turn on pre-download notifications": "प्री-डाउनलोड के नोटिफ़िकेशन चालू करें",
   "Toggle off and on to retry": "फिर कोशिश करने के लिए बंद करके चालू करें",
+  "Tell me when an episode is ready?": "एपिसोड तैयार होने पर बताएं?",
+  "New episodes ready to watch: {count}": "देखने के लिए तैयार नए एपिसोड: {count}",
+  "Could not be downloaded: {episodes}": "डाउनलोड नहीं हो सका: {episodes}",
+  "{episode} is ready to watch": "{episode} देखने के लिए तैयार है",
   "Download completed": "डाउनलोड पूरा हुआ",
   "Download queued · {pct}%": "डाउनलोड क्यू में है · {pct}%",
   "Searching in the background": "बैकग्राउंड में खोज जारी है",
@@ -1934,6 +1942,7 @@ export default {
     "Spotify ट्रैक, एल्बम, कलाकार या प्लेलिस्ट का लिंक पेस्ट करें। हो सकता है कि सिर्फ़ प्रीव्यू चले।",
   "Check the link and try again.": "लिंक जाँचकर फिर कोशिश करें।",
   "Load player": "प्लेयर लोड करें",
+  "Open this link on your phone or computer.": "यह लिंक अपने फ़ोन या कंप्यूटर पर खोलें।",
   "Could not open link.": "लिंक नहीं खुल सका।",
   "music.habit.onRepeat": "बार-बार सुने गए",
   "music.habit.onRepeat.subtitle": "जिन कलाकारों को आप बार-बार सुनते हैं",

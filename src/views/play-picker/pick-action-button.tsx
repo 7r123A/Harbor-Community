@@ -2,12 +2,14 @@ import { Check, Download, ExternalLink, Loader2 } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
 import type { DebridStore } from "@/lib/debrid/types";
 import { useT } from "@/lib/i18n";
+import { opensPage, pageLabel } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { directStreamAvailable } from "@/lib/torrent/stremio-stream";
 import { anyStreamCached, hasUncachedMarker } from "./picker-utils";
 
 export type PickAction = {
-  externalOnly: boolean;
+  /** Set when the entry only opens a page. */
+  pageLabel: string | null;
   isCached: boolean;
   queueTarget: DebridStore | undefined;
   canStream: boolean;
@@ -25,7 +27,7 @@ export function pickAction(
     anyStreamCached(stream) ||
     isPreviouslyPlayed;
   return {
-    externalOnly: !stream.url && !stream.infoHash && !!stream.externalUrl,
+    pageLabel: opensPage(stream) ? pageLabel(stream) : null,
     isCached,
     queueTarget: debrids.find((d) => d.queueCache),
     canStream: !isCached && directStreamAvailable(stream),
@@ -48,8 +50,8 @@ export function PickActionButton({
   inSession: boolean;
 }) {
   const t = useT();
-  const { externalOnly, isCached, queueTarget, canStream } = action;
-  if (externalOnly) {
+  const { pageLabel: page, isCached, queueTarget, canStream } = action;
+  if (page) {
     return (
       <button
         data-tv-initial-focus=""
@@ -57,7 +59,7 @@ export function PickActionButton({
         className="group flex h-14 items-center gap-3 rounded-full border border-ink/30 bg-ink/[0.04] px-7 text-[14.5px] font-semibold tracking-[0.04em] text-ink transition-[transform,background-color,opacity] duration-200 hover:scale-[1.02] hover:bg-ink/[0.08] active:scale-[0.98]"
       >
         <ExternalLink size={18} strokeWidth={2.2} />
-        {t("Open in browser")}
+        {t(page)}
       </button>
     );
   }

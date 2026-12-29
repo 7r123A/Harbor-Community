@@ -1,4 +1,10 @@
 const pickerWords: Record<string, string> = {
+  "Service suspended": "서비스 정지됨",
+  "Invalid add-on response": "잘못된 애드온 응답",
+  "Too many requests": "요청이 너무 많습니다",
+  "Last stream error — {reason}": "최근 스트림 오류 — {reason}",
+  "Last catalog error — {reason}": "최근 카탈로그 오류 — {reason}",
+  "Last metadata error — {reason}": "최근 메타데이터 오류 — {reason}",
   "A source couldn't be reached": "소스 하나에 연결할 수 없습니다",
   "{n} sources couldn't be reached": "소스 {n}개에 연결할 수 없습니다",
   "No source played": "재생된 소스가 없습니다",

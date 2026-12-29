@@ -21,6 +21,7 @@ import {
   type MangaSourceKind,
 } from "@/lib/manga/sources";
 import { CARD, INPUT, PRIMARY_BTN } from "./manga-sources-panel/shared";
+import { MangaFilterNotice } from "./manga-filter-notice";
 import { ExtensionsSection } from "./manga-sources-panel/extensions-section";
 import { PluginGuide } from "./manga-sources-panel/plugin-guide";
 import { SetupGuide } from "./manga-sources-panel/setup-guide";
@@ -364,6 +365,7 @@ export function MangaSourcesView({
         </p>
       </div>
 
+      <MangaFilterNotice />
       {customs.length > 0 && (
         <div className="flex flex-col gap-3">
           <SectionLabel>{t("Your sources")}</SectionLabel>

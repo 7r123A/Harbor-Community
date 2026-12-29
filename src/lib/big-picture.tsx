@@ -15,7 +15,8 @@ export type BigPictureRoute =
   | { kind: "discover" }
   | { kind: "search" }
   | { kind: "library" }
-  | { kind: "detail"; metaId: string }
+  /** `videoId` is the episode a link names. */
+  | { kind: "detail"; metaId: string; videoId?: string }
   | { kind: "person"; personId: number; name: string }
   | { kind: "collection"; collectionId: number; name: string; image: string | null }
   | { kind: "collections" }
@@ -137,7 +138,8 @@ export function goBigPictureTab(kind: BigPictureTabKind): void {
 }
 
 export function routeKey(route: BigPictureRoute): string {
-  if (route.kind === "detail") return `detail:${route.metaId}`;
+  if (route.kind === "detail")
+    return `detail:${route.metaId}${route.videoId ? `:${route.videoId}` : ""}`;
   if (route.kind === "person") return `person:${route.personId}`;
   if (route.kind === "collection") return `collection:${route.collectionId}`;
   if (route.kind === "tmdb-collection") return `tmdb-collection:${route.collectionId}`;

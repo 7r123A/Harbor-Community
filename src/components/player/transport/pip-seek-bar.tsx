@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { useSeekDrag } from "./use-seek-drag";
 import { usePlaybackPosition, usePlaybackBuffered } from "@/lib/player/playback-clock";
 
 export function PipSeekBar({
@@ -9,34 +10,20 @@ export function PipSeekBar({
   onSeek: (s: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [scrub, setScrub] = useState<number | null>(null);
   const position = usePlaybackPosition();
   const buffered = usePlaybackBuffered();
   const dur = durationSec || 1;
-  const value = scrub ?? position;
-  const pct = Math.max(0, Math.min(1, value / dur)) * 100;
-  const bufferedPct = Math.max(0, Math.min(1, (position + buffered) / dur)) * 100;
-
   const fromEvent = (clientX: number): number => {
     const r = ref.current?.getBoundingClientRect();
-    if (!r) return 0;
+    if (!r?.width) return 0;
     const x = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
     return x * dur;
   };
 
-  const onMove = (e: React.PointerEvent) => {
-    if (scrub != null) setScrub(fromEvent(e.clientX));
-  };
-  const onDown = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setScrub(fromEvent(e.clientX));
-  };
-  const onUp = (e: React.PointerEvent) => {
-    e.currentTarget.releasePointerCapture(e.pointerId);
-    if (scrub != null) onSeek(scrub);
-    setScrub(null);
-  };
+  const { scrub, handlers } = useSeekDrag(fromEvent, onSeek);
+  const value = scrub ?? position;
+  const pct = Math.max(0, Math.min(1, value / dur)) * 100;
+  const bufferedPct = Math.max(0, Math.min(1, (position + buffered) / dur)) * 100;
 
   return (
     <div
@@ -47,10 +34,12 @@ export function PipSeekBar({
     >
       <div
         ref={ref}
-        onPointerMove={onMove}
-        onPointerDown={onDown}
-        onPointerUp={onUp}
-        className="absolute inset-x-0 top-1/2 -translate-y-1/2 cursor-pointer"
+        {...handlers}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          handlers.onPointerDown(e);
+        }}
+        className="absolute inset-0 flex cursor-pointer items-center"
       >
         <div className="h-[3px] w-full rounded-full bg-white/15 transition-[height] duration-150 group-hover/pipseek:h-[5px]">
           <div className="h-full rounded-full bg-white/28" style={{ width: `${bufferedPct}%` }} />

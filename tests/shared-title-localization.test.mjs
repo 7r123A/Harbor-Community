@@ -49,6 +49,7 @@ function fixture(get = async () => record) {
     },
     "@/lib/metadata-ai-translation": {
       aiPickTmdbTitle: async ({ localized }) => localized,
+      aiPickTmdbOverview: async (text) => text ?? "",
       aiTranslateOverview: async (text) => text,
     },
     "@/lib/localized-text": {

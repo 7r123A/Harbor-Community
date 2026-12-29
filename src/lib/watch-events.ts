@@ -151,5 +151,8 @@ function tell(): void {
 
 if (typeof window !== "undefined") {
   window.addEventListener("harbor:profiles-updated", tell);
+  window.addEventListener("storage", (event) => {
+    if (event.key === storeKey()) tell();
+  });
   window.addEventListener("harbor:watched-changed", tell);
 }

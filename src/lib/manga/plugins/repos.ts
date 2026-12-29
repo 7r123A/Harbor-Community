@@ -22,8 +22,8 @@ export function repoUrlsSync(): string[] {
   return urls ?? [];
 }
 
-export async function loadRepos(): Promise<string[]> {
-  urls = await loadRepoUrls();
+export async function loadRepos(strict = false): Promise<string[]> {
+  urls = await loadRepoUrls(strict);
   notify();
   return urls;
 }

@@ -90,3 +90,12 @@ export function useHiddenEpisodes(metaId: string): Set<string> {
   useSyncExternalStore(subscribeHiddenEpisodes, hiddenEpisodesVersion, hiddenEpisodesVersion);
   return hiddenKeysFor(metaId);
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === KEY) {
+      cache = null;
+      version++;
+      subs.forEach((fn) => fn());
+    }
+  });

@@ -23,6 +23,22 @@ export const PROFILE_SECTIONS = [
   "collections",
   "mangalists",
   "mangafav",
+  "ebooks",
+  "ebookreader",
+  "ebookextensions",
+  "music",
+  "musicprefs",
+  "videolists",
+  "watchstate",
+  "watchqueue",
+  "discovery",
+  "reminders",
+  "livetv",
+  "gameprefs",
+  "gamenotes",
+  "readerprefs",
+  "annotations",
+  "presets",
 ] as const;
 
 export const ACCOUNT_SECTIONS = ["profiles", "watchedby", "devices"] as const;
@@ -77,6 +93,10 @@ export type PushResponse = {
 export type SectionAdapter = {
   /** Account sections (profiles, watchedby) are handed an empty profileId. */
   read: (profileId: string) => unknown;
+  /** A store still applying a remote change must not upload its intermediate state. */
+  canPush?: (profileId: string) => boolean;
+  /** Never seed a blank store, while still allowing the final record to be removed. */
+  hasContent?: (value: unknown) => boolean;
   /** Return false to say the value could not be applied, which withholds its rev so the next pull retries. */
   write: (profileId: string, value: unknown) => void | boolean;
   /** `base` is what this device and the account last agreed on, or null before the first pull. */

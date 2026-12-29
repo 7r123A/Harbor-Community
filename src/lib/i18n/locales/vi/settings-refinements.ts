@@ -1,4 +1,6 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Hiện thông báo khi tạm dừng và tiếp tục phát",
+  "Hidden by the adult content filter · {count}": "Bị ẩn bởi bộ lọc nội dung người lớn · {count}",
   "View on Harbor": "Xem trên Harbor",
   "View Episode on Harbor": "Xem tập trên Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -842,6 +844,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Điều khiển này chưa được ghép nối. Hãy quét lại mã QR trong phần cài đặt Harbor trên máy tính.",
   "Pair {name} with this Harbor?": "Ghép nối {name} với Harbor này?",
+  "Open Harbor to see the code.": "Mở Harbor để xem mã.",
   "Type this code on that computer. Only pair computers you trust.":
     "Nhập mã này trên máy tính đó. Chỉ ghép nối các máy tính bạn tin tưởng.",
   "Another computer": "Máy tính khác",
@@ -989,6 +992,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Mở Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Quét mã này bằng điện thoại, hoặc mở địa chỉ và nhập mã.",
+  "Toggle Discord Rich Presence": "Bật/tắt Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Bật hoặc tắt Discord Rich Presence.",
+  Presence: "Trạng thái",
+  "Toggle playback presence": "Bật/tắt trạng thái phát lại",
+  "Turn playback presence on or off.": "Bật hoặc tắt trạng thái phát lại.",
+  "Toggle music presence": "Bật/tắt trạng thái âm nhạc",
+  "Turn music presence on or off.": "Bật hoặc tắt trạng thái âm nhạc.",
+  "Toggle reading presence": "Bật/tắt trạng thái đọc truyện",
+  "Turn reading presence on or off.": "Bật hoặc tắt trạng thái đọc truyện.",
+  "Playback presence": "Trạng thái phát lại",
+  "Music presence": "Trạng thái âm nhạc",
+  "Reading presence": "Trạng thái đọc truyện",
 };
 
 export default settingsRefinements;

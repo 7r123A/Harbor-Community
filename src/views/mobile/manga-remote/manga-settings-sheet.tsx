@@ -261,7 +261,7 @@ export function MangaSettingsSheet({
   );
 }
 
-function SettingSwitch({
+export function SettingSwitch({
   active,
   label,
   description,
@@ -301,7 +301,7 @@ function SettingSwitch({
   );
 }
 
-function OptionButton({
+export function OptionButton({
   active,
   label,
   onPick,

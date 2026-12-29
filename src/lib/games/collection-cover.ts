@@ -10,7 +10,7 @@ const ACCEPTED = /^image\/(png|jpeg|webp|gif|avif)$/;
 const EVENT = "harbor:game-collection-cover";
 const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-type CoverIndex = Record<string, { file: string; at: number }>;
+type CoverIndex = Record<string, { file: string; at: number; preview?: string }>;
 
 function readIndex(): CoverIndex {
   if (typeof localStorage === "undefined") return {};
@@ -48,6 +48,10 @@ export async function readGameCollectionCover(collectionId: string): Promise<str
   const held = resolved.get(collectionId);
   if (held !== undefined) return held;
   const entry = index[collectionId];
+  if (entry?.preview && /^data:image\/(?:jpeg|webp);base64,/.test(entry.preview)) {
+    resolved.set(collectionId, entry.preview);
+    return entry.preview;
+  }
   if (!entry || !IS_TAURI) {
     resolved.set(collectionId, "");
     return "";
@@ -60,6 +64,16 @@ export async function readGameCollectionCover(collectionId: string): Promise<str
     resolved.set(collectionId, "");
     return "";
   }
+}
+
+export function replaceCollectionPreview(collectionId: string, preview: string | undefined) {
+  const next = { ...index };
+  if (preview) next[collectionId] = { file: "", at: Date.now(), preview };
+  else delete next[collectionId];
+  localStorage.setItem(INDEX_KEY, JSON.stringify(next));
+  index = next;
+  resolved.delete(collectionId);
+  announce(collectionId);
 }
 
 async function shrink(file: File): Promise<Blob> {
@@ -109,7 +123,7 @@ export async function saveGameCollectionCover(collectionId: string, file: File):
 
 export async function clearGameCollectionCover(collectionId: string): Promise<void> {
   const entry = index[collectionId];
-  if (entry && IS_TAURI) {
+  if (entry?.file && IS_TAURI) {
     await remove(entry.file, { baseDir: BaseDirectory.AppData }).catch(() => {});
   }
   const next = { ...index };

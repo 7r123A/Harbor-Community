@@ -62,6 +62,11 @@ export function CharacterFavoritesProvider({ children }: { children: ReactNode }
 
   useEffect(() => {
     setItems(readMap(keyFor(pid)));
+    const refresh = (event: StorageEvent) => {
+      if (event.key === keyFor(pid)) setItems(readMap(keyFor(pid)));
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
   }, [pid]);
 
   const value = useMemo<CharacterFavoritesStore>(

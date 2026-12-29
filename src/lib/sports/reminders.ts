@@ -89,3 +89,11 @@ export function syncSportsReminders(games: SportsGame[]) {
       });
   }
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === KEY) {
+      cache = read();
+      emit();
+    }
+  });

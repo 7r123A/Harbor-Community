@@ -504,6 +504,7 @@ const surfaces: Record<string, string> = {
   "No series found": "Сериалы не найдены",
   "checks periodically": "проверка время от времени",
   "checks any moment": "проверка в любой момент",
+  "waits for the connection": "ожидает подключения",
   "checks in {count}m": "проверка через {count} мин",
   "checks in {count}h": "проверка через {count} ч",
   "checks in {count}d": "проверка через {count} дн.",
@@ -517,6 +518,9 @@ const surfaces: Record<string, string> = {
   "Auto-download": "Автозагрузка",
   "Episodes that air after you add a series grab themselves":
     "Новые серии, вышедшие после добавления сериала, скачиваются автоматически",
+  "Tell me when an episode is out": "Сообщать о выходе серии",
+  "A new episode is out. Open Harbor to download it.":
+    "Вышла новая серия. Откройте Harbor, чтобы скачать её.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Добавьте сериал выше, и Harbor будет скачивать каждую новую серию сразу после выхода с учётом ваших настроек.",
   "Checking...": "Проверка...",

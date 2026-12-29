@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "Hızı azalt ve hızı artır kısayollarının her basışta hızı ne kadar değiştireceği.",
   "Slow speed": "Yavaş hız",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "Yavaş hızı aç/kapat kısayolunun normal hızdan geçtiği hız.",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "Yavaş hızı aç/kapat kısayolunun geçerli hızdan geçtiği hız.",
   "Toggle slow speed": "Yavaş hızı aç/kapat",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "Normal hız ile Davranış altında ayarlanan yavaş hız arasında geçiş yapar (varsayılan 0,5x).",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "Geçerli hız ile Davranış altında ayarlanan yavaş hız arasında geçiş yapar (varsayılan 0,5x).",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "Oynatmayı Davranış altında ayarlanan hız adımı kadar yavaşlatır (varsayılan 0,25x).",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

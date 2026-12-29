@@ -6,7 +6,6 @@ import { useAuth } from "@/lib/auth";
 import { useProfiles } from "@/lib/profiles";
 import { useT } from "@/lib/i18n";
 import { useView } from "@/lib/view";
-import { openUrl } from "@/lib/window";
 import type { SportsGame } from "@/lib/sports/espn-types";
 import {
   clearSportsAddonCatalogCache,
@@ -15,6 +14,7 @@ import {
   loadSportsAddonStreams,
 } from "@/lib/sports/addon-sources";
 import { sportsAddonCatalogs, type SportsAddonListing } from "@/lib/sports/addon-sources-model";
+import { openPage, opensPage } from "@/lib/streams/opens-page";
 import type { Stream } from "@/lib/streams/types";
 import { parseStream } from "@/lib/streams/parser";
 import { resolveStream } from "@/lib/streams/resolve";
@@ -175,10 +175,9 @@ function AddonSources({ game, onAvailable }: AddonSourcesProps) {
       setRefresh((n) => n + 1);
       return;
     }
-    if (!stream.url && stream.externalUrl) {
-      const url = stream.externalUrl;
-      if (/^https?:\/\//i.test(url)) void openUrl(url);
-      else setError("Could not start this stream. Choose another source.");
+    if (opensPage(stream)) {
+      if (!openPage(stream.externalUrl))
+        setError("Could not start this stream. Choose another source.");
       return;
     }
     // Keep torrent/debrid consent and non-direct transports in Harbor's full picker.
@@ -315,7 +314,7 @@ function AddonSources({ game, onAvailable }: AddonSourcesProps) {
               >
                 {playing === index ? (
                   <Loader2 className="sh-addon-spinner" size={17} />
-                ) : !stream.url && (stream.externalUrl || stream.ytId) ? (
+                ) : opensPage(stream) || (!stream.url && !stream.infoHash && stream.ytId) ? (
                   <ExternalLink size={17} />
                 ) : (
                   <Play size={17} />

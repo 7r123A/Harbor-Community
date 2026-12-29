@@ -170,6 +170,8 @@ export function SeriesEpisodes({
   useEffect(() => {
     setShownSeason(meta.id, active);
   }, [meta.id, active]);
+  // A later play from Home must not take the season this visit left behind.
+  useEffect(() => () => setShownSeason(meta.id, undefined), [meta.id]);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loading, setLoading] = useState(true);
   const rootRef = useRef<HTMLDivElement>(null);

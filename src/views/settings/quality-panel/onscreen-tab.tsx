@@ -56,6 +56,11 @@ export function OnScreenTab() {
           onChange={(v) => update({ keyboardPauseShowsControls: v })}
         />
         <ToggleRow
+          label={t("Show pause and resume pop-ups")}
+          value={settings.playerPlayPauseHud}
+          onChange={(v) => update({ playerPlayPauseHud: v })}
+        />
+        <ToggleRow
           label={t("Sleep timer in the top bar")}
           sub={t(
             "Add a timer beside Downloads. Pause playback after a set time or number of episodes.",

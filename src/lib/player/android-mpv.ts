@@ -29,6 +29,7 @@ export function androidCommand(
 
 export function createAndroidMpvBridge(
   options: {
+    anime4kShaders?: string[];
     renderer?: "gpu-next" | "gpu";
     hdrToSdr?: boolean;
     volumeBoostMax?: number;
@@ -41,7 +42,8 @@ export function createAndroidMpvBridge(
   let audioProfile = "";
   let audioDevice = "auto";
   let normalize = false;
-  let chain: string[] = [];
+  let chain = options.anime4kShaders ?? [];
+  const framing = new Map<string, string | number | boolean>();
   let shaderProps: Record<string, string> = {};
   function applyShaders() {
     if (!session) return;
@@ -62,6 +64,11 @@ export function createAndroidMpvBridge(
   const send = (action: string, value?: string | number | boolean) => {
     if (session) void androidCommand(session, action, value).catch(() => {});
   };
+  // The layout can be chosen before load and mpv is recreated on recovery.
+  const setFraming = (name: string, value: string | number | boolean) => {
+    framing.set(name, value);
+    if (snap.firstFrameReady) send(name, value);
+  };
   const receive = (e: Event) => {
     const { session: id, ...state } = (e as CustomEvent<AndroidState>).detail;
     if (!id || id !== session || destroyed) return;
@@ -74,7 +81,10 @@ export function createAndroidMpvBridge(
       });
     const first = state.firstFrameReady && !snap.firstFrameReady;
     publish(state);
-    if (first) applyShaders();
+    if (first) {
+      for (const [name, value] of framing) send(name, value);
+      applyShaders();
+    }
     if (!selected && state.audioTracks && state.subtitleTracks) {
       selected = true;
       const selection = current?.selectInitialTracks?.(state.audioTracks, state.subtitleTracks);
@@ -175,10 +185,10 @@ export function createAndroidMpvBridge(
     setSubVisible: (v) => send("sub-visibility", v),
     setSubDelay: (v) => send("sub-delay", v),
     setAudioDelay: (v) => send("audio-delay", v),
-    setPanscan: (v) => send("panscan", v),
-    setVideoZoom: (v) => send("video-zoom", v),
-    setAspectOverride: (v) => send("video-aspect-override", v),
-    setStretch: (v) => send("keepaspect", !v),
+    setPanscan: (v) => setFraming("panscan", v),
+    setVideoZoom: (v) => setFraming("video-zoom", v),
+    setAspectOverride: (v) => setFraming("video-aspect-override", v),
+    setStretch: (v) => setFraming("keepaspect", !v),
     setVideoEq: (name, value) => send(name, value),
     setAnime4kShaders(files) {
       chain = files;

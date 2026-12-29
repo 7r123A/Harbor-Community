@@ -1233,6 +1233,10 @@ const settings: Record<string, string> = {
   "Paste your TheIntroDB API key": "Pega tu clave de API de TheIntroDB",
   "Pause when minimized": "Pausar al minimizar",
   "Pause when unfocused": "Pausar cuando la app pierda el foco",
+  "Media keys start a paused video in the background":
+    "Las teclas multimedia reanudan un vídeo en pausa en segundo plano",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Si está desactivado, las teclas multimedia pasan a tus otras apps cuando pausas un vídeo y cambias de ventana. La música de Harbor siempre las conserva.",
   "PDF (print)": "PDF (impresión)",
   "Peers, speed and progress chip on the player during torrent playback. Turn off to keep the player clean.":
     "Chip de pares, velocidad y progreso en el reproductor durante la reproducción de torrents. Desactívalo para mantener despejado el reproductor.",
@@ -2066,6 +2070,8 @@ const settings: Record<string, string> = {
   "You're modding your own client. Custom JS has full access to your Harbor session. Only paste code you wrote or fully trust.":
     "Estás modificando tu propio cliente. El JS personalizado tiene acceso total a tu sesión de Harbor. Pega solo código que hayas escrito o en el que confíes plenamente.",
   "You're on the latest version.": "Tienes la versión más reciente.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} ya está disponible, pero todavía no hay una versión para este dispositivo.",
   "Your account hasn't picked its free {code} address yet. Cloudflare only asks the first time. Quick to set up.":
     "Tu cuenta aún no eligió su dirección {code} gratuita. Cloudflare solo la solicita la primera vez. La configuración es rápida.",
   "Your color": "Tu color",

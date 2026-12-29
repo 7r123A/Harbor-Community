@@ -22,7 +22,7 @@ function buildDeck(): Card[] {
   return deck;
 }
 
-export function MemoryMatch() {
+export function MemoryMatch({ onClose }: { onClose: () => void }) {
   const t = useT();
   const [deck, setDeck] = useState<Card[]>(() => buildDeck());
   const [flipped, setFlipped] = useState<number[]>([]);
@@ -134,8 +134,15 @@ export function MemoryMatch() {
         <div
           role="dialog"
           aria-label={t("You found them all!")}
-          className="fixed inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-[#0a2a3f]/75 animate-in fade-in duration-200"
+          className="absolute inset-0 z-30 flex overflow-auto flex-col items-center justify-center gap-6 bg-[#0a2a3f]/75 animate-in fade-in duration-200"
         >
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute end-3 top-3 rounded-full bg-white px-5 py-3 font-bold text-[#123a52]"
+          >
+            {t("Back")}
+          </button>
           {confetti.map((c, i) => (
             <img
               key={i}

@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Mostrar avisos al pausar y reanudar",
+  "Hidden by the adult content filter · {count}":
+    "Ocultos por el filtro de contenido para adultos · {count}",
   "View on Harbor": "Ver en Harbor",
   "View Episode on Harbor": "Ver episodio en Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -858,6 +861,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Este mando no está vinculado. Vuelve a escanear el código QR en los ajustes de Harbor en tu ordenador.",
   "Pair {name} with this Harbor?": "¿Vincular {name} con este Harbor?",
+  "Open Harbor to see the code.": "Abre Harbor para ver el código.",
   "Type this code on that computer. Only pair computers you trust.":
     "Escribe este código en ese ordenador. Vincula solo ordenadores de confianza.",
   "Another computer": "Otro ordenador",
@@ -1008,6 +1012,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Abrir Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Escanéalo con tu teléfono, o abre la dirección y escribe el código.",
+  "Toggle Discord Rich Presence": "Alternar Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Activar o desactivar Discord Rich Presence.",
+  Presence: "Presencia",
+  "Toggle playback presence": "Alternar presencia de reproducción",
+  "Turn playback presence on or off.": "Activar o desactivar la presencia de reproducción.",
+  "Toggle music presence": "Alternar presencia de música",
+  "Turn music presence on or off.": "Activar o desactivar la presencia de música.",
+  "Toggle reading presence": "Alternar presencia de lectura",
+  "Turn reading presence on or off.": "Activar o desactivar la presencia de lectura.",
+  "Playback presence": "Presencia de reproducción",
+  "Music presence": "Presencia de música",
+  "Reading presence": "Presencia de lectura",
 };
 
 export default settingsRefinements;

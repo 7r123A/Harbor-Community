@@ -309,6 +309,9 @@ export function parseStoredSettings(raw: string | null): {
     if (typeof parsed.contentAdvisoryShowIgnore !== "boolean") {
       parsed.contentAdvisoryShowIgnore = true;
     }
+    if (typeof parsed.playerPlayPauseHud !== "boolean") {
+      parsed.playerPlayPauseHud = DEFAULT.playerPlayPauseHud;
+    }
     if (!parsed._autoSyncOnV1) {
       parsed.subtitleAutoSync = true;
       parsed.autoSyncApplyStructural = true;
@@ -646,6 +649,8 @@ export function parseStoredSettings(raw: string | null): {
       discordSquarePosters: parsed.discordSquarePosters === true,
       discordShowWishlist: parsed.discordShowWishlist === true,
       discordLanguage: sanitizeDiscordLanguage(parsed.discordLanguage),
+      discordPlaybackPresence: parsed.discordPlaybackPresence !== false,
+      discordReadingPresence: parsed.discordReadingPresence !== false,
       subProvidersEnabled: {
         ...DEFAULT.subProvidersEnabled,
         ...parsed.subProvidersEnabled,
@@ -681,6 +686,10 @@ export function parseStoredSettings(raw: string | null): {
         ? parsed.preferredAudioLangs.filter((l): l is string => typeof l === "string")
         : DEFAULT.preferredAudioLangs
       ).map((lang) => (lang === ORIGINAL_AUDIO_LANG ? lang : languageName(lang))),
+      rememberAudioTrack:
+        typeof parsed.rememberAudioTrack === "boolean"
+          ? parsed.rememberAudioTrack
+          : DEFAULT.rememberAudioTrack,
       localSubtitleFolder:
         typeof parsed.localSubtitleFolder === "string"
           ? parsed.localSubtitleFolder

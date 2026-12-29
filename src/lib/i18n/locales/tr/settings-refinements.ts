@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Duraklatma ve devam ettirme bildirimlerini göster",
+  "Hidden by the adult content filter · {count}":
+    "Yetişkin içerik filtresiyle gizlenenler · {count}",
   "View on Harbor": "Harbor'da görüntüle",
   "View Episode on Harbor": "Bölümü Harbor'da görüntüle",
   "Answer three questions to turn off the adult content filter.":
@@ -852,6 +855,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Bu kumanda eşlenmemiş. Bilgisayarınızdaki Harbor ayarlarında QR kodunu yeniden tarayın.",
   "Pair {name} with this Harbor?": "{name} bu Harbor ile eşlensin mi?",
+  "Open Harbor to see the code.": "Kodu görmek için Harbor'ı aç.",
   "Type this code on that computer. Only pair computers you trust.":
     "Bu kodu o bilgisayara yazın. Yalnızca güvendiğiniz bilgisayarları eşleyin.",
   "Another computer": "Başka bir bilgisayar",
@@ -1003,6 +1007,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discord'u aç",
   "Scan this with your phone, or open the address and enter the code.":
     "Bunu telefonunuzla tarayın ya da adresi açıp kodu girin.",
+  "Toggle Discord Rich Presence": "Discord Rich Presence'ı aç/kapat",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence'ı açın veya kapatın.",
+  Presence: "Varlık",
+  "Toggle playback presence": "Oynatma varlığını aç/kapat",
+  "Turn playback presence on or off.": "Oynatma varlığını açın veya kapatın.",
+  "Toggle music presence": "Müzik varlığını aç/kapat",
+  "Turn music presence on or off.": "Müzik varlığını açın veya kapatın.",
+  "Toggle reading presence": "Okuma varlığını aç/kapat",
+  "Turn reading presence on or off.": "Okuma varlığını açın veya kapatın.",
+  "Playback presence": "Oynatma varlığı",
+  "Music presence": "Müzik varlığı",
+  "Reading presence": "Okuma varlığı",
 };
 
 export default settingsRefinements;

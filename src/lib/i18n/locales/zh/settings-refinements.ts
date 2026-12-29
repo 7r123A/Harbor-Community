@@ -1,4 +1,6 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "暂停和继续播放时显示提示",
+  "Hidden by the adult content filter · {count}": "成人内容过滤器已隐藏 · {count}",
   "View on Harbor": "在 Harbor 上查看",
   "View Episode on Harbor": "在 Harbor 上查看本集",
   "Answer three questions to turn off the adult content filter.":
@@ -794,6 +796,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "此遥控器尚未配对。请在电脑上的 Harbor 设置中重新扫描二维码。",
   "Pair {name} with this Harbor?": "要将 {name} 与此 Harbor 配对吗？",
+  "Open Harbor to see the code.": "打开 Harbor 查看配对码。",
   "Type this code on that computer. Only pair computers you trust.":
     "请在那台电脑上输入此代码。只与你信任的电脑配对。",
   "Another computer": "另一台电脑",
@@ -940,6 +943,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "打开 Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "用手机扫描，或打开该网址并输入代码。",
+  "Toggle Discord Rich Presence": "切换 Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "开启或关闭 Discord Rich Presence。",
+  Presence: "状态",
+  "Toggle playback presence": "切换播放状态",
+  "Turn playback presence on or off.": "开启或关闭播放状态。",
+  "Toggle music presence": "切换音乐状态",
+  "Turn music presence on or off.": "开启或关闭音乐状态。",
+  "Toggle reading presence": "切换阅读状态",
+  "Turn reading presence on or off.": "开启或关闭阅读状态。",
+  "Playback presence": "播放状态",
+  "Music presence": "音乐状态",
+  "Reading presence": "阅读状态",
 };
 
 export default settingsRefinements;

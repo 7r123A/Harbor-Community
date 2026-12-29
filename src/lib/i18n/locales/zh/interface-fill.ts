@@ -356,6 +356,10 @@ export default {
     '输入 mpv 命令（如 show-text "hello"、set volume 80），或按 ` 隐藏…',
   "` or Esc to close": "按 ` 或 Esc 关闭",
   "Download preparation timed out. Choose another source.": "下载准备超时。请选择其他来源。",
+  "This entry only opens the page of a title. Choose another source.":
+    "此条目只会打开影片页面。请选择其他来源。",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "此来源会打开网页，无法在此播放。请选择其他来源。",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "此来源会打开网页，无法下载。请选择其他来源。",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -379,6 +383,10 @@ export default {
   "Turn off pre-download notifications": "关闭预下载通知",
   "Turn on pre-download notifications": "开启预下载通知",
   "Toggle off and on to retry": "关闭后重新开启即可重试",
+  "Tell me when an episode is ready?": "剧集准备好时通知你吗？",
+  "New episodes ready to watch: {count}": "可观看的新剧集：{count}",
+  "Could not be downloaded: {episodes}": "无法下载：{episodes}",
+  "{episode} is ready to watch": "{episode} 可以观看了",
   "Download completed": "下载完成",
   "Download queued · {pct}%": "下载已排队 · {pct}%",
   "Searching in the background": "正在后台搜索",
@@ -1880,6 +1888,7 @@ export default {
     "粘贴 Spotify 歌曲、专辑、艺人或歌单链接。可能只能试听片段。",
   "Check the link and try again.": "请检查链接后重试。",
   "Load player": "加载播放器",
+  "Open this link on your phone or computer.": "请在手机或电脑上打开此链接。",
   "Could not open link.": "无法打开链接。",
   "music.habit.onRepeat": "循环听",
   "music.habit.onRepeat.subtitle": "那些你百听不厌的艺人",

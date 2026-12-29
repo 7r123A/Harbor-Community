@@ -114,3 +114,11 @@ export function subscribePrefs(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === STORAGE_KEY) {
+      cache = null;
+      listeners.forEach((fn) => fn());
+    }
+  });

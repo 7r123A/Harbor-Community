@@ -1,4 +1,6 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Show pause and resume pop-ups",
+  "Hidden by the adult content filter · {count}": "Hidden by the adult content filter · {count}",
   "View on Harbor": "View on Harbor",
   "View Episode on Harbor": "View Episode on Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -841,6 +843,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.",
   "Pair {name} with this Harbor?": "Pair {name} with this Harbor?",
+  "Open Harbor to see the code.": "Open Harbor to see the code.",
   "Type this code on that computer. Only pair computers you trust.":
     "Type this code on that computer. Only pair computers you trust.",
   "Another computer": "Another computer",
@@ -1009,6 +1012,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Open Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Scan this with your phone, or open the address and enter the code.",
+  "Toggle Discord Rich Presence": "Toggle Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Turn Discord Rich Presence on or off.",
+  Presence: "Presence",
+  "Toggle playback presence": "Toggle playback presence",
+  "Turn playback presence on or off.": "Turn playback presence on or off.",
+  "Toggle music presence": "Toggle music presence",
+  "Turn music presence on or off.": "Turn music presence on or off.",
+  "Toggle reading presence": "Toggle reading presence",
+  "Turn reading presence on or off.": "Turn reading presence on or off.",
+  "Playback presence": "Playback presence",
+  "Music presence": "Music presence",
+  "Reading presence": "Reading presence",
 };
 
 export default settingsRefinements;

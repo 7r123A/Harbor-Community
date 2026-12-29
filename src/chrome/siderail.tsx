@@ -4,6 +4,7 @@ import { useContextMenu } from "@/lib/context-menu";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { HarborMark } from "@/components/icons/harbor-mark";
+import { useHarborLogo } from "@/lib/harbor-logo";
 import { NotificationCenter } from "@/components/notification-center/notification-center";
 import { AccountMenu } from "@/chrome/account-menu/account-menu";
 import { CollapseToggle } from "@/chrome/sidebar/collapse-toggle";
@@ -44,6 +45,7 @@ export function SideRail() {
   const editing = useNavEditMode();
   const { view, setView, chromeHidden } = useView();
   const { settings } = useSettings();
+  const { mark: customMark, wordmark: customWordmark } = useHarborLogo();
   const { locked, unlock, hiddenTabs } = useParental();
   const { setOpen: setSearchOpen } = useSearchActions();
   const t = useT();
@@ -108,18 +110,35 @@ export function SideRail() {
             className="relative flex items-center gap-2 text-accent"
             aria-label={t("chrome.harborHome")}
           >
-            <HarborMark
-              bootDock
-              className="h-[22px] w-[22px] shrink-0 drop-shadow-[0_0_10px_var(--color-accent-soft)]"
-            />
-            {!collapsed && (
-              <span
-                className="text-[25px] font-medium leading-none tracking-tight"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Harbor
-              </span>
+            {customMark ? (
+              <img
+                src={customMark}
+                alt=""
+                draggable={false}
+                className="h-[22px] w-[22px] shrink-0 object-contain"
+              />
+            ) : (
+              <HarborMark
+                bootDock
+                className="h-[22px] w-[22px] shrink-0 drop-shadow-[0_0_10px_var(--color-accent-soft)]"
+              />
             )}
+            {!collapsed &&
+              (customWordmark ? (
+                <img
+                  src={customWordmark}
+                  alt=""
+                  draggable={false}
+                  className="h-6 w-auto max-w-[130px] object-contain"
+                />
+              ) : (
+                <span
+                  className="text-[25px] font-medium leading-none tracking-tight"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Harbor
+                </span>
+              ))}
           </button>
         </div>
 

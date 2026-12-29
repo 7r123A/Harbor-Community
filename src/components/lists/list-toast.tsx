@@ -14,6 +14,7 @@ type Toast = {
   listener?: ListenerAvatar;
   position: "center" | "right";
   overlayPosition?: ToastPosition;
+  action?: { label: string; run: () => void };
 };
 
 const POSITION_CLASSES: Record<ToastPosition, string> = {
@@ -47,6 +48,13 @@ export function emitListenAlongToast(
   showToast({ text, tone, listener, position: "right" });
 }
 
+export const ACTION_TOAST_MS = 6000;
+
+/** Stays longer than the others, so that there is time to press the button. */
+export function emitActionToast(text: string, label: string, run: () => void): void {
+  showToast({ text, tone: "success", position: "center", action: { label, run } });
+}
+
 export function ListToastHost() {
   const [toast, setToast] = useState<Toast | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -55,7 +63,7 @@ export function ListToastHost() {
     const onToast = (t: Toast) => {
       setToast(t);
       if (timerRef.current != null) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => setToast(null), 2400);
+      timerRef.current = window.setTimeout(() => setToast(null), t.action ? ACTION_TOAST_MS : 2400);
     };
     listeners.add(onToast);
     return () => {
@@ -66,24 +74,28 @@ export function ListToastHost() {
 
   if (!toast) return null;
   const placement = toast.overlayPosition ? POSITION_CLASSES[toast.overlayPosition] : undefined;
-  const defaultPlacement =
-    toast.position === "right" ? "right-4 max-w-[calc(100%-2rem)]" : "left-1/2 -translate-x-1/2";
+  const { action } = toast;
+  const defaultPlacement = action
+    ? "inset-x-0 flex justify-center px-4"
+    : toast.position === "right"
+      ? "right-4 max-w-[calc(100%-2rem)]"
+      : "left-1/2 -translate-x-1/2";
 
   return createPortal(
+    // Above Big Picture (z-[900]) and under a child's time limit (z-[1000]).
     <div
       role={toast.tone === "error" ? "alert" : "status"}
       style={
         placement
           ? undefined
           : {
-              bottom:
-                "calc(1.5rem + var(--harbor-music-dock, 0px) + var(--harbor-viewport-bottom, 0px))",
+              bottom: `calc(1.5rem + ${action ? "var(--harbor-phone-nav-height, 0px) + " : ""}var(--harbor-music-dock, 0px) + var(--harbor-viewport-bottom, 0px))`,
             }
       }
-      className={`pointer-events-none fixed z-[260] ${placement ?? `bottom-6 animate-popover-in ${defaultPlacement}`}`}
+      className={`pointer-events-none fixed z-[950] ${placement ?? `bottom-6 animate-popover-in ${defaultPlacement}`}`}
     >
       <div
-        className={`pointer-events-auto flex items-center gap-2.5 rounded-full border border-edge-soft bg-elevated/95 py-1.5 ps-1.5 pe-4 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.7)] backdrop-blur-md ${placement ? "max-w-[calc(100vw-3rem)] animate-popover-in" : ""}`}
+        className={`pointer-events-auto flex items-center gap-2.5 rounded-full border border-edge-soft bg-elevated/95 py-1.5 ps-1.5 ${action ? "pe-1.5" : "pe-4"} shadow-[0_18px_50px_-20px_rgba(0,0,0,0.7)] backdrop-blur-md ${placement ? "max-w-[calc(100vw-3rem)] animate-popover-in" : ""}`}
       >
         {toast.listener ? (
           <span aria-hidden="true" className="shrink-0">
@@ -111,6 +123,18 @@ export function ListToastHost() {
         >
           {toast.text}
         </span>
+        {action && (
+          <button
+            type="button"
+            onClick={() => {
+              setToast(null);
+              action.run();
+            }}
+            className="h-11 shrink-0 rounded-full px-4 text-[13px] font-semibold text-accent transition-colors hover:bg-raised active:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {action.label}
+          </button>
+        )}
       </div>
     </div>,
     document.body,

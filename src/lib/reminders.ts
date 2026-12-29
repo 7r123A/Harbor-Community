@@ -205,3 +205,11 @@ export function fireReminderNotification(entry: ReminderEntry, title: string, bo
     /* notification unavailable */
   }
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === KEY) {
+      cache = read();
+      emit();
+    }
+  });

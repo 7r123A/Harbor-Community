@@ -1,3 +1,4 @@
+import { AdultFilterNotice } from "@/components/adult-filter-notice";
 import { Check, ChevronRight, Library, Sparkles, Star, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chosen } from "@/lib/chosen";
@@ -75,7 +76,8 @@ export function AddonsView({ active = true }: { active?: boolean }) {
   const { settings } = useSettings();
   const allowAdult = settings.hideContent.adult === false;
   const { authKey } = useAuth();
-  const { byId, installedIds, installedAddons, loading, refetch } = useAddonsCatalog(allowAdult);
+  const { byId, installedIds, installedAddons, hiddenInstalledCount, loading, refetch } =
+    useAddonsCatalog(allowAdult);
   const { addonDetailId, openAddonDetail, goBack } = useView();
   const [tab, setTab] = useState<Tab>(() => consumeAddonsTab() ?? "discover");
 
@@ -452,6 +454,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
       <ScrollToTop scrollRef={scrollRef} />
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-12 pb-20 pt-6">
+        {tab === "installed" && <AdultFilterNotice count={hiddenInstalledCount} />}
         {loading && allAddons.length === 0 ? (
           <div className="flex h-full items-center justify-center py-24">
             <HarborLoader size="lg" caption={t("Loading the catalog")} keyed />
@@ -475,7 +478,7 @@ export function AddonsView({ active = true }: { active?: boolean }) {
             onOpen={openAddonDetail}
             onRefetch={refetch}
           />
-        ) : (
+        ) : hiddenInstalledCount > 0 && installed.length === 0 ? null : (
           <InstalledPane
             installed={installed}
             search={trimmedQuery || null}

@@ -1,4 +1,10 @@
 import { addonBaseUrl, addonResourceUrl } from "@/lib/addon-url";
+import {
+  addonIssueKey,
+  readAddonJson,
+  recordAddonResult,
+  type AddonReply,
+} from "@/lib/addon-issues";
 import { cachedCatalogRow, type CatalogLoad } from "@/lib/addon-catalog-cache";
 import { runLanes } from "@/lib/run-lanes";
 import { addonConfigurationKey } from "@/lib/addon-configuration-key";
@@ -324,52 +330,47 @@ function addonAcceptLanguage(): string | null {
   }
 }
 
-async function fetchWithTimeout(url: string, timeoutMs = 8000): Promise<Response | null> {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), timeoutMs);
-  try {
-    const al = addonAcceptLanguage();
-    allowDirectHost(url);
-    return await fetch(url, {
-      signal: ac.signal,
-      headers: al ? { "Accept-Language": al } : undefined,
-    });
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(t);
-  }
-}
-
 // A catalog row holds a catalog lane until it settles, so the body is read under
 // the same deadline as the request: a response that stalls mid-body fails the row
 // instead of holding the lane. `acceptLanguage` is the one the row's cache key was
 // built with, so a queued refresh never stores another language under that key.
-// Resolves undefined on any failure.
 async function fetchJsonWithTimeout(
+  base: string,
+  resource: "catalog" | "meta",
   url: string,
-  timeoutMs: number,
-  acceptLanguage: string | null,
-): Promise<unknown> {
+  acceptLanguage = addonAcceptLanguage(),
+) {
+  const key = addonIssueKey(base);
   const ac = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<undefined>((resolve) => {
+  const deadline = new Promise<AddonReply>((resolve) => {
     timer = setTimeout(() => {
+      resolve({ failure: "timeout" });
       ac.abort();
-      resolve(undefined);
-    }, timeoutMs);
+    }, 8000);
   });
-  const read = (async (): Promise<unknown> => {
+  const read = (async (): Promise<AddonReply> => {
     allowDirectHost(url);
     const res = await fetch(url, {
       signal: ac.signal,
       headers: acceptLanguage ? { "Accept-Language": acceptLanguage } : undefined,
     });
-    if (!res.ok) return undefined;
-    return (await res.json()) as unknown;
-  })().catch(() => undefined);
+    const reply = await readAddonJson(res);
+    if (reply.failure) return reply;
+    const data = reply.data as { metas?: Meta[]; meta?: Meta } | null;
+    if (
+      !data ||
+      (resource === "catalog" ? !Array.isArray(data.metas) : !Object.hasOwn(data, "meta"))
+    ) {
+      return { failure: "invalid" };
+    }
+    return reply;
+  })().catch((): AddonReply => ({ failure: "unreachable" }));
   try {
-    return await Promise.race([read, deadline]);
+    const result = await Promise.race([read, deadline]);
+    // A missing title or a page past the end is normal for Stremio add-ons.
+    if (result.failure !== "http:404") recordAddonResult(key, resource, result.failure);
+    return result;
   } finally {
     clearTimeout(timer);
   }
@@ -391,38 +392,6 @@ export function torrentioConfigFor(keys: DebridKeySet): string {
   if (keys.pmKey) parts.push(`premiumize=${keys.pmKey.trim()}`);
   if (keys.dlKey) parts.push(`debridlink=${keys.dlKey.trim()}`);
   return parts.join("|");
-}
-
-export function torrentioAddonFor(keys: DebridKeySet): Addon {
-  const config = torrentioConfigFor(keys);
-  const transport = config
-    ? `https://torrentio.strem.fun/${config}/manifest.json`
-    : "https://torrentio.strem.fun/manifest.json";
-  return {
-    transportUrl: transport,
-    manifest: {
-      id: "com.stremio.torrentio.addon",
-      name: "Torrentio",
-      logo: "https://torrentio.strem.fun/images/logo_v1.png",
-      resources: ["stream"],
-      types: ["movie", "series"],
-      idPrefixes: ["tt", "kitsu"],
-    },
-  };
-}
-
-export function torrentioBareAddon(): Addon {
-  return {
-    transportUrl: "https://torrentio.strem.fun/manifest.json",
-    manifest: {
-      id: "com.stremio.torrentio.bare",
-      name: "Torrentio",
-      logo: "https://torrentio.strem.fun/images/logo_v1.png",
-      resources: ["stream"],
-      types: ["movie", "series"],
-      idPrefixes: ["tt", "kitsu"],
-    },
-  };
 }
 
 export function withDebridKeys(addons: Addon[], keys: DebridKeySet): Addon[] {
@@ -607,7 +576,7 @@ async function loadCatalogRow(
   const base = addonBaseUrl(addon.transportUrl);
   const url = catalogRequestUrl(base, cat);
   if (!url) return { value: null, ok: true };
-  const json = await fetchJsonWithTimeout(url, 8000, acceptLanguage);
+  const { data: json } = await fetchJsonWithTimeout(base, "catalog", url, acceptLanguage);
   if (json === undefined) return { value: null, ok: false };
   try {
     const raw: Meta[] = (json as { metas?: Meta[] }).metas ?? [];
@@ -678,17 +647,13 @@ export async function loadAddonRows(
 
 export async function fetchAddonMeta(base: string, type: string, id: string): Promise<Meta | null> {
   if (adultContentHidden() && isAdultTransport(base)) return null;
-  const res = await fetchWithTimeout(
+  const { data } = await fetchJsonWithTimeout(
+    base,
+    "meta",
     addonResourceUrl(base, `meta/${type}/${encodeURIComponent(id)}.json`),
   );
-  if (!res || !res.ok) return null;
-  try {
-    const json = await res.json();
-    const meta = (json.meta ?? null) as Meta | null;
-    return meta && adultMetaVisible(meta) ? meta : null;
-  } catch {
-    return null;
-  }
+  const meta = (data as { meta?: Meta } | undefined)?.meta;
+  return meta && adultMetaVisible(meta) ? meta : null;
 }
 
 export async function fetchAddonCatalogPage(
@@ -720,11 +685,15 @@ export async function loadAddonCatalogPage(
     parts.push(`${encodeURIComponent(e.name)}=${encodeURIComponent(e.value)}`);
   if (skip > 0) parts.push(`skip=${skip}`);
   const seg = parts.length ? `/${parts.join("&")}` : "";
-  const res = await fetchWithTimeout(addonResourceUrl(base, `catalog/${type}/${id}${seg}.json`));
+  const { data, failure } = await fetchJsonWithTimeout(
+    base,
+    "catalog",
+    addonResourceUrl(base, `catalog/${type}/${id}${seg}.json`),
+  );
   // Add-ons answer 404 for a page past the end.
-  if (!res || !res.ok) return { metas: [], failed: res?.status !== 404 };
+  if (failure) return { metas: [], failed: failure !== "http:404" };
   try {
-    const json = await res.json();
+    const json = data as { metas?: Meta[] };
     return { metas: ((json.metas ?? []) as Meta[]).filter(adultMetaVisible), failed: false };
   } catch {
     return { metas: [], failed: true };

@@ -1684,6 +1684,10 @@ const settings: Record<string, string> = {
   "Stop playback when you minimize Harbor or send it to the tray.":
     "Dừng phát khi bạn thu nhỏ Harbor hoặc đưa ứng dụng vào khay.",
   "Pause when unfocused": "Tạm dừng khi mất tiêu điểm",
+  "Media keys start a paused video in the background":
+    "Phím đa phương tiện phát tiếp video đang tạm dừng ở chế độ nền",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Khi tắt, phím đa phương tiện sẽ dành cho các ứng dụng khác sau khi bạn tạm dừng video và chuyển sang cửa sổ khác. Nhạc trong Harbor luôn giữ các phím này.",
   "Stop playback whenever another window takes focus.":
     "Dừng phát mỗi khi cửa sổ khác nhận tiêu điểm.",
   "Export everything": "Xuất tất cả",
@@ -1720,6 +1724,8 @@ const settings: Record<string, string> = {
   "Installing. Harbor will restart.": "Đang cài đặt. Harbor sẽ khởi động lại.",
   "A new version is ready to download.": "Đã có phiên bản mới để tải xuống.",
   "You're on the latest version.": "Bạn đang dùng phiên bản mới nhất.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} đã phát hành, nhưng chưa có bản dựng cho thiết bị này.",
   "Couldn't reach the update server. Try again in a moment.":
     "Không thể kết nối với máy chủ cập nhật. Hãy thử lại sau giây lát.",
   "Harbor checks automatically every few hours.": "Harbor tự động kiểm tra vài giờ một lần.",

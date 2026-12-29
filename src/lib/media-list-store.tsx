@@ -102,7 +102,12 @@ export function createMediaListStore(prefix: string) {
     useEffect(() => {
       const tick = () => setItems(readMap(keyFor(pid)));
       listeners.add(tick);
+      const refresh = (event: StorageEvent) => {
+        if (event.key === keyFor(pid)) tick();
+      };
+      window.addEventListener("storage", refresh);
       return () => {
+        window.removeEventListener("storage", refresh);
         listeners.delete(tick);
       };
     }, [pid]);

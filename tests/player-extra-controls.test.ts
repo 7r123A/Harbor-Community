@@ -394,7 +394,7 @@ test("the default player offers the editor and saved phone positions win over de
   const base = DEFAULT_DEFAULT_CONFIG;
   assert.ok(base.controls.some((c) => c.id === "edit-layout" && !c.hidden));
   const phone = phonePlayerLayout(base);
-  assert.ok(phone.controls.some((c) => c.id === "stats" && c.slot === "top-right" && !c.hidden));
+  assert.ok(phone.controls.some((c) => c.id === "stats" && c.slot === "tools" && !c.hidden));
   const saved = { ...phone, controls: phone.controls.map((c) => ({ ...c, hidden: true })) };
   assert.equal(phonePlayerLayout(saved), saved);
 });

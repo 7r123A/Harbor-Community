@@ -43,6 +43,7 @@ export function useAddonsCatalog(adultsAllowed: boolean): {
   byId: Map<string, ResolvedAddon>;
   installedIds: Set<string>;
   installedAddons: ResolvedAddon[];
+  hiddenInstalledCount: number;
   refetch: () => void;
 } {
   const { authKey } = useAuth();
@@ -71,6 +72,7 @@ export function useAddonsCatalog(adultsAllowed: boolean): {
         (isNuvio || nuvioAddonMode === "combined") && isNuvioSignedIn()
           ? await fetchNuvioAddons().catch(() => [] as Addon[])
           : [];
+      if (cancelled) return;
 
       if (answer && (!isNuvio || nuvioAddonMode === "combined")) {
         recordStremioAddons(answer);
@@ -112,7 +114,6 @@ export function useAddonsCatalog(adultsAllowed: boolean): {
       for (const a of nuvio) addRow(a, "nuvio-user");
       for (const a of local) addRow(a, "harbor-local");
       const installedRows = rows.filter((r) => !ALWAYS_HIDDEN_IDS.has(r.manifest?.id ?? ""));
-      if (cancelled) return;
 
       const map = new Map<string, ResolvedAddon>();
 
@@ -346,6 +347,7 @@ export function useAddonsCatalog(adultsAllowed: boolean): {
     byId: visibleById,
     installedIds,
     installedAddons: visibleInstalled,
+    hiddenInstalledCount: installedAddons.length - visibleInstalled.length,
     refetch: () => setTick((t) => t + 1),
   };
 }

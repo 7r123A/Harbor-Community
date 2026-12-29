@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { saveNuvioState, loadNuvioState } from "../src/lib/nuvio/nuvio-client";
 import {
   pullWatchProgressFromNuvio,
@@ -45,6 +45,8 @@ if (typeof globalThis.window === "undefined") {
 }
 
 const NOW = 1_800_000_000_000;
+// What the app saves here in these tests has to be older than the rows of `NOW`.
+mock.timers.enable({ apis: ["Date"], now: NOW - 60_000 });
 
 function progress(contentId: string, episode: number, when: number): NuvioWatchProgress {
   return {

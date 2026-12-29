@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import { X, Check, Settings2 } from "lucide-react";
 import { TvMenuKeys } from "@/components/tv-modal-close";
@@ -56,9 +57,9 @@ export function SportsCustomizeModal({ selected, onSave, onClose }: SportsCustom
     );
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[160] flex items-center justify-center p-4"
       style={{ backdropFilter: "blur(12px)", backgroundColor: "rgba(0,0,0,0.65)" }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -201,7 +202,8 @@ export function SportsCustomizeModal({ selected, onSave, onClose }: SportsCustom
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

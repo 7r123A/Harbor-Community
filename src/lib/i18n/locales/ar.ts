@@ -161,7 +161,10 @@ import queueBasket from "./ar/queue-basket";
 import smartPicture from "./ar/smart-picture";
 import liveWeb from "./ar/live-web";
 
+import homeServerErrors from "./ar/home-server-errors";
+
 const ar: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "تحميل المزيد من المجموعات",
   "collections.feed.error": "تعذر تحميل المجموعات. حاول مرة أخرى.",
   "Show content ratings?": "عرض تصنيفات المحتوى؟",
@@ -539,6 +542,7 @@ const ar: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default ar;
@@ -547,3 +551,4 @@ import castStudio from "./ar/cast-studio";
 import externalAudio from "./ar/external-audio";
 import themeHarbor from "./ar/theme-harbor";
 import awardWords from "./ar/award-words";
+import audioMemory from "./ar/audio-memory";

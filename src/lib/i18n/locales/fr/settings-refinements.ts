@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Afficher les notifications de pause et de reprise",
+  "Hidden by the adult content filter · {count}":
+    "Masqués par le filtre de contenu pour adultes · {count}",
   "View on Harbor": "Voir sur Harbor",
   "View Episode on Harbor": "Voir l’épisode sur Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -862,6 +865,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Cette télécommande n'est pas associée. Scannez à nouveau le code QR dans les paramètres de Harbor sur votre ordinateur.",
   "Pair {name} with this Harbor?": "Associer {name} à ce Harbor ?",
+  "Open Harbor to see the code.": "Ouvrez Harbor pour voir le code.",
   "Type this code on that computer. Only pair computers you trust.":
     "Saisissez ce code sur cet ordinateur. N'associez que des ordinateurs de confiance.",
   "Another computer": "Un autre ordinateur",
@@ -1012,6 +1016,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Ouvrir Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Scannez ceci avec votre téléphone, ou ouvrez l’adresse et saisissez le code.",
+  "Toggle Discord Rich Presence": "Basculer la présence enrichie Discord",
+  "Turn Discord Rich Presence on or off.": "Activer ou désactiver la présence enrichie Discord.",
+  Presence: "Présence",
+  "Toggle playback presence": "Basculer la présence de lecture vidéo",
+  "Turn playback presence on or off.": "Activer ou désactiver la présence de lecture vidéo.",
+  "Toggle music presence": "Basculer la présence musicale",
+  "Turn music presence on or off.": "Activer ou désactiver la présence musicale.",
+  "Toggle reading presence": "Basculer la présence de lecture de mangas",
+  "Turn reading presence on or off.": "Activer ou désactiver la présence de lecture de mangas.",
+  "Playback presence": "Présence de lecture vidéo",
+  "Music presence": "Présence musicale",
+  "Reading presence": "Présence de lecture de mangas",
 };
 
 export default settingsRefinements;

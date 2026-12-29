@@ -4,6 +4,17 @@ The phone and dual-mode TV builds share the Android backend, native player and A
 
 Run `pnpm android:phone:build --debug` for phones or `pnpm android:tv:build --debug` for the dual-mode TV APK. Phones default to ARM64. TV builds default to ARMv7 (`armeabi-v7a`) for devices with a 32-bit Android userspace. Use `adb shell getprop ro.product.cpu.abilist` to check support on a connected device. A TV that supports only ARM64 needs `--target aarch64`. Use `--target x86_64` for an emulator. The TV default is Big Picture. Leave Big Picture from the menu to use Standard. Choose the startup preference in the Big Picture settings.
 
+## Phone regression checks
+
+Code Quality checks the production phone frontend on pushes to `beta-branch` and manual runs. To repeat it locally, run `pnpm run build:phone` and `python scripts/smoke-android-phone.py` with Playwright 1.65.2 and Chromium. Use `--browser` to select an installed Chrome executable. The test serves the local build offline and checks onboarding, keyboard-sized viewports, touch navigation, search, tablet rotation and device dialogs.
+
+Before publishing an update, test both a clean install and an upgrade on Android.
+
+- Open Harbor sign-in after language selection. Show the software keyboard, switch between fields, rotate, and use Back to dismiss the keyboard and then the dialog.
+- Restore a test profile with saved progress and a linked Stremio session. Check Continue Watching, installed add-ons and API key preferences after restarting. Repeat with a tracker offline. Verify that a private profile's activity stays private.
+- Open add-on details on a narrow phone. Check the actions and manifest with the keyboard open. Choose a local ebook folder, restart, and open a book.
+- Start a known video, cancel while connecting, then retry. Drag the seek bar, change orientation, background the app and resume. Check the aspect ratio and subtitles. Record the device, WebView version and time for any failure. Collect only redacted diagnostics.
+
 ## Discord
 
 Phone and TV use [discord_social_rpc](https://crates.io/crates/discord_social_rpc) with Harbor's rustls stack. No Social SDK download or client secret is required. New links request `openid sdk.social_layer_presence`, the smallest set Discord documents for presence, using the public client and PKCE. A browser must be available to handle sign-in. Register `discord-1560796168663859263:/authorize/callback`. The refresh token is encrypted with Android Keystore. Existing authorizations retain their original grants until revoked in Discord and linked again. A failed link shows the step that failed (approval, sign-in, storage or gateway; `gateway -1` means Discord rejected the token, `-2` that it could not be reached). Test linking with a live account before release.

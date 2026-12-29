@@ -1,4 +1,10 @@
 const pickerWords: Record<string, string> = {
+  "Service suspended": "Layanan ditangguhkan",
+  "Invalid add-on response": "Respons pengaya tidak valid",
+  "Too many requests": "Terlalu banyak permintaan",
+  "Last stream error — {reason}": "Kesalahan streaming terakhir — {reason}",
+  "Last catalog error — {reason}": "Kesalahan katalog terakhir — {reason}",
+  "Last metadata error — {reason}": "Kesalahan metadata terakhir — {reason}",
   "A source couldn't be reached": "Satu sumber tidak dapat dijangkau",
   "{n} sources couldn't be reached": "{n} sumber tidak dapat dijangkau",
   "No source played": "Tidak ada sumber yang berhasil diputar",

@@ -5,6 +5,7 @@ import { evaluateModule, quietImports, withDomPage } from "./helpers/module-dom.
 
 type Props = Record<string, unknown>;
 
+let found: { id: string; label: string }[] | null = null;
 const groups = evaluateModule("src/views/settings/groups.ts", {});
 const registry = evaluateModule(
   "src/views/settings/tab-registry.ts",
@@ -15,7 +16,10 @@ const { SettingsSidebar } = evaluateModule(
   quietImports({
     "./groups": groups,
     "./tab-registry": registry,
-    "./nav": { useNavSearch: () => ({ matches: null, optionMatches: null }) },
+    "./nav": {
+      useNavSearch: () => ({ matches: found, optionMatches: null }),
+      phoneSectionAvailable: () => true,
+    },
     "./section-icons": { SECTION_ICONS: {} },
     "@/assets/nav-icons/download.svg?raw": { default: "" },
     "@/lib/i18n": { useT: () => (text: string) => text },
@@ -150,3 +154,114 @@ test("a row cut by the edge of the list moves only as far as it must", () =>
       assert.equal(state().top - edge, moved);
     }
   }));
+
+test("the phone lists closed groups, and a group stays as it was left", () =>
+  withDomPage(async ({ document, render, act }) => {
+    const picked: string[] = [];
+    const open = (active: string) =>
+      render(
+        <SettingsSidebar
+          mobile
+          meta={meta}
+          active={active}
+          activeTab={null}
+          onSelect={(id: string, tab?: string) => picked.push(`${id}.${tab}`)}
+        />,
+      );
+    const group = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>(".hset-rail-category")].find((button) =>
+        button.textContent!.includes(name),
+      )!;
+    const rows = () => [...document.querySelectorAll<HTMLElement>(".hset-rail-row")];
+
+    document.defaultView!.HTMLElement.prototype.scrollIntoView = () => {};
+    await open("library");
+    assert.equal(rows().length, 0, "the page of last time opens no group");
+
+    await act(() => group("Sources & library").click());
+    assert.equal(group("Sources & library").getAttribute("aria-expanded"), "true");
+    await act(() =>
+      rows()
+        .find((row) => row.textContent === "Metadata providers")!
+        .click(),
+    );
+    assert.deepEqual(picked, ["library.providers"]);
+
+    await open("advanced");
+    assert.equal(group("Sources & library").getAttribute("aria-expanded"), "true");
+    assert.equal(group("System").getAttribute("aria-expanded"), "false");
+    assert.equal(document.querySelector("[aria-current=page]"), null);
+  }));
+
+test("a closed group on the phone tells a screen reader what is inside", () =>
+  withDomPage(async ({ document, render, act }) => {
+    const open = (mobile: boolean) =>
+      render(
+        <SettingsSidebar
+          mobile={mobile}
+          meta={meta}
+          active="account"
+          activeTab={null}
+          onSelect={() => {}}
+        />,
+      );
+    const group = () =>
+      [...document.querySelectorAll<HTMLElement>(".hset-rail-category")].find((button) =>
+        button.textContent!.includes("Sources & library"),
+      )!;
+    const described = () => {
+      const id = group().getAttribute("aria-describedby");
+      return id && document.getElementById(id)?.textContent;
+    };
+
+    await open(true);
+    const inside = group().querySelector(".mobile-settings-inside")!;
+    assert.equal(described(), inside.textContent);
+    assert.equal(inside.getAttribute("aria-hidden"), "true", "it is not part of the name too");
+
+    const named = inside.textContent!.split(", ");
+    assert.equal(group().parentElement!.tagName, "H2", "the groups can be reached as headings");
+
+    const scrolled: Element[] = [];
+    const band = group().closest(".hset-rail-band")!;
+    band.scrollIntoView = () => void scrolled.push(band);
+    await act(() => group().click());
+    assert.equal(group().hasAttribute("aria-describedby"), false, "an open group shows its pages");
+    const pages = [...band.querySelectorAll(".hset-rail-row")].map((row) => row.textContent);
+    assert.ok(pages.length > 1);
+    assert.deepEqual(named, pages, "the line named what the group opens to");
+    assert.deepEqual(scrolled, [band], "it comes into sight");
+    await act(() => group().click());
+    assert.equal(scrolled.length, 1, "closing it moves nothing");
+    await open(false);
+    assert.equal(group().hasAttribute("aria-describedby"), false, "the computer has no such line");
+  }));
+
+test("search results mark the open page on the computer, and no page on the phone", async () => {
+  found = [
+    { id: "library", label: "Library" },
+    { id: "advanced", label: "Advanced" },
+  ];
+  try {
+    await withDomPage(async ({ document, render }) => {
+      const marked = async (mobile: boolean) => {
+        await render(
+          <SettingsSidebar
+            mobile={mobile}
+            query="a"
+            meta={meta}
+            active="library"
+            activeTab={null}
+            onSelect={() => {}}
+          />,
+        );
+        assert.equal(document.querySelectorAll(".hset-rail-row").length, 2);
+        return [...document.querySelectorAll("[aria-current=page]")].map((row) => row.textContent);
+      };
+      assert.deepEqual(await marked(false), ["Library"]);
+      assert.deepEqual(await marked(true), []);
+    });
+  } finally {
+    found = null;
+  }
+});

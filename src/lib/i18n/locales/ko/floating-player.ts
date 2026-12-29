@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "이 작품에 저장됨: {speed}",
   "player.noAudioDetected":
     "오디오가 감지되지 않았습니다. 소리가 없는 동영상이거나 지원되지 않는 오디오 형식일 수 있습니다.",
   "player.mayNotPlay": "이 기기에서는 재생되지 않을 수 있습니다. 다른 스트림을 시도하세요.",
@@ -10,4 +11,13 @@ export default {
   "floatingPlayer.playbackSpeed": "재생 속도",
   "floatingPlayer.playerError": "재생을 변경하지 못했습니다. 해당 조작을 다시 시도하세요.",
   "floatingPlayer.chooseChapter": "챕터 선택",
+  "playerTools.title": "플레이어 도구",
+  "playerTools.hint": "길게 눌러 바에 고정",
+  "playerTools.full": "바가 가득 찼습니다. 먼저 하나를 빼세요",
+  "playerTools.editHint": "탭하여 바에 고정하거나 빼기",
+  "playerTools.cast": "전송",
+  "playerTools.clip": "클립 저장",
+  "playerTools.mini": "미니 플레이어",
+  "playerTools.links": "스트림 링크",
+  "playerTools.draw": "그리기",
 };

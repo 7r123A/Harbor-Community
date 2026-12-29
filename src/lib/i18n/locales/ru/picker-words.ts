@@ -1,4 +1,10 @@
 const pickerWords: Record<string, string> = {
+  "Service suspended": "Работа сервиса приостановлена",
+  "Invalid add-on response": "Неверный ответ дополнения",
+  "Too many requests": "Слишком много запросов",
+  "Last stream error — {reason}": "Последняя ошибка потока — {reason}",
+  "Last catalog error — {reason}": "Последняя ошибка каталога — {reason}",
+  "Last metadata error — {reason}": "Последняя ошибка метаданных — {reason}",
   "{n} sources couldn't be reached": "Недоступно источников: {n}",
   "No source played": "Ни один источник не воспроизвёлся",
   "Harbor tried the sources it found for {title}, and none of them played.":

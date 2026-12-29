@@ -249,5 +249,8 @@ if (typeof window !== "undefined") {
   window.addEventListener("harbor:account-provider-changed", onReset);
   window.addEventListener("harbor:nuvio-profile-changed", onReset);
   window.addEventListener("harbor:nuvio-state-changed", onReset);
+  window.addEventListener("storage", (event) => {
+    if (event.key === storeKey()) onReset();
+  });
   window.addEventListener("harbor:watched-changed", onReset);
 }

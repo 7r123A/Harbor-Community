@@ -67,12 +67,17 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "Связывать мои устройства автоматически",
   "devices.unpaired": "Больше не сопряжено. Забудьте его и выполните сопряжение снова.",
   "devices.connectionsOff": "Подключения выключены",
+  "devices.offlineHint":
+    "Откройте там Harbor и подключите оба устройства к одной сети. Мешать также может брандмауэр или VPN.",
+  "devices.selfBlocked":
+    "Другие устройства не могут подключиться к этому. Разрешите входящие подключения для Harbor в брандмауэре или приложении безопасности.",
   "devices.accountPaired": "Связано через ваш аккаунт Harbor",
   "devices.accountPairedOn": "Связано через ваш аккаунт Harbor {date}",
   "devices.forgetHere": "Забыть на этом устройстве",
   "devices.forgetEverywhere": "Забыть на всех моих устройствах",
   "devices.forgetEverywhereHint":
     "Для потерянного или проданного устройства: ни одно из ваших устройств не подключится к нему, пока вы не свяжете его снова.",
+  "This changes all your devices": "Это изменит все ваши устройства",
 };
 
 export default accountSync;

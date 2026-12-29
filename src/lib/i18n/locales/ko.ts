@@ -131,7 +131,10 @@ import nytTv from "./ko/nyt-tv";
 
 import gameAchievements from "./ko/game-achievements";
 
+import homeServerErrors from "./ko/home-server-errors";
+
 const ko: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "컬렉션 더 불러오기",
   "collections.feed.error": "컬렉션을 불러오지 못했습니다. 다시 시도해 주세요.",
   "Show content ratings?": "콘텐츠 등급을 표시할까요?",
@@ -484,6 +487,7 @@ const ko: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default ko;
@@ -492,3 +496,4 @@ import castStudio from "./ko/cast-studio";
 import externalAudio from "./ko/external-audio";
 import themeHarbor from "./ko/theme-harbor";
 import awardWords from "./ko/award-words";
+import audioMemory from "./ko/audio-memory";

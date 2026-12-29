@@ -1,5 +1,7 @@
+import { AdultFilterNotice } from "@/components/adult-filter-notice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Puzzle, Search, X, ListOrdered } from "lucide-react";
+import { hiddenPluginCatalogueCount } from "@/lib/streams/plugins/runnable";
 import { useAuth } from "@/lib/auth";
 import {
   listBrowseCatalogs,
@@ -37,6 +39,7 @@ export function Plugins({ active = true }: { active?: boolean }) {
   const t = useT();
   const { authKey } = useAuth();
   const { settings } = useSettings();
+  const hiddenCount = settings.hideContent.adult ? hiddenPluginCatalogueCount() : 0;
   const { openSettings, openGrid } = useView();
   const contentDrag = useContentDrag();
   const [catalogs, setCatalogs] = useState<BrowseCatalog[]>([]);
@@ -228,6 +231,7 @@ export function Plugins({ active = true }: { active?: boolean }) {
           </form>
         )}
 
+        <AdultFilterNotice count={hiddenCount} />
         {asked ? (
           results === null ? (
             <FeedShelf shelf={searchingShelf} items={null} />
@@ -299,7 +303,9 @@ export function Plugins({ active = true }: { active?: boolean }) {
         ) : loading ? (
           <ShelfSkeletons />
         ) : catalogs.length === 0 ? (
-          <EmptyState onOpenPlugins={() => openSettings("plugins")} />
+          hiddenCount ? null : (
+            <EmptyState onOpenPlugins={() => openSettings("plugins")} />
+          )
         ) : shownGroups.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-edge-soft bg-canvas/30 px-6 py-12 text-center text-[13.5px] text-ink-muted">
             {t("Every row is hidden. Use Arrange to bring one back.")}

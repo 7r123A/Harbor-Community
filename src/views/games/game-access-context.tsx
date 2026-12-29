@@ -69,6 +69,12 @@ function useAccess(
     setActivity({ custom: false, retro: false });
     setSavedState({ profile, games: readSavedGames(profile) });
     setSaveFailed(false);
+    const refresh = (event: StorageEvent) => {
+      if (event.key === "harbor.games.saved.v1:" + profile)
+        setSavedState({ profile, games: readSavedGames(profile) });
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
   }, [profile]);
   useEffect(() => {
     if (!enabled) {

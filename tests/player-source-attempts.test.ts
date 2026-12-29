@@ -185,10 +185,19 @@ function run(
     unresolved?: number[];
     startAttempt?: number;
     remembered?: boolean;
+    /** Zero-based position of the remembered stream the picker launches. */
+    rememberedPick?: number;
     listDone?: (attempt: number) => boolean;
   } = {},
 ): { tried: number[]; end: End } {
-  const { works, inRoom = false, isLive = false, how = "error", unresolved = [] } = options;
+  const {
+    works,
+    inRoom = false,
+    isLive = false,
+    how = "error",
+    unresolved = [],
+    rememberedPick = 0,
+  } = options;
   const tried: number[] = [];
   let attempt: number | null = options.startAttempt ?? 0;
   for (let round = 0; round < 30; round++) {
@@ -224,6 +233,7 @@ function run(
       picker.render({
         autoActive: true,
         rememberedHandledFirst: options.remembered === true && attempt === 0,
+        rememberedSource: options.remembered === true ? listed[rememberedPick] : null,
         preferredSourceMatched: options.remembered === true,
         attempt,
         autoCandidates: listed,
@@ -246,8 +256,8 @@ function run(
       });
     };
     show();
-    // The picker itself opens the source that played last time.
-    if (options.remembered && attempt === 0) picked = listed[0];
+    // The picker itself opens the remembered source (which may not be ranked first).
+    if (options.remembered && attempt === 0) picked = listed[rememberedPick];
     // A source whose link cannot be made never reaches the player; the picker takes the next one itself.
     while (picked && unresolved.includes(sources.indexOf(picked) + 1)) {
       if (++autoAttemptIdx >= listed.length) return { tried, end: "list has nothing left" };
@@ -332,6 +342,32 @@ test("a failed download still leads to the one source in the list", () => {
   run([direct(8), direct(9)], { works: 1 });
   autoPosition.autoStart(0);
   assert.deepEqual(run(many(direct, 1), { startAttempt: 1, works: 1 }).end, "plays");
+});
+
+test("an attempt after a playback that was not an online source starts from the first source", () => {
+  // A home-server copy started by itself (or a local file played) has no online pick to continue from.
+  autoPosition.autoStart(0);
+  assert.equal(autoPosition.autoStart(1), 0);
+  assert.deepEqual(run(many(direct, 3), { startAttempt: 1, works: 1 }), {
+    tried: [1],
+    end: "plays",
+  });
+});
+
+test("a remembered source ranked behind another source retries from the first untried source", () => {
+  // Season lock keeps source 1 first while the remembered source 2 launches directly.
+  assert.deepEqual(run(many(direct, 3), { remembered: true, rememberedPick: 1, works: 1 }), {
+    tried: [2, 1],
+    end: "plays",
+  });
+});
+
+test("an online pick from another title never decides a retry", () => {
+  autoPosition.autoStart(0);
+  autoPosition.rememberAutoPick(2, direct(3) as never, "title-a|1|1");
+  assert.equal(autoPosition.autoStart(1, "title-b|1|1"), 0);
+  autoPosition.resetAutoPosition();
+  assert.equal(autoPosition.autoStart(1, "title-a|1|1"), 0);
 });
 
 test("with every source marked dead a new click still tries each of them once", () => {

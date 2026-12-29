@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Mostra avvisi alla pausa e alla ripresa",
+  "Hidden by the adult content filter · {count}":
+    "Nascosti dal filtro per contenuti per adulti · {count}",
   "View on Harbor": "Vedi su Harbor",
   "View Episode on Harbor": "Vedi episodio su Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -854,6 +857,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Questo telecomando non è associato. Scansiona di nuovo il codice QR nelle impostazioni di Harbor sul tuo computer.",
   "Pair {name} with this Harbor?": "Associare {name} a questo Harbor?",
+  "Open Harbor to see the code.": "Apri Harbor per vedere il codice.",
   "Type this code on that computer. Only pair computers you trust.":
     "Digita questo codice su quel computer. Associa solo computer di cui ti fidi.",
   "Another computer": "Un altro computer",
@@ -1005,6 +1009,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Apri Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Scansiona questo con il telefono, oppure apri l'indirizzo e inserisci il codice.",
+  "Toggle Discord Rich Presence": "Attiva/disattiva Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Attiva o disattiva Discord Rich Presence.",
+  Presence: "Presenza",
+  "Toggle playback presence": "Attiva/disattiva presenza riproduzione",
+  "Turn playback presence on or off.": "Attiva o disattiva la presenza di riproduzione.",
+  "Toggle music presence": "Attiva/disattiva presenza musica",
+  "Turn music presence on or off.": "Attiva o disattiva la presenza musicale.",
+  "Toggle reading presence": "Attiva/disattiva presenza lettura",
+  "Turn reading presence on or off.": "Attiva o disattiva la presenza di lettura.",
+  "Playback presence": "Presenza riproduzione",
+  "Music presence": "Presenza musica",
+  "Reading presence": "Presenza lettura",
 };
 
 export default settingsRefinements;

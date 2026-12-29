@@ -2277,6 +2277,15 @@ export function toggleMusicLiked(track = state.current): void {
     .catch((error) => publish({ error: error instanceof Error ? error.message : String(error) }));
 }
 
+export function applySyncedMusicLikes(
+  profile: string,
+  likedTracks: MusicTrack[],
+  recents: MusicTrack[],
+): void {
+  if (profile === activeProfile)
+    publish({ likedTracks, recents, likedIds: completeLikedIds([], likedTracks) });
+}
+
 export function clearMusicError(): void {
   publish({
     error: null,

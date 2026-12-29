@@ -79,7 +79,12 @@ export function HotkeysPanel() {
   const [resetOpen, setResetOpen] = useState(false);
 
   const grouped = useMemo(() => {
-    const scopes: Record<HotkeyScope, HotkeyDef[]> = { Global: [], Player: [], Manga: [] };
+    const scopes: Record<HotkeyScope, HotkeyDef[]> = {
+      Global: [],
+      Player: [],
+      Manga: [],
+      "Discord Rich Presence": [],
+    };
     for (const def of HOTKEYS) scopes[def.scope].push(def);
     return scopes;
   }, []);
@@ -220,7 +225,9 @@ export function HotkeysPanel() {
                     ? t("Inside the playback view.")
                     : scope === "Manga"
                       ? t("In the manga reader.")
-                      : t("Anywhere in Harbor.")
+                      : scope === "Discord Rich Presence"
+                        ? t("Control what appears on your Discord profile while you use Harbor.")
+                        : t("Anywhere in Harbor.")
                 }
               >
                 {scope === "Player" && (
@@ -378,7 +385,9 @@ export function HotkeysPanel() {
             </SettingRow>
             <SettingRow
               label={t("Slow speed")}
-              desc={t("The speed the Toggle slow speed shortcut switches to from normal speed.")}
+              desc={t(
+                "The speed the Toggle slow speed shortcut switches to from the current speed.",
+              )}
             >
               <NumberField
                 value={settings.halfSpeedRate}

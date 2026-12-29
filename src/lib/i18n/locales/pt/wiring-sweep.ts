@@ -465,6 +465,7 @@ const wiringSweep: Record<string, string> = {
   "No series found": "Nenhuma série encontrada",
   "checks periodically": "verifica periodicamente",
   "checks any moment": "verifica a qualquer momento",
+  "waits for the connection": "aguardando a conexão",
   "checks in {count}m": "verifica em {count} min",
   "checks in {count}h": "verifica em {count} h",
   "checks in {count}d": "verifica em {count} d",
@@ -478,6 +479,9 @@ const wiringSweep: Record<string, string> = {
   "Auto-download": "Download automático",
   "Episodes that air after you add a series grab themselves":
     "Os episódios que forem ao ar depois que você adicionar uma série serão baixados automaticamente",
+  "Tell me when an episode is out": "Avise-me quando sair um episódio",
+  "A new episode is out. Open Harbor to download it.":
+    "Saiu um novo episódio. Abra o Harbor para baixá-lo.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Adicione uma série acima e o Harbor baixará cada novo episódio assim que for ao ar, de acordo com suas preferências.",
   "Checking...": "Verificando...",

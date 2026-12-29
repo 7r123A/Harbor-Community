@@ -52,7 +52,7 @@ import { toMusicHits } from "@/lib/search-music-hits";
 import type { MusicSearchHit } from "@/lib/search";
 import { searchSportsEvents, type SportsEventHit } from "@/lib/sports/search-events";
 import { anilistCharacterSearch, type CharacterHit } from "@/lib/anilist/character";
-import { subscribeInstalledAddons } from "@/lib/addon-store";
+import { isAddonUpdate, subscribeInstalledAddons } from "@/lib/addon-store";
 import { gatherCatalogAddons, type Addon } from "@/lib/addons";
 import { useAuth } from "@/lib/auth";
 import { useProfiles, type Profile } from "@/lib/profiles";
@@ -231,9 +231,10 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 
   useEffect(
     () =>
-      subscribeInstalledAddons(() => {
+      subscribeInstalledAddons((event) => {
         addonsRef.current = null;
-        setRetryNonce((value) => value + 1);
+        // A newer manifest is for the next search. The results on the screen stay where they are.
+        if (!isAddonUpdate(event)) setRetryNonce((value) => value + 1);
       }),
     [],
   );

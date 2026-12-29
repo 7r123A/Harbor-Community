@@ -98,7 +98,11 @@ export function HarborAccountDialog({
       labelledBy={headingId}
       backdropClassName="bg-black/45 backdrop-blur-sm !p-4 sm:!p-8 [&>div]:rounded-[24px]"
     >
-      <div ref={contentRef} className="flex min-h-0 flex-col overflow-y-auto font-sans">
+      <div
+        ref={contentRef}
+        data-account-dialog
+        className="flex min-h-0 flex-col overflow-y-auto font-sans"
+      >
         <div className="flex items-center gap-3 px-6 pt-5">
           <HarborMark className="h-8 w-8 shrink-0 text-ink" />
           <h2

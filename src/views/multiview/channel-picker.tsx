@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Link2, Loader2, Star, Tv, X } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
@@ -90,7 +91,7 @@ export function ChannelPicker({
 
   const showLoading = loading && scopedChannels.length === 0;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-label={t("Add to tile {n}", { n: slot + 1 })}
@@ -240,7 +241,8 @@ export function ChannelPicker({
           {t("Add")}
         </button>
       </footer>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

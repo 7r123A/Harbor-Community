@@ -234,6 +234,7 @@ test("a title's IMDb id is pending until TMDB has answered, also when it has non
           get: async (_key: string, path: string) =>
             path.startsWith("movie/1/") ? { imdb_id: "tt1" } : null,
         },
+        "./refused-key": { isKeyRefused: () => false },
       },
     );
     for (const id of ["tmdb:movie:1", "tmdb:tv:2"]) {

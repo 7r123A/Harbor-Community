@@ -9,9 +9,12 @@ import {
   type TmdbTranslations,
 } from "./tmdb-title-fallback";
 import {
+  aiPickTmdbOverview,
   aiPickTmdbTitle,
-  aiTranslateOverview,
+  freshness,
+  isFresh,
   translatesMissingOverviews,
+  type Freshness,
 } from "../../metadata-ai-translation";
 
 export type TmdbLiteMeta = {
@@ -20,7 +23,7 @@ export type TmdbLiteMeta = {
   background: string | null;
 };
 
-const cache = new Map<string, TmdbLiteMeta | null>();
+const cache = new Map<string, { value: TmdbLiteMeta; fresh: Freshness }>();
 const inflight = new Map<string, Promise<TmdbLiteMeta | null>>();
 
 type RawLite = {
@@ -34,7 +37,7 @@ type RawLite = {
   backdrop_path?: string | null;
 };
 
-const overviewCache = new Map<string, string>();
+const overviewCache = new Map<string, { value: string; fresh: Freshness }>();
 const overviewInflight = new Map<string, Promise<string | undefined>>();
 export async function tmdbMetadataOverview(
   key: string,
@@ -44,24 +47,27 @@ export async function tmdbMetadataOverview(
   if (!key) return undefined;
   const m = metaId.match(/^tmdb:(movie|tv):(\d+)$/);
   if (!m) return undefined;
-  const cacheKey = `${key}|${metaId}|${language}`;
+  const translatesMissing = translatesMissingOverviews();
+  const cacheKey = `${key}|${metaId}|${language}|${translatesMissing}`;
   const hit = overviewCache.get(cacheKey);
-  if (hit !== undefined) return hit || undefined;
+  if (hit && isFresh(hit.fresh)) return hit.value || undefined;
   const pending = overviewInflight.get(cacheKey);
   if (pending) return pending;
   const request = get<{ overview?: string; translations?: TmdbTranslations }>(
     key,
     `${m[1]}/${m[2]}`,
-    translatesMissingOverviews() ? { language, append_to_response: "translations" } : { language },
+    translatesMissing ? { language, append_to_response: "translations" } : { language },
   )
     .then(async (raw) => {
       if (!raw) return undefined;
-      let overview = raw.overview?.trim() || "";
-      const english = tmdbEnglishTranslation(raw.translations)?.overview?.trim();
-      const englishFallback = !!english && overview === english;
-      const translated = await aiTranslateOverview(overview, { language, englishFallback });
-      if (translated?.trim()) overview = translated.trim();
-      lruSet(overviewCache, cacheKey, overview, 300);
+      const fresh = freshness();
+      const english = tmdbEnglishTranslation(raw.translations)?.overview;
+      const overview = await aiPickTmdbOverview(raw.overview, english, {
+        language,
+        patient: true,
+        fresh,
+      });
+      lruSet(overviewCache, cacheKey, { value: overview, fresh }, 300);
       return overview || undefined;
     })
     .catch(() => undefined)
@@ -75,14 +81,15 @@ export async function tmdbLiteMeta(key: string, metaId: string): Promise<TmdbLit
   const match = metaId.match(/^tmdb:(movie|tv):(\d+)$/);
   if (!match) return null;
   const language = effectiveTmdbLanguage();
-  const translateTitles = loadStoredSettings().translateTitles;
-  const cacheKey = `${metaId}|${language}|${translateTitles}`;
+  const { translateTitles, translateMissingText } = loadStoredSettings();
+  const cacheKey = `${metaId}|${language}|${translateTitles}|${translateMissingText}`;
   const hit = cache.get(cacheKey);
-  if (hit !== undefined) return hit;
+  if (hit && isFresh(hit.fresh)) return hit.value;
   const existing = inflight.get(cacheKey);
   if (existing) return existing;
   const p = (async () => {
     try {
+      const fresh = freshness();
       const languageBase = tmdbLanguageBase(language);
       const wantsEnglishFallback = translateTitles && !!languageBase && languageBase !== "en";
       const raw = await get<RawLite>(
@@ -93,14 +100,17 @@ export async function tmdbLiteMeta(key: string, metaId: string): Promise<TmdbLit
       const localized = raw?.title ?? raw?.name ?? "";
       const original = raw?.original_title ?? raw?.original_name ?? "";
       const name = raw
-        ? await aiPickTmdbTitle({
-            localized,
-            original,
-            english: tmdbEnglishTitle(raw.translations),
-            originalLanguage: raw.original_language,
-            targetLanguage: language,
-            translateTitles,
-          })
+        ? await aiPickTmdbTitle(
+            {
+              localized,
+              original,
+              english: tmdbEnglishTitle(raw.translations),
+              originalLanguage: raw.original_language,
+              targetLanguage: language,
+              translateTitles,
+            },
+            fresh,
+          )
         : "";
       const out: TmdbLiteMeta | null = raw
         ? {
@@ -109,7 +119,7 @@ export async function tmdbLiteMeta(key: string, metaId: string): Promise<TmdbLit
             background: tmdbBackdropUrl(raw.backdrop_path) ?? null,
           }
         : null;
-      if (out) cache.set(cacheKey, out);
+      if (out) cache.set(cacheKey, { value: out, fresh });
       return out;
     } catch {
       return null;

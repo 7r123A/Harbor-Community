@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Einblendungen beim Pausieren und Fortsetzen anzeigen",
+  "Hidden by the adult content filter · {count}":
+    "Durch den Filter für Erwachseneninhalte ausgeblendet · {count}",
   "View on Harbor": "Auf Harbor ansehen",
   "View Episode on Harbor": "Folge auf Harbor ansehen",
   "Answer three questions to turn off the adult content filter.":
@@ -865,6 +868,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Diese Fernbedienung ist nicht gekoppelt. Scanne den QR-Code in den Harbor-Einstellungen auf deinem Computer erneut.",
   "Pair {name} with this Harbor?": "{name} mit diesem Harbor koppeln?",
+  "Open Harbor to see the code.": "Öffne Harbor, um den Code zu sehen.",
   "Type this code on that computer. Only pair computers you trust.":
     "Gib diesen Code auf dem anderen Computer ein. Kopple nur Computer, denen du vertraust.",
   "Another computer": "Ein anderer Computer",
@@ -1015,6 +1019,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discord öffnen",
   "Scan this with your phone, or open the address and enter the code.":
     "Scanne das mit deinem Handy oder öffne die Adresse und gib den Code ein.",
+  "Toggle Discord Rich Presence": "Discord Rich Presence umschalten",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence ein- oder ausschalten.",
+  Presence: "Präsenz",
+  "Toggle playback presence": "Wiedergabepräsenz umschalten",
+  "Turn playback presence on or off.": "Wiedergabepräsenz ein- oder ausschalten.",
+  "Toggle music presence": "Musikpräsenz umschalten",
+  "Turn music presence on or off.": "Musikpräsenz ein- oder ausschalten.",
+  "Toggle reading presence": "Lesepräsenz umschalten",
+  "Turn reading presence on or off.": "Lesepräsenz ein- oder ausschalten.",
+  "Playback presence": "Wiedergabepräsenz",
+  "Music presence": "Musikpräsenz",
+  "Reading presence": "Lesepräsenz",
 };
 
 export default settingsRefinements;

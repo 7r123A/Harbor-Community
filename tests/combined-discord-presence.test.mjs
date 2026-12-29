@@ -184,6 +184,22 @@ test("new cards default to Harbor and saved global and per-title sites survive l
   }
 });
 
+test("playback and reading presence settings default on and keep an explicit off", () => {
+  const defaults = parseStoredSettings(null).settings;
+  assert.equal(defaults.discordPlaybackPresence, true);
+  assert.equal(defaults.discordReadingPresence, true);
+  const off = parseStoredSettings(
+    JSON.stringify({ discordPlaybackPresence: false, discordReadingPresence: false }),
+  ).settings;
+  assert.equal(off.discordPlaybackPresence, false);
+  assert.equal(off.discordReadingPresence, false);
+  const corrupt = parseStoredSettings(
+    JSON.stringify({ discordPlaybackPresence: "no", discordReadingPresence: 0 }),
+  ).settings;
+  assert.equal(corrupt.discordPlaybackPresence, true);
+  assert.equal(corrupt.discordReadingPresence, true);
+});
+
 test("Harbor separates title and episode links and retains IMDb scores and dates", async () => {
   const h = harness();
   const config = { ...h.config, linkSite: "harbor" };
@@ -616,6 +632,41 @@ test("wishlist line appears on a browsed title on the watchlist", async () => {
   h.api.configureDiscord({ ...h.config, showWishlist: false });
   await h.advance();
   assert.equal(h.last().state, undefined);
+});
+
+test("playback and reading presence switch off without taking music or browsing with them", async () => {
+  const h = harness();
+  h.api.configureDiscord(h.config);
+  h.api.setBrowsePresence({ details: "Browsing home" });
+  h.api.setPlaybackPresence({ title: "Movie", paused: false, positionSec: 0, durationSec: 120 });
+  await h.advance();
+  assert.equal(h.last().details, "Movie");
+
+  h.api.configureDiscord({ ...h.config, showPlayback: false });
+  await h.advance();
+  assert.equal(h.lastCommand(), "discord_clear");
+  h.api.setMusicPresence(h.song);
+  await h.advance();
+  assert.equal(h.last().details, "Blinding Lights");
+  h.api.setMusicPresence(null);
+  h.api.setPlaybackPresence(null);
+  h.api.setReadingPresence(h.manga);
+  await h.advance();
+  assert.equal(h.last().details, "Berserk");
+
+  const r = harness();
+  r.api.configureDiscord(r.config);
+  r.api.setBrowsePresence({ details: "Browsing home" });
+  r.api.setReadingPresence(r.manga);
+  r.api.setMusicPresence(r.song);
+  await r.advance();
+  assert.match(r.last().details, /Berserk.*Blinding Lights/);
+  r.api.configureDiscord({ ...r.config, showReading: false });
+  await r.advance();
+  assert.equal(r.last().details, "Blinding Lights");
+  r.api.setMusicPresence(null);
+  await r.advance();
+  assert.equal(r.lastCommand(), "discord_clear");
 });
 
 test("privacy and video / watch-party precedence remain intact", async () => {

@@ -108,6 +108,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [items]);
 
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY) setItems(readInitial());
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
   const toggle = useCallback((channel: IptvChannel) => {
     setItems((prev) => {
       const next = new Map(prev);

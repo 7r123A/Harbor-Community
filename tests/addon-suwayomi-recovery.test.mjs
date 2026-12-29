@@ -1,5 +1,6 @@
 import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
 import * as addonUrl from "../src/lib/addon-url.ts";
+import * as issues from "../src/lib/addon-issues.ts";
 import { streamKey } from "../src/lib/streams/identity.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,6 +18,7 @@ function load(file, dependencies, globals = {}) {
   new Function("require", "module", "exports", ...Object.keys(globals), compiled)(
     (id) => {
       if (id === "@/lib/addon-url") return addonUrl;
+      if (id === "@/lib/addon-issues") return issues;
       if (id.endsWith("/addons-store/adult-filter")) return adultFilter;
       assert.ok(id in dependencies, `Unexpected dependency ${id}`);
       return dependencies[id];
@@ -115,7 +117,13 @@ test("installed local manifests and streams use the local bridge; public add-ons
 
 for (const [reason, response, code] of [
   ["empty success", () => new Response('{"streams":[]}'), undefined],
-  ["HTTP failure", () => new Response("unavailable", { status: 503 }), "http"],
+  ["HTTP failure", () => new Response("unavailable", { status: 503 }), "http:503"],
+  ...[200, 401, 403, 503].map((status) => [
+    `suspension notice (HTTP ${status})`,
+    () => new Response("<body>This service has been suspended.</body>", { status }),
+    "suspended",
+  ]),
+  ["malformed answer", () => new Response("<html>Bad response</html>"), "invalid"],
   [
     "policy refusal",
     () => {

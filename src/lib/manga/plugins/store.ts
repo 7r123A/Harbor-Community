@@ -3,14 +3,15 @@ import { createPluginStore } from "./store-factory";
 
 const store = createPluginStore<InstalledPlugin>("harbor-manga-plugins");
 
+export const pluginsLoaded = store.loaded;
 export const subscribePlugins = store.subscribe;
 export const installedPluginsSync = store.pluginsSync;
 export const loadInstalledPlugins = store.loadPlugins;
 export const savePlugin = store.savePlugin;
 export const deletePlugin = store.deletePlugin;
 
-export async function loadRepoUrls(): Promise<string[]> {
-  const rows = await store.loadRepos();
+export async function loadRepoUrls(strict = false): Promise<string[]> {
+  const rows = await store.loadRepos(strict);
   return rows.map((r) => String(r.url)).filter(Boolean);
 }
 

@@ -1,4 +1,10 @@
 const pickerWords: Record<string, string> = {
+  "Service suspended": "服务已暂停",
+  "Invalid add-on response": "插件返回的响应无效",
+  "Too many requests": "请求过多",
+  "Last stream error — {reason}": "最近的播放源错误 — {reason}",
+  "Last catalog error — {reason}": "最近的目录错误 — {reason}",
+  "Last metadata error — {reason}": "最近的元数据错误 — {reason}",
   "A source couldn't be reached": "无法连接到一个来源",
   "{n} sources couldn't be reached": "无法连接到 {n} 个来源",
   "No source played": "没有来源可以播放",

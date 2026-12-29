@@ -35,7 +35,7 @@ test("CW heading opens its shared context menu, copies on demand, and leaves no 
       { "data-test-row": "" },
       h("h3", null, p.title),
       h("div", { "data-header-right": "" }, p.headerRight),
-      p.children,
+      p.placeholder ?? p.children,
     );
   const mocks: Record<string, any> = {
     react: require("react"),
@@ -91,6 +91,7 @@ test("CW heading opens its shared context menu, copies on demand, and leaves no 
     copies++;
     return true;
   };
+  let choices = 0;
   const render = async (items: any[], loading = false, copy = onCopyCw) =>
     act(async () =>
       root.render(
@@ -99,6 +100,7 @@ test("CW heading opens its shared context menu, copies on demand, and leaves no 
           items,
           onDismiss: () => {},
           onCopyCw: copy,
+          onChooseSources: () => choices++,
           loading,
         }),
       ),
@@ -149,13 +151,21 @@ test("CW heading opens its shared context menu, copies on demand, and leaves no 
     );
     assert.ok(opens.at(-1)!.at, "Shift+F10 must open at the heading");
 
+    const sourceButton = () =>
+      Array.from(document.querySelectorAll("button")).find(
+        (button) => button.textContent === "Continue Watching sources",
+      );
+    assert.equal(sourceButton(), undefined);
     await render([], false);
+    await act(() => sourceButton()?.click());
+    assert.equal(choices, 1);
     assert.ok(
       document.querySelector("[data-cw-heading]"),
       "empty-state heading remains actionable",
     );
     await contextMenu(document.querySelector("[data-cw-heading]")!);
     await render([], true);
+    assert.equal(sourceButton(), undefined);
     assert.ok(document.querySelector("[data-cw-heading]"), "loading heading remains reachable");
     const loadingMenu = await contextMenu(document.querySelector("[data-cw-heading]")!);
     assert.equal(loadingMenu.actions()[0].disabled, true, "do not copy a loading-only snapshot");

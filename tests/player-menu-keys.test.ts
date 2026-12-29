@@ -250,6 +250,10 @@ test("the episode panel: E hands the keys over, Escape closes it without asking"
       },
       "./queue-mode": { episodePanelQueueMode: () => ({}) },
       "./pre-download-toast-queue": { visiblePreDownloadToast: () => null },
+      "@/lib/local-library/episode-playback": {
+        planSeriesEpisodePlayback: async () => ({ decision: { kind: "online" } }),
+        createServerCopyPlayerSrc: async () => null,
+      },
     });
     page.window.HTMLElement.prototype.scrollTo = () => {};
     const store = flag();

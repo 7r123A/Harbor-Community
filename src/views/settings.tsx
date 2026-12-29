@@ -34,6 +34,7 @@ import { SettingsFooter } from "./settings/settings-footer";
 import { SettingsActiveContext, settingsAnchor, type SectionId } from "./settings/shared";
 import { ApplyPageRow } from "./settings/apply-page-row";
 import { SectionCards } from "./settings/section-cards";
+import { SharedChangeNotice } from "./settings/shared-change-notice";
 import { LicensesPanel } from "./settings/licenses-panel";
 import { IconsPanel } from "./settings/icons-panel";
 import "./settings/tv-panel/store";
@@ -369,7 +370,12 @@ export function Settings({ visible = true }: { visible?: boolean }) {
   const {
     settingsSectionRequest: { device, nonce },
   } = useView();
-  if (!device) return <SettingsScreen visible={visible} />;
+  if (!device)
+    return (
+      <SharedChangeNotice>
+        <SettingsScreen visible={visible} />
+      </SharedChangeNotice>
+    );
   return <PairedSettings key={nonce} device={device} visible={visible} />;
 }
 

@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isPlayerInteractionLocked } from "@/lib/player/interaction-lock";
 import { isWindowsDesktop } from "@/lib/platform";
 
@@ -11,6 +13,12 @@ let lastPositionAt = 0;
 let lastPlaying = false;
 let requestedSession: Parameters<typeof updateMediaControls> | null = null;
 let pendingCommand: Promise<unknown> = Promise.resolve();
+// Set while a paused video gives up its media keys in the background; tells if one is paused.
+let isLeftPaused: (() => boolean) | null = null;
+let windowFocused = true;
+let pausedByKey = false;
+// How long the player may take from a media key to the paused state.
+const KEY_PAUSE_MS = 1500;
 
 // Serialize native updates so a late update cannot re-enable an explicitly cleared session.
 function send(command: string, args?: Record<string, unknown>): void {
@@ -26,12 +34,65 @@ function withdrawSession(): void {
   if (wasPublished) send("media_controls_clear");
 }
 
+function givesKeysAway(): boolean {
+  if (!isLeftPaused || windowFocused || pausedByKey) return false;
+  if (!requestedSession || requestedSession[7] !== "video" || requestedSession[0]) return false;
+  return isLeftPaused();
+}
+
+/**
+ * Leaves the media keys to other apps while a video is paused in the background. Windows sends
+ * them to a session that is still published, so the session goes and comes back with the focus.
+ * A pause that came from a media key in the background keeps it, or the same key could not resume.
+ */
+export function leavePausedVideoKeys(leftPaused: () => boolean): () => void {
+  if (!isTauri() || !isWindowsDesktop()) return () => {};
+  isLeftPaused = leftPaused;
+  windowFocused = true;
+  pausedByKey = false;
+  let live = true;
+  let heard = false;
+  let unlisten: (() => void) | undefined;
+  const refresh = () => {
+    if (requestedSession?.[7] === "video") updateMediaControls(...requestedSession);
+  };
+  const setFocused = (focused: boolean) => {
+    windowFocused = focused;
+    if (focused) pausedByKey = false;
+    refresh();
+  };
+  void listen<{ focused: boolean }>("harbor://window-activity", (event) => {
+    if (!live) return;
+    heard = true;
+    setFocused(event.payload.focused);
+  })
+    .then(async (stop) => {
+      if (!live) {
+        stop();
+        return;
+      }
+      unlisten = stop;
+      const focused = await getCurrentWindow().isFocused();
+      // An event that came in the meantime is newer than this answer.
+      if (live && !heard) setFocused(focused);
+    })
+    .catch(() => {});
+  return () => {
+    live = false;
+    unlisten?.();
+    if (isLeftPaused !== leftPaused) return;
+    isLeftPaused = null;
+    refresh();
+  };
+}
+
 export function mediaKeyGate(source: "video" | "music" = "video"): boolean {
   if (isPlayerInteractionLocked()) return false;
   // Windows chooses the current SMTC session, regardless of window focus.
   // Only Harbor's published music/video owner should handle the command.
   if (isTauri() && isWindowsDesktop()) {
     if (!requestedSession || requestedSession[7] !== source) return false;
+    if (givesKeysAway()) return false;
   }
   const now = Date.now();
   if (now - lastActionAt < 350) return false;
@@ -51,6 +112,9 @@ export function updateMediaControls(
   album?: string | null,
 ): void {
   if (!isTauri()) return;
+  if (playing) pausedByKey = false;
+  else if (requestedSession?.[0] && !windowFocused)
+    pausedByKey = Date.now() - lastActionAt < KEY_PAUSE_MS;
   requestedSession = [
     playing,
     title,
@@ -62,7 +126,11 @@ export function updateMediaControls(
     mediaType,
     album,
   ];
-  // A paused session must remain published when the window loses focus.
+  // A paused session must remain published when the window loses focus, or its keys are given up.
+  if (givesKeysAway()) {
+    withdrawSession();
+    return;
+  }
   const art = artUrl ?? null;
   const dur =
     typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0

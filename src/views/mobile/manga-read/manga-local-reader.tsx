@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Moon, ShieldCheck, X } from "lucide-react";
+import { ArrowDownUp, ChevronDown, ChevronUp, Music2 } from "lucide-react";
 import { useNightReading } from "@/lib/manga/use-night-reading";
-import { NightReadingSettings } from "@/views/manga/manga-reader/night-reading-settings";
 import { readingScope, canReplayReadingPosition } from "@/lib/remote/manga-devices";
 import { viewportReadingPosition } from "@/lib/manga/reading-position";
 import { isRtl, useT, useUiLanguage } from "@/lib/i18n";
@@ -9,6 +8,9 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useMobileRemote } from "../mobile-remote";
 import { ReaderTopbar } from "./reader-topbar";
 import { ReaderDock } from "./reader-dock";
+import { LocalReaderSettingsSheet } from "./reader-settings-sheet";
+import { MusicMiniPlayer } from "../manga-remote/music-mini-player";
+import { ModeSwitcher } from "./mode-switcher";
 import { ModeStrip } from "./mode-strip";
 import { ModePaged } from "./mode-paged";
 import { ModeBook } from "./mode-book";
@@ -22,7 +24,6 @@ import {
 } from "@/lib/manga/spread-layout";
 import { useReaderFullscreen } from "./hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "./hooks/use-reader-wake-lock";
-import { RemoteUpscaleControl } from "./remote-upscale-control";
 import { AutoScrollControl } from "@/views/manga/manga-reader/auto-scroll-control";
 import { useAutoScrollState, useAutoPageTurn } from "@/lib/manga/use-auto-scroll";
 import {
@@ -50,7 +51,14 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   );
   const [chromeHidden, setChromeHidden] = useState(false);
   const night = useNightReading("harbor.localreader.nightReading.v1");
-  const [nightOpen, setNightOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [openTool, setOpenTool] = useState<"auto" | "music" | null>(null);
+  useEffect(() => {
+    if (!chromeHidden) return;
+    setToolsOpen(false);
+    setOpenTool(null);
+  }, [chromeHidden]);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(
     Boolean(m?.open),
     setChromeHidden,
@@ -318,14 +326,15 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     sendCommand({ action: "mangaSetPagesHidden", hidden: !next });
   };
 
-  const toggleDirection = () => {
-    const next = !rtl;
+  const setDirection = (next: boolean) => {
+    if (next === rtl) return;
     setLocalRtl(next);
     saveLocalRtl(next);
     sendCommand({ action: "mangaSetRtl", rtl: next });
   };
 
   const handleExit = () => {
+    setSettingsOpen(false);
     // Flush the actual visible position before returning to the desktop,
     // even if the final scroll event is still waiting in its throttle window.
     if (strip) {
@@ -490,16 +499,10 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         <ReaderTopbar
           chapterLabel={chapterLabel}
           pageLabel={pageLabel}
-          mode={mode}
-          reduce={reduce}
-          showPreview={showPreview}
-          rtl={rtl}
-          onExit={handleExit}
-          onPickMode={pickMode}
-          onTogglePreview={togglePreview}
-          onToggleDirection={toggleDirection}
           fullscreen={fullscreen}
+          onExit={handleExit}
           onToggleFullscreen={toggleFullscreen}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
       </div>
 
@@ -510,77 +513,106 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           nextLeft={mode === "strip" ? appRtl : rtl}
           onPrev={() => jumpChapter(m.prevChapterIndex ?? chapterIndex - 1)}
           onNext={() => jumpChapter(m.nextChapterIndex ?? chapterIndex + 1)}
-          extra={
-            <>
-              {m.display && (
-                <button
-                  type="button"
-                  aria-label={t("Private reading")}
-                  aria-pressed={!!m.display.privateReading}
-                  title={t("Private reading")}
-                  onClick={() =>
-                    sendCommand({
-                      action: "mangaSetDisplay",
-                      display: { privateReading: !m.display!.privateReading },
-                    })
-                  }
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${m.display.privateReading ? "bg-accent/15 text-accent" : "text-ink-muted"}`}
-                >
-                  <ShieldCheck size={19} />
-                </button>
-              )}
-            </>
-          }
-          options={
-            <div className="flex items-center justify-center gap-2">
-              <RemoteUpscaleControl compact />
-              <button
-                type="button"
-                aria-label={t("Night reading")}
-                aria-expanded={nightOpen}
-                onClick={() => setNightOpen((v) => !v)}
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-elevated/80 ring-1 ring-edge-soft ${night.active ? "text-accent" : "text-ink-muted"}`}
-              >
-                <Moon size={19} />
-              </button>
-            </div>
-          }
+          center={<ModeSwitcher mode={mode} onPick={pickMode} />}
         />
       </div>
 
-      {nightOpen && !chromeHidden && (
-        <div
-          className="absolute inset-0 z-40 flex items-end justify-center bg-black/40 p-4"
-          onClick={() => setNightOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-label={t("Night reading")}
-            aria-modal="true"
-            className="w-full max-w-md max-h-[85%] overflow-y-auto rounded-3xl border border-edge-soft bg-raised p-5 shadow-xl"
-            style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                aria-label={t("Close")}
-                onClick={() => setNightOpen(false)}
-                className="grid h-9 w-9 place-items-center rounded-full bg-elevated text-ink-muted"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <NightReadingSettings night={night} />
-          </div>
-        </div>
-      )}
+      <LocalReaderSettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        night={night}
+        showPreview={showPreview}
+        onTogglePreview={togglePreview}
+        rtl={rtl}
+        onSetDirection={setDirection}
+        privateReading={m.display?.privateReading}
+        onTogglePrivate={
+          m.display
+            ? () =>
+                sendCommand({
+                  action: "mangaSetDisplay",
+                  display: { privateReading: !m.display!.privateReading },
+                })
+            : undefined
+        }
+      />
       {(!chromeHidden || autoScroll.state.running) && !waiting && (
         <div
-          className="absolute start-4 z-30"
-          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 144px)" }}
+          inert={chromeHidden}
+          className={`absolute start-4 z-30 ${chromeCls}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}
         >
-          <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={!strip} />
+          <button
+            type="button"
+            aria-label={t("Reader tools")}
+            title={t("Reader tools")}
+            aria-expanded={toolsOpen}
+            onClick={() => {
+              setToolsOpen((v) => !v);
+              setOpenTool(null);
+            }}
+            className={`relative grid h-11 w-11 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${toolsOpen ? "text-accent" : "text-ink-muted"}`}
+          >
+            {toolsOpen ? (
+              <ChevronDown size={20} strokeWidth={2.4} />
+            ) : (
+              <ChevronUp size={20} strokeWidth={2.4} />
+            )}
+            {(autoScroll.state.running || snapshot.music?.phase === "playing") && (
+              <span
+                aria-hidden="true"
+                className="absolute end-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-elevated"
+              />
+            )}
+          </button>
+          {toolsOpen && !openTool && (
+            <div
+              role="group"
+              aria-label={t("Reader tools")}
+              className="absolute bottom-full start-0 mb-2 flex flex-col items-start gap-2 rounded-full bg-canvas/80 p-1 ring-1 ring-edge-soft/50"
+            >
+              <button
+                type="button"
+                aria-label={t("Auto-scroll")}
+                onClick={() => setOpenTool("auto")}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${autoScroll.state.running ? "text-accent" : "text-ink-muted"}`}
+              >
+                <ArrowDownUp size={20} />
+              </button>
+              {snapshot.music && (
+                <button
+                  type="button"
+                  aria-label={t("Music mini-player")}
+                  onClick={() => setOpenTool("music")}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${snapshot.music.phase === "playing" ? "text-accent" : "text-ink-muted"}`}
+                >
+                  <Music2 size={20} />
+                </button>
+              )}
+            </div>
+          )}
+          {toolsOpen && openTool === "auto" && (
+            <AutoScrollControl
+              state={autoScroll.state}
+              paged={!strip}
+              expanded
+              hideTrigger
+              onExpandedChange={(open) => {
+                if (!open) setOpenTool(null);
+              }}
+              update={autoScroll.update}
+            />
+          )}
+          {toolsOpen && openTool === "music" && snapshot.music && (
+            <div className="absolute bottom-full start-0 z-50 mb-2 max-h-[min(22rem,65dvh)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl">
+              <MusicMiniPlayer
+                music={snapshot.music}
+                connected={connected}
+                send={sendCommand}
+                onClose={() => setOpenTool(null)}
+              />
+            </div>
+          )}
         </div>
       )}
       <button
@@ -590,7 +622,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         className={`absolute end-4 z-20 rounded-full bg-elevated/70 px-2.5 py-1 text-[11.5px] font-semibold tabular-nums ring-1 ring-edge-soft/50 backdrop-blur-xl transition-opacity duration-200 motion-reduce:transition-none ${
           zoomBadgeVisible ? "text-ink opacity-100" : "pointer-events-none opacity-0"
         }`}
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 138px)" }}
       >
         {zoomPct}%
       </button>

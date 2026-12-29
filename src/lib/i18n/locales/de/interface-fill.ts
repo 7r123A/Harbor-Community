@@ -371,6 +371,10 @@ export default {
   "` or Esc to close": "Mit ` oder Esc schließen",
   "Download preparation timed out. Choose another source.":
     "Zeitüberschreitung beim Vorbereiten des Downloads. Wähle eine andere Quelle.",
+  "This entry only opens the page of a title. Choose another source.":
+    "Dieser Eintrag öffnet nur die Seite eines Titels. Wähle eine andere Quelle.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Diese Quelle öffnet eine Website und lässt sich hier nicht abspielen. Wähle eine andere Quelle.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Diese Quelle öffnet eine Website und lässt sich nicht herunterladen. Wähle eine andere Quelle.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -405,6 +409,10 @@ export default {
   "Turn off pre-download notifications": "Benachrichtigungen zu Vorabdownloads deaktivieren",
   "Turn on pre-download notifications": "Benachrichtigungen zu Vorabdownloads aktivieren",
   "Toggle off and on to retry": "Zum Wiederholen aus- und wieder einschalten",
+  "Tell me when an episode is ready?": "Sagen, wenn eine Folge bereit ist?",
+  "New episodes ready to watch: {count}": "Neue Folgen zum Ansehen: {count}",
+  "Could not be downloaded: {episodes}": "Konnte nicht heruntergeladen werden: {episodes}",
+  "{episode} is ready to watch": "{episode} kann jetzt angesehen werden",
   "Download completed": "Download abgeschlossen",
   "Download queued · {pct}%": "Download in der Warteschlange · {pct} %",
   "Searching in the background": "Suche läuft im Hintergrund",
@@ -1953,6 +1961,7 @@ export default {
     "Füge einen Spotify-Link zu einem Titel, Album, Künstler oder einer Playlist ein. Eventuell sind nur Hörproben verfügbar.",
   "Check the link and try again.": "Prüfe den Link und versuche es erneut.",
   "Load player": "Player laden",
+  "Open this link on your phone or computer.": "Öffne diesen Link auf deinem Handy oder Computer.",
   "Could not open link.": "Link konnte nicht geöffnet werden.",
   "music.habit.onRepeat": "In Dauerschleife",
   "music.habit.onRepeat.subtitle": "Künstler, die du immer wieder hörst",

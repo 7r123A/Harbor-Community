@@ -6,6 +6,7 @@ const uiFallback: Record<string, string> = {
   Connect: "Connect",
   "Could not load music. Try searching or reconnecting.":
     "Could not load music. Try searching or reconnecting.",
+  "Open this link on your phone or computer.": "Open this link on your phone or computer.",
   "Could not open link.": "Could not open link.",
   Disconnect: "Disconnect",
   Link: "Link",
@@ -3026,6 +3027,10 @@ const uiFallback: Record<string, string> = {
   "Download {height}p": "Download {height}p",
   "Download {language} model": "Download {language} model",
   "Download a Moonshine language model?": "Download a Moonshine language model?",
+  "Tell me when an episode is ready?": "Tell me when an episode is ready?",
+  "New episodes ready to watch: {count}": "New episodes ready to watch: {count}",
+  "Could not be downloaded: {episodes}": "Could not be downloaded: {episodes}",
+  "{episode} is ready to watch": "{episode} is ready to watch",
   "Download completed": "Download completed",
   "Download language model": "Download language model",
   "Download missing models": "Download missing models",
@@ -3245,6 +3250,10 @@ const uiFallback: Record<string, string> = {
     "This estimate matches subtitles embedded in the video. They may also be mistimed against speech.",
   "This offset was measured against embedded dialogue near your current scene. Applying it shifts the whole subtitle track; other scenes may still need different timing.":
     "This offset was measured against embedded dialogue near your current scene. Applying it shifts the whole subtitle track; other scenes may still need different timing.",
+  "This entry only opens the page of a title. Choose another source.":
+    "This entry only opens the page of a title. Choose another source.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "This source opens a website and cannot be played here. Choose another source.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "This source opens a website and cannot be downloaded. Choose another source.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":

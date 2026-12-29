@@ -295,16 +295,16 @@ export function createSettingsAnchorAudit(ROOT) {
     const parents = reach(root);
     const list = [...parents.keys()].filter((f) => f.startsWith(SRC) && !PRIMITIVES.has(f));
     const anchors = new Map();
-    const add = (title, file, idx) => {
+    const add = (title, file, idx, dynamic = false) => {
       const s = slug(title);
       if (!anchors.has(s)) anchors.set(s, []);
-      anchors.get(s).push({ title, file, idx });
+      anchors.get(s).push({ title, file, idx, dynamic });
     };
     for (const f of list) {
       for (const tok of tokensIn(f)) {
         if (!tok.open || tok.title == null) continue;
         if (!tok.dyn) add(tok.title, f, tok.idx);
-        else for (const r of dynamicTitles(f, tok, list)) add(r, f, tok.idx);
+        else for (const r of dynamicTitles(f, tok, list)) add(r, f, tok.idx, true);
       }
     }
     sections[m[1]] = { root, parents, files: list, anchors, tabs: tabsOf[m[1]] ?? [] };
@@ -462,7 +462,9 @@ export function createSettingsAnchorAudit(ROOT) {
       h ? tabOf(sec, h.via ? h.via.file : h.file, h.via ? h.via.idx : h.idx) : null;
     let tab = tabAt(target ? own.find((h) => h.chain.some((c) => slug(c.title) === target)) : null);
     if (!tab && target && info.anchors.has(target)) {
-      const a = info.anchors.get(target)[0];
+      // A computed group label may match unrelated tab labels in the same panel.
+      const matches = info.anchors.get(target);
+      const a = matches.find((candidate) => !candidate.dynamic) ?? matches[0];
       tab = tabOf(sec, a.file, a.idx);
       if (!tab && sec === "tv") tab = tvTab(a.title);
     }

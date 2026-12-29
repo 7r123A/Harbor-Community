@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Tampilkan pop-up saat menjeda dan melanjutkan pemutaran",
+  "Hidden by the adult content filter · {count}":
+    "Disembunyikan oleh filter konten dewasa · {count}",
   "View on Harbor": "Lihat di Harbor",
   "View Episode on Harbor": "Lihat episode di Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -848,6 +851,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Remote ini belum dipasangkan. Pindai lagi kode QR di pengaturan Harbor pada komputer Anda.",
   "Pair {name} with this Harbor?": "Pasangkan {name} dengan Harbor ini?",
+  "Open Harbor to see the code.": "Buka Harbor untuk melihat kodenya.",
   "Type this code on that computer. Only pair computers you trust.":
     "Ketik kode ini di komputer tersebut. Pasangkan hanya komputer yang Anda percayai.",
   "Another computer": "Komputer lain",
@@ -999,6 +1003,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Buka Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Pindai ini dengan ponsel Anda, atau buka alamatnya dan masukkan kode.",
+  "Toggle Discord Rich Presence": "Alihkan Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Nyalakan atau matikan Discord Rich Presence.",
+  Presence: "Kehadiran",
+  "Toggle playback presence": "Alihkan kehadiran pemutaran",
+  "Turn playback presence on or off.": "Nyalakan atau matikan kehadiran pemutaran.",
+  "Toggle music presence": "Alihkan kehadiran musik",
+  "Turn music presence on or off.": "Nyalakan atau matikan kehadiran musik.",
+  "Toggle reading presence": "Alihkan kehadiran bacaan",
+  "Turn reading presence on or off.": "Nyalakan atau matikan kehadiran bacaan.",
+  "Playback presence": "Kehadiran pemutaran",
+  "Music presence": "Kehadiran musik",
+  "Reading presence": "Kehadiran bacaan",
 };
 
 export default settingsRefinements;

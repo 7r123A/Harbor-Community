@@ -21,6 +21,9 @@ const wired: Record<string, string> = {
   "Add a custom award type": "カスタム賞を追加",
   "Add a display name first. It is the name shown on your profile.":
     "まず表示名を追加してください。プロフィールに表示される名前です。",
+  "Tell me when an episode is out": "エピソードが公開されたら知らせる",
+  "A new episode is out. Open Harbor to download it.":
+    "新しいエピソードが公開されました。Harbor を開くとダウンロードします。",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "上でシリーズを追加すると、Harborが新しいエピソードの配信に合わせて、指定した条件で自動取得します。",
   "Add a series to auto-download": "自動ダウンロードするシリーズを追加",
@@ -1018,6 +1021,7 @@ const wired: Record<string, string> = {
   "by {authors}": "{authors} 著",
   "checking now": "確認中",
   "checks any moment": "まもなくチェック",
+  "waits for the connection": "接続を待っています",
   "checks in {count}d": "{count}日後にチェック",
   "checks in {count}h": "{count}時間後にチェック",
   "checks in {count}m": "{count}分後にチェック",

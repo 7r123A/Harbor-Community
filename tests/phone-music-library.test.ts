@@ -83,6 +83,8 @@ test("phones register every command the shared music library calls", () => {
   );
   const used = [...read("src/lib/music/library.ts").matchAll(/"(music_\w+)"/g)].map((m) => m[1]);
   assert.ok(used.length > 5);
+  assert.ok(registered.has("music_get_liked"));
+  assert.ok(registered.has("music_get_recents"));
   // Playlist files hold direct stream addresses, which phones do not play. Their buttons are hidden.
   assert.deepEqual(
     used.filter((name) => !name.startsWith("music_spotify_") && !registered.has(name)),

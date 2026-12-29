@@ -22,12 +22,14 @@ export function MediaStartPage({
   actionLabel,
   actionRef,
   onRadio,
+  onShelf,
 }: {
   kind: MediaStartKind;
   onSetup: () => void;
   actionLabel?: string;
   actionRef?: Ref<HTMLButtonElement>;
   onRadio?: () => void;
+  onShelf?: () => void;
 }) {
   const root = useRef<HTMLElement>(null);
   const t = useT();
@@ -104,6 +106,16 @@ export function MediaStartPage({
               )}
             <ArrowRight size={19} className="dir-icon" aria-hidden="true" />
           </button>
+          {onShelf && (
+            <button
+              type="button"
+              data-ebook-shelf
+              className="media-start-primary ms-2 rounded-lg bg-elevated text-ink"
+              onClick={onShelf}
+            >
+              {t("Shelf")}
+            </button>
+          )}
           {onRadio && (
             <button
               type="button"

@@ -1,6 +1,10 @@
 import { Eraser, Eye, EyeOff, Pencil } from "lucide-react";
+import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { BigButton } from "./big-button";
+import { CustomIcon } from "./custom-icon-renderer";
+import { StremioBtn } from "./stremio-btn";
+import { Tooltip } from "./tooltip";
 
 export function DrawToggle({
   active,
@@ -8,41 +12,45 @@ export function DrawToggle({
   onToggle,
   onToggleHideOthers,
   onClear,
+  iconUrl,
+  stremio,
 }: {
   active: boolean;
   hideOthers: boolean;
   onToggle: () => void;
   onToggleHideOthers: () => void;
   onClear: () => void;
+  iconUrl?: string;
+  stremio?: boolean;
 }) {
   const t = useT();
+  const size = stremio ? 26 : 22;
+  const button = (label: string, onClick: () => void, icon: ReactNode, on = false) =>
+    stremio ? (
+      <Tooltip label={label}>
+        <StremioBtn onClick={onClick} ariaLabel={label} active={on}>
+          {icon}
+        </StremioBtn>
+      </Tooltip>
+    ) : (
+      <BigButton onClick={onClick} ariaLabel={label} tooltip={label} active={on}>
+        {icon}
+      </BigButton>
+    );
+  const hide = hideOthers ? t("Show others' drawings") : t("Hide others' drawings");
+  const HideIcon = hideOthers ? EyeOff : Eye;
   return (
     <div className="flex items-center">
-      <BigButton
-        onClick={onToggle}
-        ariaLabel={active ? t("Stop drawing") : t("Draw on screen")}
-        tooltip={active ? t("Stop drawing") : t("Draw")}
-        active={active}
-      >
-        <Pencil size={22} strokeWidth={2} />
-      </BigButton>
+      {button(
+        active ? t("Stop drawing") : t("Draw on screen"),
+        onToggle,
+        iconUrl ? <CustomIcon url={iconUrl} size={size} /> : <Pencil size={size} strokeWidth={2} />,
+        active,
+      )}
       {active && (
         <>
-          <BigButton
-            onClick={onClear}
-            ariaLabel={t("Clear drawings")}
-            tooltip={t("Clear drawings")}
-          >
-            <Eraser size={22} strokeWidth={2} />
-          </BigButton>
-          <BigButton
-            onClick={onToggleHideOthers}
-            ariaLabel={hideOthers ? t("Show others' drawings") : t("Hide others' drawings")}
-            tooltip={hideOthers ? t("Show others' drawings") : t("Hide others' drawings")}
-            active={hideOthers}
-          >
-            {hideOthers ? <EyeOff size={22} strokeWidth={2} /> : <Eye size={22} strokeWidth={2} />}
-          </BigButton>
+          {button(t("Clear drawings"), onClear, <Eraser size={size} strokeWidth={2} />)}
+          {button(hide, onToggleHideOthers, <HideIcon size={size} strokeWidth={2} />, hideOthers)}
         </>
       )}
     </div>

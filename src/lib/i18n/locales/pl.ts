@@ -134,7 +134,10 @@ import nytTv from "./pl/nyt-tv";
 
 import gameAchievements from "./pl/game-achievements";
 
+import homeServerErrors from "./pl/home-server-errors";
+
 const pl: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Wczytaj więcej kolekcji",
   "collections.feed.error": "Nie udało się wczytać kolekcji. Spróbuj ponownie.",
   "Show content ratings?": "Pokazywać klasyfikację treści?",
@@ -492,6 +495,7 @@ const pl: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default pl;
@@ -500,3 +504,4 @@ import castStudio from "./pl/cast-studio";
 import externalAudio from "./pl/external-audio";
 import themeHarbor from "./pl/theme-harbor";
 import awardWords from "./pl/award-words";
+import audioMemory from "./pl/audio-memory";

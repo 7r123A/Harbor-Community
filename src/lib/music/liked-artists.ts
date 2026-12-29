@@ -39,7 +39,7 @@ export async function hydrateLikedArtistStore(): Promise<void> {
 
 let liked: LikedArtist[] = load();
 
-function commit(next: LikedArtist[]): void {
+export function replaceLikedArtists(next: LikedArtist[]): void {
   liked = next;
   writeLocalJson(STORE, next);
   for (const listener of listeners) listener();
@@ -64,10 +64,10 @@ export function isArtistLiked(artist: ArtistIdentity): boolean {
 export function toggleLikedArtist(artist: MusicArtistRef): void {
   const key = musicArtistKey(artist);
   if (liked.some((entry) => entry.key === key)) {
-    commit(liked.filter((entry) => entry.key !== key));
+    replaceLikedArtists(liked.filter((entry) => entry.key !== key));
     return;
   }
-  commit([
+  replaceLikedArtists([
     {
       key,
       id: artist.id,

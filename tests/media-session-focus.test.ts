@@ -22,10 +22,12 @@ function fixture(
     focused?: boolean;
     windows?: boolean;
     native?: boolean;
+    focusQuery?: Promise<boolean>;
     invoke?: (call: Call) => Promise<unknown>;
   } = {},
 ) {
   const calls: Call[] = [];
+  const events = new Set<(event: { payload: { focused: boolean; minimized: boolean } }) => void>();
   let focused = options.focused ?? true;
   let locked = false;
   let now = 1000;
@@ -36,6 +38,17 @@ function fixture(
         calls.push(call);
         return options.invoke?.(call) ?? Promise.resolve();
       },
+    },
+    "@tauri-apps/api/event": {
+      listen: async (_name: string, handler: Parameters<typeof events.add>[0]) => {
+        events.add(handler);
+        return () => events.delete(handler);
+      },
+    },
+    "@tauri-apps/api/window": {
+      getCurrentWindow: () => ({
+        isFocused: () => options.focusQuery ?? Promise.resolve(focused),
+      }),
     },
     "@/lib/platform": { isWindowsDesktop: () => options.windows ?? true },
     "@/lib/player/interaction-lock": { isPlayerInteractionLocked: () => locked },
@@ -60,6 +73,7 @@ function fixture(
     calls,
     focus: (value: boolean, minimized = false) => {
       focused = value && !minimized;
+      for (const handler of events) handler({ payload: { focused, minimized } });
     },
     advance: (ms = 1000) => {
       now += ms;
@@ -67,6 +81,7 @@ function fixture(
     lock: (value: boolean) => {
       locked = value;
     },
+    listeners: () => events.size,
   };
 }
 
@@ -190,8 +205,137 @@ test("explicit clear waits for a pending update and a failed update does not blo
   assert.equal(h.calls[2].args?.title, "New");
 });
 
+test("a video that was paused before leaving gives its media keys to other apps until the focus is back", async () => {
+  const h = fixture();
+  h.leavePausedVideoKeys(() => true);
+  await settle();
+  h.updateMediaControls(true, "Film", "", null, 90, 24);
+  h.updateMediaControls(false, "Film", "", null, 90, 25);
+  await settle();
+  assert.equal(h.mediaKeyGate(), true, "the keys work while Harbor is in front");
+  h.advance();
+  h.focus(false);
+  await settle();
+  assert.equal(h.calls.at(-1)?.command, "media_controls_clear");
+  assert.equal(h.mediaKeyGate(), false, "a key that was already on its way does nothing");
+  h.notifyMediaSeeked(40);
+  h.updateMediaControls(false, "Film", "", null, 90, 40);
+  await settle();
+  assert.equal(
+    h.calls.at(-1)?.command,
+    "media_controls_clear",
+    "late updates do not bring it back",
+  );
+  h.focus(true);
+  await settle();
+  assert.equal(h.calls.at(-1)?.command, "media_controls_update");
+  assert.equal(h.calls.at(-1)?.args?.playing, false);
+  assert.equal(h.calls.at(-1)?.args?.positionSec, 40);
+  assert.equal(h.mediaKeyGate(), true);
+});
+
+test("Harbor pausing a video on minimize gives the keys away, playing on keeps them", async () => {
+  const h = fixture();
+  h.leavePausedVideoKeys(() => true);
+  await settle();
+  h.updateMediaControls(true, "Film", "", null, 90, 25);
+  h.focus(false, true);
+  await settle();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.mediaKeyGate(), true);
+  h.advance(5_000);
+  h.updateMediaControls(false, "Film", "", null, 90, 30);
+  await settle();
+  assert.equal(h.calls.at(-1)?.command, "media_controls_clear");
+  assert.equal(h.mediaKeyGate(), false);
+  h.updateMediaControls(true, "Film", "", null, 90, 30);
+  await settle();
+  assert.equal(h.calls.at(-1)?.args?.playing, true, "started from a phone, it is back at once");
+  assert.equal(h.mediaKeyGate(), true);
+});
+
+test("a video paused with a media key in the background resumes with the same key", async () => {
+  const h = fixture();
+  h.leavePausedVideoKeys(() => true);
+  await settle();
+  h.updateMediaControls(true, "Film", "", null, 90, 25);
+  h.focus(false);
+  assert.equal(h.mediaKeyGate(), true, "the key that pauses");
+  h.advance(200);
+  h.updateMediaControls(false, "Film", "", null, 90, 25);
+  await settle();
+  assert.equal(h.calls.at(-1)?.command, "media_controls_update");
+  h.advance(60_000);
+  assert.equal(h.mediaKeyGate(), true, "the key that resumes, a minute later");
+  // Back in Harbor and away again without playing on, it was left paused.
+  h.focus(true);
+  h.focus(false);
+  h.advance();
+  assert.equal(h.mediaKeyGate(), false);
+});
+
+test("music, casting and an external player keep their media keys in the background", async () => {
+  let leftPaused = false;
+  const h = fixture();
+  h.leavePausedVideoKeys(() => leftPaused);
+  await settle();
+  h.updateMediaControls(false, "Film", "", null, 90, 25);
+  h.focus(false);
+  await settle();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.mediaKeyGate(), true);
+  leftPaused = true;
+  h.advance();
+  h.updateMediaControls(false, "Track", "Artist", null, 180, 12, 0.6, "music");
+  await settle();
+  assert.equal(h.calls.at(-1)?.args?.mediaType, "music");
+  assert.equal(h.mediaKeyGate("music"), true);
+});
+
+test("turning the setting on brings the keys back, leaving the player does not", async () => {
+  const h = fixture();
+  let stop = h.leavePausedVideoKeys(() => true);
+  await settle();
+  h.updateMediaControls(false, "Film", "", null, 90, 25);
+  h.focus(false);
+  stop();
+  await settle();
+  assert.equal(h.calls.at(-1)?.command, "media_controls_update");
+  assert.equal(h.mediaKeyGate(), true);
+  assert.equal(h.listeners(), 0);
+
+  stop = h.leavePausedVideoKeys(() => true);
+  await settle();
+  assert.equal(
+    h.calls.at(-1)?.command,
+    "media_controls_clear",
+    "it asks whether Harbor is in front",
+  );
+  h.clearMediaControls();
+  stop();
+  await settle();
+  assert.equal(h.calls.at(-1)?.command, "media_controls_clear");
+  h.advance();
+  assert.equal(h.mediaKeyGate(), false);
+});
+
+test("a late answer about the focus does not override a newer event", async () => {
+  const query = deferred<boolean>();
+  const h = fixture({ focusQuery: query.promise });
+  h.leavePausedVideoKeys(() => true);
+  await settle();
+  h.updateMediaControls(false, "Film", "", null, 90, 25);
+  h.focus(false);
+  query.resolve(true);
+  await settle();
+  assert.equal(h.mediaKeyGate(), false);
+});
+
 test("Linux/macOS paused session behavior and web controls remain unchanged", async () => {
   const h = fixture({ windows: false, focused: false });
+  h.leavePausedVideoKeys(() => true);
+  await settle();
+  assert.equal(h.listeners(), 0);
   h.updateMediaControls(false, "Track", "");
   await settle();
   assert.equal(h.calls[0].command, "media_controls_update");
@@ -279,6 +423,7 @@ test("terminal video snapshots clear the session and late clock ticks cannot reo
   for (const status of ["idle", "ended", "error", "paused", "playing"]) {
     const snap = { status, firstFrameReady: true, positionSec: 20, volume: 0.8, durationSec: 100 };
     const updates: unknown[][] = [];
+    const titles: unknown[][] = [];
     let clears = 0;
     let tick: (() => void) | undefined;
     const scope = {
@@ -289,6 +434,7 @@ test("terminal video snapshots clear the session and late clock ticks cannot reo
         clears++;
       },
       updateMediaControls: (...args: unknown[]) => updates.push(args),
+      setVideoWindowTitle: (...args: unknown[]) => titles.push(args),
       getPlaybackPosition: () => 20,
       subscribePlaybackClock: (callback: () => void) => {
         tick = callback;
@@ -301,13 +447,16 @@ test("terminal video snapshots clear the session and late clock ticks cannot reo
     if (["idle", "ended", "error"].includes(status)) {
       assert.equal(clears, 1);
       assert.equal(updates.length, 0);
+      assert.deepEqual(titles, [[null]]);
       assert.equal(tick, undefined);
     } else {
       assert.equal(updates.length, 1);
+      assert.deepEqual(titles, [["Film", ""]]);
       snap.status = "ended";
       tick?.();
       assert.equal(clears, 1);
       assert.equal(updates.length, 1);
+      assert.deepEqual(titles, [["Film", ""], [null]]);
     }
   }
 });

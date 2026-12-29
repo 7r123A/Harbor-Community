@@ -388,6 +388,10 @@ const catalog07: Record<string, string> = {
   "Pause narration": "낭독 일시정지",
   "Pause when minimized": "최소화 시 일시 정지",
   "Pause when unfocused": "포커스 해제 시 일시 정지",
+  "Media keys start a paused video in the background":
+    "미디어 키로 백그라운드에서 일시 정지된 동영상 재생",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "꺼져 있으면 동영상을 일시 정지하고 다른 창으로 전환했을 때 미디어 키가 다른 앱에서 작동합니다. Harbor의 음악은 항상 미디어 키를 사용합니다.",
   "Pause · Space": "일시 정지 · Space",
   Paused: "일시 정지됨",
   "Paused on Simkl": "Simkl에서 일시 정지됨",

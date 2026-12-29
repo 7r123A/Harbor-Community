@@ -62,6 +62,9 @@ const audit: Record<string, string> = {
     "Tambahkan beberapa teman agar aktivitas menonton, penilaian, dan favorit mereka muncul di sini.",
   "Add a profile for someone else and everyone keeps their own Continue Watching, watch history, and progress.":
     "Tambahkan profil untuk orang lain agar bagian Lanjutkan Menonton, riwayat tontonan, dan progres setiap orang tetap terpisah.",
+  "Tell me when an episode is out": "Beri tahu saya saat episode tayang",
+  "A new episode is out. Open Harbor to download it.":
+    "Episode baru sudah tayang. Buka Harbor untuk mengunduhnya.",
   "Add a series above and Harbor will grab each new episode as it airs, on your terms.":
     "Tambahkan serial di atas dan Harbor akan mengunduh setiap episode baru saat tayang, sesuai preferensi Anda.",
   "Add an M3U link or Xtream Codes login":
@@ -844,6 +847,10 @@ const audit: Record<string, string> = {
   Pass: "Operan",
   "Paste a track, album or playlist link.": "Tempel tautan trek, album, atau daftar tontonan.",
   "Pause when unfocused": "Jeda saat kehilangan fokus",
+  "Media keys start a paused video in the background":
+    "Tombol media memutar video yang dijeda di latar belakang",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Jika nonaktif, tombol media dipakai aplikasi lain setelah Anda menjeda video dan pindah ke jendela lain. Musik di Harbor selalu tetap memakainya.",
   "Peers, speed and progress on the player while a P2P stream plays. Sits top left, clear of the exit button.":
     "Peer, kecepatan, dan progres pada pemutar saat stream P2P diputar. Berada di kiri atas, tidak menghalangi tombol keluar.",
   "Peers, speed and progress while a torrent streams. Sits clear of the exit button, top left.":
@@ -1580,6 +1587,7 @@ const audit: Record<string, string> = {
   "as the scheme instead of": "sebagai skema alih-alih",
   "checking now": "sedang memeriksa",
   "checks any moment": "akan memeriksa sebentar lagi",
+  "waits for the connection": "menunggu koneksi",
   "contains login credentials": "berisi kredensial login",
   "cosmetic, minor": "kosmetis, ringan",
   "eBook extensions use Harbor’s isolated worker, HTTP bridge, and HTML parser—the same sandbox used by Manga extensions. Only add repositories you trust.":

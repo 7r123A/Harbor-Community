@@ -49,7 +49,15 @@ function validId(id: string) {
     (/^rom:[1-9]\d{0,3}:.+$/.test(id) && id.length <= 4200 && !/[\x00-\x1f]/.test(id))
   );
 }
+export function isCoverPreview(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= 200000 &&
+    /^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+  );
+}
 function validCover(value: unknown): value is string {
+  if (isCoverPreview(value)) return true;
   return (
     typeof value === "string" &&
     value.length <= 4096 &&

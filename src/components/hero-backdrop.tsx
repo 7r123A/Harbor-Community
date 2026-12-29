@@ -12,14 +12,13 @@ import {
 } from "@/lib/hero-art-quality";
 
 const MAX_CANDIDATES = 8;
-// The old picture stays under the new one until its 700 ms fade is over.
-const CROSSFADE_MS = 750;
 
 function Layer({
   url,
   first,
   openingScene,
   fullQuality,
+  fadeMs,
   onReady,
   onMeasured,
   onUnavailable,
@@ -29,6 +28,7 @@ function Layer({
   first: boolean;
   openingScene: boolean;
   fullQuality: boolean;
+  fadeMs: number;
   onReady: () => void;
   onMeasured: (suitable: boolean) => void;
   onUnavailable: () => void;
@@ -62,9 +62,9 @@ function Layer({
         suitable ? Math.max(height, 800) : height,
       );
       onMeasured(suitable);
+      setReady(true);
+      onReady();
     }
-    setReady(true);
-    onReady();
   };
   // Only intercept the first visible backdrop. Neighboring slides keep
   // their native preload and the same layer through the crossfade.
@@ -74,7 +74,8 @@ function Layer({
     if (!bitmap || !host.current) return;
     return mountHeroBitmap(host.current, highUrl, activeProfileId(), done, () => setBitmap(false));
   }, [bitmap, highUrl]);
-  const face = `absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`;
+  const face = `absolute inset-0 h-full w-full object-cover transition-opacity ${ready ? "opacity-100" : "opacity-0"}`;
+  const faceStyle = { objectPosition, transitionDuration: `${fadeMs}ms` };
   return (
     <>
       {canBlurUp && (
@@ -98,7 +99,7 @@ function Layer({
         />
       )}
       {bitmap ? (
-        <span ref={host} className={face} style={{ objectPosition }} aria-hidden="true" />
+        <span ref={host} className={face} style={faceStyle} aria-hidden="true" />
       ) : (
         <img
           src={highUrl}
@@ -116,7 +117,7 @@ function Layer({
             onUnavailable();
           }}
           className={face}
-          style={{ objectPosition }}
+          style={faceStyle}
         />
       )}
     </>
@@ -127,16 +128,20 @@ export function HeroBackdrop({
   url,
   fallbacks = [],
   fullQuality = false,
+  cycling = false,
   openingScene = false,
   objectPosition,
 }: {
   url: string;
   fallbacks?: string[];
   fullQuality?: boolean;
+  cycling?: boolean;
   openingScene?: boolean;
   objectPosition?: string;
 }) {
   const candidates = useMemo(() => {
+    // The carousel controls the selection even when the previous slide is still in the pool.
+    if (cycling) return [url];
     const seen = new Set<string>();
     const list: string[] = [];
     for (const candidate of [url, ...fallbacks]) {
@@ -145,10 +150,10 @@ export function HeroBackdrop({
       list.push(candidate);
     }
     return list.slice(0, MAX_CANDIDATES);
-  }, [url, fallbacks]);
+  }, [url, fallbacks, cycling]);
   const candidateKey = candidates.join("\n");
   const [chosen, setChosen] = useState(() => firstUsableHeroBackdrop(candidates) ?? url);
-  const [layers, setLayers] = useState<{ id: number; url: string }[]>([{ id: 0, url: chosen }]);
+  const [layers, setLayers] = useState([{ id: 0, url: chosen, ready: false }]);
   const nextId = useRef(1);
 
   useEffect(() => {
@@ -161,10 +166,13 @@ export function HeroBackdrop({
 
   useEffect(() => {
     const id = nextId.current++;
-    setLayers((prev) =>
-      prev[prev.length - 1]?.url === chosen ? prev : [...prev, { id, url: chosen }],
-    );
-  }, [chosen]);
+    setLayers((prev) => {
+      if (prev[prev.length - 1]?.url === chosen) return prev;
+      // Discard stalled slides on rotation, keeping the first layer's preview and visible art.
+      const keep = cycling ? prev.filter((layer) => layer.id === 0 || layer.ready) : prev;
+      return [...keep, { id, url: chosen, ready: false }];
+    });
+  }, [chosen, cycling]);
 
   const advance = useCallback(
     (from: string) => {
@@ -180,14 +188,17 @@ export function HeroBackdrop({
     const timers = settling.current;
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
+  const fadeMs = cycling ? 1200 : 700;
   const settle = (id: number) => {
+    if (id === 0) return;
+    setLayers((prev) => prev.map((layer) => (layer.id === id ? { ...layer, ready: true } : layer)));
     const timer = window.setTimeout(() => {
       settling.current.delete(timer);
       setLayers((prev) => {
         const index = prev.findIndex((layer) => layer.id === id);
         return index > 0 ? prev.slice(index) : prev;
       });
-    }, CROSSFADE_MS);
+    }, fadeMs + 50);
     settling.current.add(timer);
   };
   if (candidates.length === 0) return null;
@@ -200,6 +211,7 @@ export function HeroBackdrop({
           first={layer.id === 0}
           openingScene={openingScene}
           fullQuality={fullQuality}
+          fadeMs={fadeMs}
           onReady={() => settle(layer.id)}
           onMeasured={(suitable) => {
             if (!suitable) advance(layer.url);

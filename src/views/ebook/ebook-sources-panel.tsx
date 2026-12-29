@@ -1,3 +1,4 @@
+import { AdultFilterNotice } from "@/components/adult-filter-notice";
 import {
   AlertCircle,
   Blocks,
@@ -64,6 +65,7 @@ import {
   testEBookTranslationSettings,
   type EBookTranslationSettings,
 } from "@/lib/ebook/translation";
+import { useSettings } from "@/lib/settings";
 import { LANGUAGES as UI_LANGUAGES, useT } from "@/lib/i18n";
 import { openUrl } from "@/lib/window";
 
@@ -935,6 +937,7 @@ export function EBookSourcesView({ onBack }: { onBack: () => void }) {
   }, []);
   const sources = useMemo(() => listEBookSources(), [tick]);
   const installed = useMemo(() => installedEBookPlugins(), [tick]);
+  const { settings } = useSettings();
   const total = sources.length + installed.length;
   const [activeSection, setActiveSection] = useState("ebook-source-library");
   useEffect(() => {
@@ -1068,6 +1071,11 @@ export function EBookSourcesView({ onBack }: { onBack: () => void }) {
               "Manage every place Harbor can read from, whether it lives on disk or across the web.",
             )}
           >
+            <AdultFilterNotice
+              count={
+                settings.hideContent.adult ? installed.filter((p) => p.enabled && p.nsfw).length : 0
+              }
+            />
             {installed.length > 0 && (
               <div className="flex flex-col gap-3">
                 <SectionLabel>{t("Installed sources")}</SectionLabel>

@@ -815,3 +815,12 @@ if (typeof window !== "undefined") {
     refresh();
   });
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === DISMISS_KEY) {
+      loadedKey = null;
+      loadDismissed();
+      emit();
+    }
+  });

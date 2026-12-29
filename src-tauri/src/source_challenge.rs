@@ -1,3 +1,9 @@
+pub(crate) fn is_suspended_service(body: &str) -> bool {
+    body[..body.floor_char_boundary(24_000)]
+        .to_ascii_lowercase()
+        .contains("this service has been suspended")
+}
+
 // Shared by native HTTP and WebView response validation. A redirect path alone
 // is not enough: an ordinary source may legitimately use /_c or /_v.
 pub(crate) fn is_dle_guard_page(body: &str) -> bool {

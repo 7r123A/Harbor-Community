@@ -896,7 +896,8 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
       const id = String(t.id ?? "");
       const lang = (t.lang ?? t.language) as string | undefined;
       const title = t.title as string | undefined;
-      const codecDesc = (t["codec-desc"] as string | undefined) || (t.codec as string | undefined);
+      const rawCodec = typeof t.codec === "string" ? t.codec : undefined;
+      const codecDesc = (t["codec-desc"] as string | undefined) || rawCodec;
       const channels = t["demux-channels"] as string | undefined;
       const channelCount =
         typeof t["demux-channel-count"] === "number"
@@ -935,6 +936,7 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
         kind: type === "audio" ? "audio" : "subtitle",
         selected,
         codec,
+        codecTag: rawCodec,
         channels,
         channelCount,
         title: extMeta?.title || title,

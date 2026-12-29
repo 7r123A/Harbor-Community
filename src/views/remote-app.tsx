@@ -30,11 +30,13 @@ import { HarborMark } from "@/components/icons/harbor-mark";
 import type { CastDeviceInfo } from "@/lib/cast";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
 import { useRemoteClient } from "@/lib/remote/use-remote-client";
-import type {
-  RemoteCastDevice,
-  RemoteNavKey,
-  RemoteSnapshot,
-  RemoteTextEntry,
+import { useVolumeSteps } from "@/lib/remote/volume-step";
+import {
+  asksBeforeBack,
+  type RemoteCastDevice,
+  type RemoteNavKey,
+  type RemoteSnapshot,
+  type RemoteTextEntry,
 } from "@/lib/remote/protocol";
 import { useT } from "@/lib/i18n";
 import { ConfirmLeave } from "@/views/mobile/dpad-remote";
@@ -739,8 +741,9 @@ function RemoteBody({
             <button
               type="button"
               aria-label={t("Volume up")}
+              disabled={view.target.kind === "cast"}
               onClick={() => onVolumeStep(0.1)}
-              className="flex items-center justify-center text-ink active:bg-white/[0.1]"
+              className="flex items-center justify-center text-ink active:bg-white/[0.1] disabled:opacity-40"
             >
               <Plus size={22} strokeWidth={1.7} />
             </button>
@@ -750,8 +753,9 @@ function RemoteBody({
             <button
               type="button"
               aria-label={t("Volume down")}
+              disabled={view.target.kind === "cast"}
               onClick={() => onVolumeStep(-0.1)}
-              className="flex items-center justify-center text-ink active:bg-white/[0.1]"
+              className="flex items-center justify-center text-ink active:bg-white/[0.1] disabled:opacity-40"
             >
               <Minus size={22} strokeWidth={1.7} />
             </button>
@@ -789,7 +793,8 @@ export function RemoteSurface({
   const reduced =
     typeof window !== "undefined" &&
     !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const watching = !!snapshot.mediaId && !snapshot.idle;
+  const asksFirst = asksBeforeBack(snapshot);
+  const stepVolume = useVolumeSteps(snapshot, sendCommand);
   useRegisterSheet(confirmBack);
 
   useEffect(() => {
@@ -815,17 +820,17 @@ export function RemoteSurface({
       return true;
     }
     // Confirm on the phone before asking the host player to leave playback.
-    if (watching) setConfirmBack(true);
+    if (asksFirst) setConfirmBack(true);
     else sendCommand({ action: "nav", key: "back" });
     return true;
-  }, [sheetOpen, closeSheet, sendCommand, watching]);
+  }, [sheetOpen, closeSheet, sendCommand, asksFirst]);
 
   const onNav = useCallback(
     (key: RemoteNavKey) => {
-      if (key === "back" && watching) setConfirmBack(true);
+      if (key === "back" && asksFirst) setConfirmBack(true);
       else sendCommand({ action: "nav", key });
     },
-    [sendCommand, watching],
+    [sendCommand, asksFirst],
   );
 
   useKeyboardNavigation({ wrap: false, onBack });
@@ -882,14 +887,7 @@ export function RemoteSurface({
                   positionSec: Math.max(0, snapshot.positionSec + delta),
                 })
               }
-              onVolumeStep={(delta) => {
-                const next = Math.max(
-                  0,
-                  Math.min(1, (snapshot.muted ? 0 : snapshot.volume) + delta),
-                );
-                sendCommand({ action: "setVolume", volume: next });
-                if (next > 0 && snapshot.muted) sendCommand({ action: "setMuted", muted: false });
-              }}
+              onVolumeStep={stepVolume}
               onMute={() => sendCommand({ action: "setMuted", muted: !snapshot.muted })}
               onPrevEpisode={() => sendCommand({ action: "prevEpisode" })}
               onNextEpisode={() => sendCommand({ action: "nextEpisode" })}

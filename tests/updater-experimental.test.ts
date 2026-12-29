@@ -1095,18 +1095,42 @@ test("a newest release without latest.json reads as up to date", async () => {
   assert.equal(h.updater.useUpdate().error, null);
 });
 
-test("a newest release without a build for this platform reads as up to date", async () => {
+const noBuild = (targets: string) =>
+  `None of the fallback platforms \`${targets}\` were found in the response \`platforms\` object`;
+
+test("a newer release without a build for this platform is reported, not called up to date", async () => {
   for (const [platform, targets] of [
     ["darwin-x86_64", '["darwin-x86_64-app", "darwin-x86_64"]'],
     ["darwin-x86_64", '["darwin-x86_64"]'],
     ["linux-x86_64", '["linux-x86_64-appimage", "linux-x86_64"]'],
   ]) {
     const h = harness({ platform, managed: false });
-    h.config.checkRejection = `None of the fallback platforms \`${targets}\` were found in the response \`platforms\` object`;
+    h.config.checkRejection = noBuild(targets);
     await h.updater.checkForUpdate(true);
-    assert.equal(h.updater.useUpdate().status, "uptodate", targets);
-    assert.equal(h.updater.useUpdate().error, null, targets);
+    const state = h.updater.useUpdate();
+    assert.equal(state.status, "unavailable", targets);
+    assert.ok(state.error, targets);
+    assert.equal(h.updater.updateAvailable(state), false, "nothing to download, so no prompt");
+    assert.equal(state.panelOpen, false);
+    assert.deepEqual(h.calls.fetchUrls, [releaseLinks.LATEST_MANIFEST_URL]);
   }
+});
+
+test("the newest version stays up to date on a platform its release has no build for", async () => {
+  // The plugin rejects before it compares versions.
+  const h = harness({ platform: "linux-x86_64", managed: false, version: "0.9.123" });
+  h.config.checkRejection = noBuild('["linux-x86_64"]');
+  await h.updater.checkForUpdate(true);
+  assert.equal(h.updater.useUpdate().status, "uptodate");
+  assert.equal(h.updater.useUpdate().error, null);
+});
+
+test("a missing build whose release cannot be read is an error, not up to date", async () => {
+  const h = harness({ platform: "linux-x86_64", managed: false });
+  h.config.checkRejection = noBuild('["linux-x86_64"]');
+  h.config.status = 503;
+  await h.updater.checkForUpdate(true);
+  assert.equal(h.updater.useUpdate().status, "error");
 });
 
 test("a network failure during the latest.json check still reports an error", async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { pluginCatalogueSources } from "./runnable";
+import { hiddenPluginCatalogueCount, pluginCatalogueSources } from "./runnable";
 import { loadInstalledStreamPlugins, subscribeStreamPluginStore } from "./store";
 
 /** The installed set starts empty and fills from disk, so the first look has to pull it in. Once
@@ -24,12 +24,10 @@ function subscribeCatalogueSources(cb: () => void): () => void {
 }
 
 function hasCatalogueSources(): boolean {
-  return pluginCatalogueSources().length > 0;
+  // Keep the explanation reachable when the filter hides the last extension.
+  return pluginCatalogueSources().length > 0 || hiddenPluginCatalogueCount() > 0;
 }
 
-/** Whether any installed plugin can stand up browsable rows of its own. The plugin tab is only
- * worth showing when one can, which is the same condition the catalogue layer uses, so the tab
- * never comes up empty. */
 export function usePluginCataloguesAvailable(): boolean {
   const available = useSyncExternalStore(
     subscribeCatalogueSources,

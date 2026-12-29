@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "محفوظة لهذا العنوان: {speed}",
   "player.noAudioDetected": "لم يُكتشف أي صوت. قد يكون الفيديو صامتًا أو يستخدم تنسيق صوت غير مدعوم.",
   "player.mayNotPlay": "قد لا يعمل هذا البث على هذا الجهاز. جرّب بثًا آخر.",
   "floatingPlayer.playbackSettings": "إعدادات التشغيل",
@@ -9,4 +10,13 @@ export default {
   "floatingPlayer.playbackSpeed": "سرعة التشغيل",
   "floatingPlayer.playerError": "تعذر تحديث التشغيل. حاول استخدام هذا التحكم مجددًا.",
   "floatingPlayer.chooseChapter": "اختر فصلًا",
+  "playerTools.title": "أدوات المشغل",
+  "playerTools.hint": "اضغط مطولًا للتثبيت في الشريط",
+  "playerTools.full": "الشريط ممتلئ، أزل أداة أولًا",
+  "playerTools.editHint": "اضغط للتثبيت في الشريط أو الإزالة",
+  "playerTools.cast": "بث",
+  "playerTools.clip": "حفظ مقطع",
+  "playerTools.mini": "مشغل مصغر",
+  "playerTools.links": "روابط البث",
+  "playerTools.draw": "رسم",
 };

@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Pokazuj komunikaty przy wstrzymaniu i wznowieniu odtwarzania",
+  "Hidden by the adult content filter · {count}":
+    "Ukryte przez filtr treści dla dorosłych · {count}",
   "View on Harbor": "Zobacz w Harbor",
   "View Episode on Harbor": "Zobacz odcinek w Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -852,6 +855,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Ten pilot nie jest sparowany. Zeskanuj ponownie kod QR w ustawieniach Harbor na komputerze.",
   "Pair {name} with this Harbor?": "Sparować {name} z tym Harborem?",
+  "Open Harbor to see the code.": "Otwórz Harbor, aby zobaczyć kod.",
   "Type this code on that computer. Only pair computers you trust.":
     "Wpisz ten kod na tamtym komputerze. Paruj tylko zaufane komputery.",
   "Another computer": "Inny komputer",
@@ -1003,6 +1007,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Otwórz Discorda",
   "Scan this with your phone, or open the address and enter the code.":
     "Zeskanuj to telefonem lub otwórz adres i wpisz kod.",
+  "Toggle Discord Rich Presence": "Przełącz Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Włącz lub wyłącz Discord Rich Presence.",
+  Presence: "Obecność",
+  "Toggle playback presence": "Przełącz obecność odtwarzania",
+  "Turn playback presence on or off.": "Włącz lub wyłącz obecność odtwarzania.",
+  "Toggle music presence": "Przełącz obecność muzyki",
+  "Turn music presence on or off.": "Włącz lub wyłącz obecność muzyki.",
+  "Toggle reading presence": "Przełącz obecność czytania",
+  "Turn reading presence on or off.": "Włącz lub wyłącz obecność czytania.",
+  "Playback presence": "Obecność odtwarzania",
+  "Music presence": "Obecność muzyki",
+  "Reading presence": "Obecność czytania",
 };
 
 export default settingsRefinements;

@@ -214,7 +214,7 @@ export function AccountAuthForm({
       dismissible={!!onClose}
     >
       {!inline && (
-        <div className="flex items-start gap-4 px-6 pt-6">
+        <div data-account-intro className="flex items-start gap-4 px-6 pt-6">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 className="text-[20px] font-semibold leading-7 tracking-tight text-ink">
               {heading}
@@ -235,6 +235,7 @@ export function AccountAuthForm({
       )}
 
       <div
+        data-account-fields
         className={
           inline
             ? "flex min-w-0 flex-col gap-6 pt-4"

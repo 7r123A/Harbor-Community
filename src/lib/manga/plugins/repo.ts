@@ -142,7 +142,7 @@ async function sha256Hex(text: string): Promise<string> {
     .join("");
 }
 
-async function fetchPluginSource(
+export async function fetchPluginSource(
   manifest: PluginManifest,
   repoUrl: string,
 ): Promise<InstalledPlugin> {

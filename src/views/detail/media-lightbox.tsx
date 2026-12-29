@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useState } from "react";
 import {
   ChevronLeft,
@@ -54,13 +55,13 @@ export function MediaLightbox({
 
   const multi = images.length > 1;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-label={t("Media")}
       data-tv-focus-scope
       onClick={onClose}
-      className="fixed inset-0 z-[120] flex cursor-zoom-out items-center justify-center"
+      className="fixed inset-0 z-[160] flex cursor-zoom-out items-center justify-center"
       style={{
         backgroundColor: open ? "rgba(0,0,0,0.85)" : "rgba(0,0,0,0)",
         backdropFilter: open ? "blur(28px) saturate(1.15)" : "blur(0px)",
@@ -194,6 +195,7 @@ export function MediaLightbox({
           {i + 1} / {images.length}
         </span>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

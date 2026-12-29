@@ -23,7 +23,7 @@ function layoutBubbles(count: number, salt: number): Bubble[] {
   });
 }
 
-export function BubblePop() {
+export function BubblePop({ onClose }: { onClose: () => void }) {
   const t = useT();
   const [levelIdx, setLevelIdx] = useState(0);
   const [salt, setSalt] = useState(1);
@@ -91,9 +91,16 @@ export function BubblePop() {
         {done && (
           <div
             role="dialog"
-            aria-label={`You counted to ${count}!`}
-            className="fixed inset-0 z-30 flex items-center justify-center bg-[#0a2a3f]/60 animate-in fade-in duration-200"
+            aria-label={t("You counted to {n}!", { n: count })}
+            className="absolute inset-0 z-30 flex overflow-auto items-center justify-center bg-[#0a2a3f]/60 animate-in fade-in duration-200"
           >
+            <button
+              type="button"
+              onClick={onClose}
+              className="absolute end-3 top-3 rounded-full bg-white px-5 py-3 font-bold text-[#123a52]"
+            >
+              {t("Back")}
+            </button>
             <div className="kids-card flex flex-col items-center gap-4 rounded-2xl border-4 border-[#ffd166] bg-white/95 px-12 py-10 text-center">
               <PartyPopper size={44} className="text-[#e08900]" strokeWidth={2} />
               <p className="font-display text-[30px] font-medium text-[#123a52]">

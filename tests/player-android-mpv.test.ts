@@ -27,6 +27,7 @@ test("Android playback follows mpv, ignores previous loads and releases the surf
   }
   const bridge = createAndroidMpvBridge({
     renderer: "gpu",
+    anime4kShaders: ["anime4k/restore.glsl"],
     extraOptions: "hwdec=no",
     volumeBoostMax: 2.5,
     forceYuv420p: true,
@@ -34,6 +35,10 @@ test("Android playback follows mpv, ignores previous loads and releases the surf
   const states: string[] = [];
   bridge.attach({} as HTMLElement);
   bridge.subscribe((s) => states.push(s.status));
+  bridge.setPanscan(0);
+  bridge.setVideoZoom(0);
+  bridge.setStretch(false);
+  bridge.setAspectOverride("-1");
   await bridge.load({ url: "https://example.test/a" });
   assert.equal(requests[0].renderer, "gpu");
   assert.equal(requests[0].volumeMax, 250);
@@ -47,7 +52,29 @@ test("Android playback follows mpv, ignores previous loads and releases the surf
     events.dispatchEvent(new CustomEvent(ANDROID_MPV_STATE, { detail: { session, status } }));
   push(first, "ended");
   assert.equal(states.at(-1), "loading");
-  push(second, "playing");
+  const frame = () =>
+    events.dispatchEvent(
+      new CustomEvent(ANDROID_MPV_STATE, {
+        detail: { session: second, status: "playing", firstFrameReady: true },
+      }),
+    );
+  frame();
+  frame();
+  const picture = requests.filter(
+    (r) =>
+      r.session === second &&
+      ["panscan", "keepaspect", "video-zoom", "video-aspect-override", "shaders"].includes(
+        String(r.action),
+      ),
+  );
+  assert.equal(picture.length, 5);
+  assert.deepEqual(Object.fromEntries(picture.map((r) => [r.action, r.files ?? r.value])), {
+    panscan: 0,
+    "video-zoom": 0,
+    keepaspect: "yes",
+    "video-aspect-override": "-1",
+    shaders: ["anime4k/restore.glsl"],
+  });
   bridge.pause();
   assert.equal(states.at(-1), "playing");
   push(second, "paused");

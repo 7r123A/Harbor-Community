@@ -149,7 +149,10 @@ import nytTv from "./fr/nyt-tv";
 
 import gameAchievements from "./fr/game-achievements";
 
+import homeServerErrors from "./fr/home-server-errors";
+
 const fr: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Charger plus de collections",
   "collections.feed.error": "Impossible de charger les collections. Réessayez.",
   "Show content ratings?": "Afficher les classifications du contenu ?",
@@ -525,6 +528,7 @@ const fr: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default fr;
@@ -533,3 +537,4 @@ import castStudio from "./fr/cast-studio";
 import externalAudio from "./fr/external-audio";
 import themeHarbor from "./fr/theme-harbor";
 import awardWords from "./fr/award-words";
+import audioMemory from "./fr/audio-memory";

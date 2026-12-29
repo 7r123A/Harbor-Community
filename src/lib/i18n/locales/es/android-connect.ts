@@ -36,6 +36,12 @@ const androidConnect: Record<string, string> = {
     "Para no escribir en el televisor, abre Tus dispositivos en tu ordenador, elige Vincular dispositivo y selecciona este televisor.",
   "devices.needConnect":
     "Activa «Conectar con otros dispositivos» en Ajustes e inténtalo de nuevo.",
+  "devices.turnOnThere":
+    "Para vincularlo, activa «Conectar con otros dispositivos» en sus Ajustes.",
+  "devices.nowStreamingOnly":
+    "Ahora {name} solo sirve para transmitir. Vuelve a emparejarlo para controlarlo.",
+  "devices.scanHint":
+    "¿Falta un dispositivo? Un firewall o una VPN puede ocultarlo. Introduce abajo su dirección IP.",
   "devices.local": "Este dispositivo",
   "Changing settings on {device}": "Cambiando ajustes en {device}",
   "Return to this device": "Volver a este dispositivo",

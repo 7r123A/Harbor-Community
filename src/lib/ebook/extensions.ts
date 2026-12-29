@@ -41,10 +41,10 @@ function openDb(): Promise<IDBDatabase> {
 function all<T>(store: string): Promise<T[]> {
   return openDb().then(
     (db) =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
         const request = db.transaction(store).objectStore(store).getAll();
         request.onsuccess = () => resolve((request.result ?? []) as T[]);
-        request.onerror = () => resolve([]);
+        request.onerror = () => reject(request.error);
       }),
   );
 }
@@ -88,11 +88,11 @@ function put(store: string, value: unknown): Promise<void> {
 function drop(store: string, key: string): Promise<void> {
   return openDb().then(
     (db) =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
         const transaction = db.transaction(store, "readwrite");
         transaction.objectStore(store).delete(key);
         transaction.oncomplete = () => resolve();
-        transaction.onerror = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
       }),
   );
 }
@@ -150,14 +150,18 @@ export async function loadEBookExtensions(): Promise<void> {
     all<{ url: string }>(REPOS),
     all<InstalledPlugin>(PLUGINS),
   ]);
-  if (!repoRows.length) {
+  // Removing the last synced item must not import the old novel database again.
+  const migrated = "harbor.ebook.extensions-migrated.v1";
+  const migrate = localStorage.getItem(migrated) !== "1";
+  if (migrate && !repoRows.length) {
     repoRows = await legacy<{ url: string }>(REPOS);
     await Promise.all(repoRows.map((row) => put(REPOS, row)));
   }
-  if (!pluginRows.length) {
+  if (migrate && !pluginRows.length) {
     pluginRows = await legacy<InstalledPlugin>(PLUGINS);
     await Promise.all(pluginRows.map((plugin) => put(PLUGINS, plugin)));
   }
+  if (migrate) localStorage.setItem(migrated, "1");
   repos = repoRows.map((row) => row.url);
   plugins = pluginRows;
   notify();
@@ -178,22 +182,26 @@ export function subscribeEBookExtensions(listener: () => void): () => void {
 
 export async function addEBookRepo(url: string): Promise<void> {
   const repo = await browseEBookRepo(url);
-  await put(REPOS, { url: repo.url });
-  repos = [...new Set([...repos, repo.url])];
+  await saveEBookRepo(repo.url, true);
+}
+
+export async function saveEBookRepo(url: string, present: boolean) {
+  if (present) await put(REPOS, { url });
+  else await drop(REPOS, url);
+  repos = present ? [...new Set([...repos, url])] : repos.filter((item) => item !== url);
   notify();
 }
 
 export async function removeEBookRepo(url: string): Promise<void> {
-  await drop(REPOS, url);
   for (const plugin of plugins.filter((item) => item.repoUrl === url))
     await removeEBookPlugin(plugin.id);
-  repos = repos.filter((item) => item !== url);
-  notify();
+  await saveEBookRepo(url, false);
 }
 
 export async function installEBookPlugin(
   item: EBookPluginManifest,
   repoUrl: string,
+  restore?: { hash: string; enabled: boolean; current: () => boolean },
 ): Promise<void> {
   const target = assertSafeUrl(new URL(item.entry, repoUrl).href);
   const response = await safeFetch(target, { signal: AbortSignal.timeout(20_000) });
@@ -205,15 +213,20 @@ export async function installEBookPlugin(
   )
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+  if (restore && (restore.hash !== hash || !restore.current()))
+    throw new Error("Extension changed during restore");
   const plugin: InstalledPlugin = {
     ...item,
     repoUrl,
     source,
     hash,
-    enabled: true,
+    enabled: restore?.enabled ?? true,
     hasTags: false,
   };
-  const worker = new PluginWorker(plugin);
+  const worker = new PluginWorker(
+    plugin,
+    restore ? { readyTimeoutMs: 20_000, denyHttp: true } : undefined,
+  );
   try {
     const meta = await worker.meta();
     const methods = new Set(meta.methods ?? []);
@@ -225,6 +238,7 @@ export async function installEBookPlugin(
   } finally {
     worker.dispose();
   }
+  if (restore && !restore.current()) return;
   await put(PLUGINS, plugin);
   plugins = [...plugins.filter((current) => current.id !== plugin.id), plugin];
   notify();

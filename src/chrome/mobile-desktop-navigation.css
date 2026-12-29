@@ -9,6 +9,17 @@ html[data-os="android"] [data-mobile-chrome] [data-home-page] .harbor-row-track 
   --harbor-row-track-transform: none;
 }
 
+html[data-os="android"] :is(.mobile-desktop-tabs > div, .mobile-desktop-menu) {
+  background: var(--color-elevated);
+  backdrop-filter: none;
+}
+
+html[data-os="android"]
+  :is(.mobile-desktop-header, .mobile-desktop-tabs, .mobile-desktop-menu)
+  button {
+  touch-action: manipulation;
+}
+
 .mobile-desktop-header {
   position: fixed;
   z-index: 55;
@@ -1431,6 +1442,53 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
   padding: 0;
 }
 
+/* One card per group: closed it is a single row, open it also holds its pages. */
+[data-mobile-settings="index"] .mobile-settings-group {
+  overflow: hidden;
+  border: 1px solid var(--color-edge-soft);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--color-canvas), var(--color-raised) 55%);
+}
+
+[data-mobile-settings="index"] .mobile-settings-group + .mobile-settings-group {
+  margin-block-start: 8px;
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-rail-category {
+  inline-size: 100%;
+  min-block-size: 60px;
+  gap: 14px;
+  padding: 9px 16px;
+  border-radius: 0;
+  color: var(--color-ink);
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-category-pages {
+  border: 0;
+  border-block-start: 1px solid var(--color-edge-soft);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-category-pages[hidden] {
+  display: none;
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-rail-row {
+  padding-inline: 16px;
+}
+
+[data-mobile-settings="index"] .mobile-settings-inside {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
 [data-mobile-settings="index"] .hset-rail-row {
   min-block-size: 52px;
   margin: 0;
@@ -1463,6 +1521,110 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
   touch-action: pan-y;
 }
 
+/* Add-on details sit on their own navigation layer, outside the catalog. */
+[data-mobile-page="addon-detail"] .addon-detail {
+  --addon-gutter: clamp(16px, 4vw, 32px);
+  --addon-top: calc(84px + env(safe-area-inset-top, 0px));
+  padding: 0 var(--addon-gutter);
+  overflow-wrap: anywhere;
+}
+
+[data-mobile-page="addon-detail"] .addon-detail > :is(header, .addon-info) {
+  margin: 0 calc(-1 * var(--addon-gutter));
+  padding-inline: var(--addon-gutter);
+}
+
+[data-mobile-page="addon-detail"] .addon-detail > header {
+  min-height: 0;
+  padding-block: var(--addon-top) 24px;
+  gap: 20px;
+}
+
+[data-mobile-page="addon-detail"] .addon-logo > :is(img, span) {
+  width: 88px !important;
+  height: 88px !important;
+  border-radius: 20px !important;
+  font-size: 40px !important;
+}
+
+[data-mobile-page="addon-detail"] .addon-rating {
+  inset-block-start: var(--addon-top);
+  inset-inline-end: var(--addon-gutter);
+  align-items: center;
+  min-height: 44px;
+}
+
+[data-mobile-page="addon-detail"] .addon-rating > span {
+  font-size: 22px;
+}
+
+[data-mobile-page="addon-detail"] .addon-detail h1 {
+  font-size: clamp(24px, 6vw, 30px);
+}
+
+[data-mobile-page="addon-detail"] .addon-actions :is(button, a) {
+  max-width: 100%;
+  justify-content: center;
+  padding-block: 8px;
+}
+
+[data-mobile-page="addon-detail"] .addon-actions > div,
+[data-mobile-page="addon-detail"] .addon-manifest > div:first-child {
+  flex-wrap: wrap;
+}
+
+[data-mobile-page="addon-detail"] .addon-info {
+  padding-block: 24px;
+}
+
+[data-mobile-page="addon-detail"] .addon-info :is(dl, .addon-manifest) {
+  min-width: 0;
+}
+
+[data-mobile-page="addon-detail"] .addon-detail :is(header, .addon-info) button {
+  height: auto;
+  min-height: 44px;
+}
+
+@media (max-width: 680px) {
+  [data-mobile-page="addon-detail"] .addon-detail > header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  [data-mobile-page="addon-detail"] .addon-actions > button {
+    flex-grow: 1;
+  }
+
+  [data-mobile-page="addon-detail"] .addon-info div.items-baseline {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  [data-mobile-page="addon-detail"] .addon-info dd {
+    white-space: normal;
+    text-align: start;
+  }
+
+  [data-mobile-page="addon-detail"] .addon-info .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (min-width: 681px) {
+  [data-mobile-page="addon-detail"] .addon-detail > header:has(.addon-rating) {
+    padding-inline-end: 144px;
+  }
+}
+
+@media (max-width: 480px) {
+  [data-mobile-page="addon-detail"] .addon-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Reserve space on the page scroller, so the viewport can run behind the tab bar. */
 [data-mobile-chrome]
   .harbor-layer-active
@@ -1488,10 +1650,15 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
     .fixed *
   ) {
   --harbor-phone-scroll-end: calc(
-    var(--harbor-phone-nav-height) + var(--harbor-music-dock, 0px) + 12px
+    var(--harbor-phone-nav-height) + var(--harbor-music-dock, 0px) +
+      var(--harbor-remote-button, 0px) + 12px
   );
   padding-block-end: var(--harbor-phone-scroll-end);
   scroll-padding-block-end: var(--harbor-phone-scroll-end);
+}
+/* On a narrow phone the button of the remote would cover a part of them. */
+html[data-harbor-phone-nav] [data-floating-page-actions] {
+  margin-block-end: var(--harbor-remote-button, 0px);
 }
 
 /* Held above the tab bar this strip covered the settings behind it, and its buttons ran
@@ -1732,6 +1899,62 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
     min-width: 0;
     justify-content: center;
   }
+  /* A label such as the speed goes below its icon, as next to it both leave the column. */
+  [data-phone-transport] button.min-w-11:has(> span) {
+    width: 44px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0;
+  }
+  [data-phone-transport] > .grid > :last-child button.min-w-11:has(> span) {
+    width: 38px;
+  }
+  [data-phone-transport] button.min-w-11 > :is(svg, img) {
+    flex-shrink: 0;
+  }
+  [data-phone-transport] button.min-w-11 > span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The sleep timer: a dot tells its time from a time in the film. */
+  [data-phone-transport] button.min-w-11 > span > svg {
+    display: none;
+  }
+  [data-phone-transport] button.min-w-11 > span:has(> svg)::before {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-right: 2px;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+    content: "";
+  }
+  /* Its episode labels are too long in most languages, so they become a clock and a short sign. */
+  [data-phone-transport] button.min-w-11 > span[data-short] {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0;
+  }
+  [data-phone-transport] button.min-w-11 > span[data-short] > svg {
+    display: block;
+    flex-shrink: 0;
+  }
+  [data-phone-transport] button.min-w-11 > span[data-short]::before {
+    display: none;
+  }
+  [data-phone-transport] button.min-w-11 > span[data-short]::after {
+    font-size: 10px;
+    content: attr(data-short);
+  }
 }
 
 html[data-harbor-phone-layout] [data-stream-check] {
@@ -1796,6 +2019,158 @@ html[data-harbor-phone-layout] [data-stream-check] button {
   }
 }
 
+/* The bar keeps the core buttons, and its last one opens a panel with the other tools. */
+[data-phone-tools] > .grid > :first-child:empty {
+  display: none;
+}
+[data-phone-tools] > .grid > :last-child {
+  flex: 1 0 100%;
+  justify-content: flex-start;
+  margin-inline: -6px;
+}
+[data-phone-tools] > .grid > :last-child > :has(button) {
+  flex: 0 0 auto;
+}
+[data-phone-tools] > .grid > :last-child > [data-player-tools] {
+  margin-left: auto;
+}
+[data-player-tools-dim] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 45%);
+}
+[data-player-tools-panel] {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 41;
+  max-height: 80dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  /* Some themes have a see-through elevated colour. */
+  background: linear-gradient(var(--color-elevated), var(--color-elevated)), var(--color-canvas);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Hidden, not gone: the menu a tool opened is inside the panel and stays on screen. */
+[data-player-tools="closed"] > [data-player-tools-panel] {
+  visibility: hidden;
+}
+[data-player-tools="closed"] [data-player-tool] :is([data-tv-focus-scope], [data-tool-popup]) {
+  visibility: visible;
+}
+[data-player-tools-grid] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 6px;
+}
+[data-player-tool] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* A tool that does not apply to this video draws nothing. */
+[data-player-tools-grid] [data-player-tool]:not(:has([data-player-tool-control] button)) {
+  display: none;
+}
+[data-player-tools-grid]
+  [data-player-tool]:has([data-player-tool-control] button:disabled)
+  [data-player-tool-label] {
+  opacity: 0.45;
+}
+[data-player-tool-control] {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--color-raised);
+}
+[data-phone-tools]
+  [data-player-tools]
+  [data-player-tool-control]
+  button:not([data-player-tool-control] :is([data-tv-focus-scope], [data-tool-popup]) *) {
+  flex-direction: row;
+  width: 52px;
+  min-width: 0;
+  max-width: none;
+  height: 52px;
+  padding: 0;
+  border-radius: 16px;
+  color: var(--color-ink);
+}
+[data-player-tools] [data-player-tool-control] button:disabled {
+  opacity: 0.45;
+}
+/* A tool that does not work for this video can still be pinned. */
+[data-player-tools-panel][data-editing] [data-player-tool-control] button:disabled {
+  pointer-events: none;
+}
+[data-player-tool][data-fixed] {
+  opacity: 0.45;
+}
+/* These hints show on a tap and would lie over the next tool. */
+[data-player-tool-control] [role="tooltip"] {
+  display: none;
+}
+[data-player-tool-pin] {
+  position: absolute;
+  top: -6px;
+  inset-inline-start: calc(50% + 14px);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  pointer-events: none;
+}
+[data-player-tool-label] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+@media (orientation: landscape) {
+  [data-phone-tools] > .grid > :last-child {
+    margin-inline: -10px;
+  }
+  [data-player-tools-panel] {
+    inset: 0 0 0 auto;
+    width: min(50%, 340px);
+    max-height: none;
+    padding: 16px max(16px, env(safe-area-inset-right)) 16px 16px;
+    border-radius: 24px 0 0 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-player-tools="open"] > [data-player-tools-panel] {
+    animation: player-tools-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  [data-player-tools-dim] {
+    animation: player-tools-dim-in 160ms ease-out backwards;
+  }
+}
+@keyframes player-tools-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes player-tools-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
 html[data-harbor-phone-layout] [data-onboarding] {
   z-index: 230;
   background: var(--color-canvas);
@@ -1824,6 +2199,42 @@ html[data-harbor-phone-layout] [data-onboarding-content] {
 }
 html[data-harbor-phone-layout] [data-onboarding-content] > div {
   margin-block: auto;
+}
+html[data-harbor-phone-layout] [data-welcome-features] {
+  order: 1;
+}
+html[data-harbor-phone-layout] [data-welcome-sign-in] {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+html[data-harbor-phone-layout] [data-welcome-sign-in] svg {
+  color: var(--color-accent);
+}
+/* When the keyboard resizes the WebView, scroll the entire account dialog.
+   A second scroll region around the fields can shrink to one line. */
+html[data-harbor-phone-layout] [data-account-dialog] > * {
+  flex-shrink: 0;
+}
+html[data-harbor-phone-layout] [data-account-dialog] [data-account-fields] {
+  flex: none;
+  overflow: visible;
+}
+@media (max-height: 640px) {
+  html[data-harbor-phone-layout] [data-account-dialog] > :first-child {
+    padding-top: 4px;
+  }
+  html[data-harbor-phone-layout]
+    [data-account-dialog]
+    :is(.harbor-social-cover, [data-account-intro]) {
+    display: none;
+  }
+  html[data-harbor-phone-layout] [data-account-dialog] [data-account-fields] {
+    padding: 8px 16px 12px;
+    gap: 8px;
+  }
+  html[data-harbor-phone-layout] [data-account-dialog] [data-account-fields] form {
+    gap: 8px;
+  }
 }
 html[data-harbor-phone-layout] [data-onboarding-content] :is(input, select, div) {
   min-width: 0;

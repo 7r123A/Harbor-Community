@@ -1,5 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { writePlayerPrefs } from "@/lib/player-prefs";
+import {
+  clearRememberedAudioChoice,
+  readPlayerPrefs,
+  rememberManualAudioChoice,
+} from "@/lib/player-prefs";
+import { pickPreferredAudio, trackPreferences } from "@/lib/player/track-preferences";
 import { nextAudioTrack, stepSubFontSize, trackDisplayName } from "@/lib/player/track-cycle";
 import { SportsDockControls } from "./sports/dock-controls";
 import { useDockDrag, type DockSpot } from "./sports/use-dock-drag";
@@ -43,6 +48,7 @@ import {
   getPlaybackBuffered,
   subscribePlaybackClock,
   resolvePlaybackDownloadedFraction,
+  resolvePlaybackFullyCached,
   setPlaybackDownloaded,
   setPlaybackDownloadedFromP2p,
 } from "@/lib/player/playback-clock";
@@ -55,6 +61,7 @@ import {
 import { playbackStartupProfile } from "@/lib/player/startup-profile";
 import { isWeb, isAndroid, isMobilePhoneLayout, isTvBuild } from "@/lib/platform";
 import { usePauseOnInactive } from "./player/hooks/use-pause-on-inactive";
+import { usePausedMediaKeys } from "./player/hooks/use-paused-media-keys";
 import { spoilerMaskFor } from "@/lib/spoilers";
 import { usePlayerWatched } from "./player/hooks/use-player-watched";
 import { useHoldSpeed } from "./player/hooks/use-hold-speed";
@@ -104,6 +111,7 @@ import {
   isPlaybackActorCurrent,
   playbackSourceKey,
 } from "@/lib/playback-history";
+import { ringSeeksFor } from "@/lib/remote/ring-seeks";
 import { useRemotePlaybackBinding } from "@/lib/remote/use-remote-playback-binding";
 import { usePlaybackPresence } from "./player/hooks/use-playback-presence";
 import { useNextSource } from "./player/hooks/use-next-source";
@@ -114,6 +122,7 @@ import type { PlayerExtras } from "@/components/player/transport/player-extras";
 import { usePlayerOsd } from "./player/hooks/use-player-osd";
 import type { ActionFeedback } from "@/components/player/action-indicator";
 import { clearMediaControls, updateMediaControls } from "@/lib/media-session";
+import { setVideoWindowTitle } from "@/lib/window-title";
 import { usePlayerMedia } from "./player/hooks/use-player-media";
 import { useTrickplay } from "./player/hooks/use-trickplay";
 import { useSeekr } from "./player/hooks/use-seekr";
@@ -595,8 +604,11 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     } else if (!isLive && !isHls) {
       const dur = snap.durationSec || 0;
       const updateBuffer = () => {
+        const position = getPlaybackPosition();
+        const buffered = getPlaybackBuffered();
         setPlaybackDownloaded(
-          dur > 0 ? Math.min(1, (getPlaybackPosition() + getPlaybackBuffered()) / dur) : 0,
+          dur > 0 ? Math.min(1, (position + buffered) / dur) : 0,
+          resolvePlaybackFullyCached(position, buffered, dur),
         );
       };
       updateBuffer();
@@ -1236,7 +1248,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     bridgeRef,
     src.url,
     src,
-    snap.videoWidth,
+    snap.videoPresentedWidth || snap.videoWidth,
     snap.videoSourceWidth,
     bridgeReady,
     snap.videoSourceHeight,
@@ -1333,11 +1345,20 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       const next = nextAudioTrack(snapRef.current.audioTracks, direction);
       if (!next) return;
       bridgeRef.current?.setAudioTrack(next.id);
-      if (next.lang) writePlayerPrefs(src.meta.id, { audioLang: next.lang });
+      rememberManualAudioChoice(src.meta.id, next, settings.rememberAudioTrack);
       showSyncToast("ok", t("Audio: {name}", { name: trackDisplayName(next) }));
     },
-    [showSyncToast, src.meta.id, t],
+    [settings.rememberAudioTrack, showSyncToast, src.meta.id, t],
   );
+  const forgetRememberedAudio = useCallback(() => {
+    clearRememberedAudioChoice(src.meta.id);
+    const prefs = readPlayerPrefs(src.meta.id);
+    const { audioLangs, allow } = trackPreferences(src, settings, prefs);
+    const current = snapRef.current.audioTracks.find((track) => track.selected) ?? null;
+    const want = pickPreferredAudio(allow(snapRef.current.audioTracks), audioLangs);
+    if (want && want.id !== current?.id) bridgeRef.current?.setAudioTrack(want.id);
+    showSyncToast("ok", t("Using your usual audio for this show"));
+  }, [settings, showSyncToast, src, t]);
   const stepSubtitleSize = useCallback(
     (direction: 1 | -1) => {
       const size = stepSubFontSize(settings.subFontSize, direction);
@@ -1366,6 +1387,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
 
   const shortcutsAvailableRef = useRef(false);
   const canShowShortcuts = useCallback(() => shortcutsAvailableRef.current, []);
+  const maxVolume = useCallback(() => {
+    const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
+    return boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
+  }, [bridgeRef, isKid, settings.volumeBoostMax]);
   const {
     holdSpeedActive,
     showStats,
@@ -1378,6 +1403,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     shortcuts,
     subtitleOffsetSec,
   } = usePlayerHotkeys({
+    maxVolume,
     bridgeRef,
     snap,
     metaId: src.meta.id,
@@ -1446,6 +1472,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   useEffect(() => {
     if (snap.status === "idle" || snap.status === "ended" || snap.status === "error") {
       clearMediaControls();
+      setVideoWindowTitle(null);
       return;
     }
     const ep = src.episode;
@@ -1455,6 +1482,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     const isPlaying = snap.status === "playing" && (snap.firstFrameReady || snap.positionSec > 0.3);
     const pos = getPlaybackPosition();
     updateMediaControls(isPlaying, src.meta.name, subtitle, artUrl, snap.durationSec, pos, vol);
+    setVideoWindowTitle(src.meta.name, subtitle);
 
     const unsub = subscribePlaybackClock(() => {
       const livePos = getPlaybackPosition();
@@ -1465,6 +1493,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
         currentSnap.status === "error"
       ) {
         clearMediaControls();
+        setVideoWindowTitle(null);
         return;
       }
       const playingNow =
@@ -1491,30 +1520,18 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     snap.volume,
     snap.muted,
   ]);
-  useEffect(() => () => clearMediaControls(), []);
+  useEffect(
+    () => () => {
+      clearMediaControls();
+      setVideoWindowTitle(null);
+    },
+    [],
+  );
+  // After the effect above: on the way out the session is cleared before the keys come back.
+  usePausedMediaKeys({ bridgeRef, snapRef, casting: !!cast.castDevice });
 
   const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
   const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);
-  useRemotePlaybackBinding({
-    bridgeRef,
-    bridgeReady,
-    snap,
-    src,
-    castDevice: cast.castDevice,
-    castPlaying: cast.castPlaying,
-    castPositionSec: cast.castPositionSec,
-    playCast: cast.playCast,
-    pauseCast: cast.pauseCast,
-    seekCast: cast.seekCast,
-    stopCast: cast.stopCast,
-    onPickDevice: cast.onPickDevice,
-    onPrevEpisode,
-    onNextEpisode,
-    hasPrevEpisode: hasPrevEpisodeNow,
-    hasNextEpisode: hasNextEpisodeNow,
-    onVolumeFeedback: showVolumeFeedback,
-  });
-
   const {
     pendingResumeSec,
     acknowledgeResume,
@@ -1538,6 +1555,35 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     authKey,
   });
   pendingStartRef.current = initialSeek ? pendingSeekSec : null;
+
+  useRemotePlaybackBinding({
+    bridgeRef,
+    bridgeReady,
+    snap,
+    src,
+    castDevice: cast.castDevice,
+    castPlaying: cast.castPlaying,
+    castPositionSec: cast.castPositionSec,
+    playCast: cast.playCast,
+    pauseCast: cast.pauseCast,
+    seekCast: cast.seekCast,
+    stopCast: cast.stopCast,
+    onPickDevice: cast.onPickDevice,
+    onPrevEpisode,
+    onNextEpisode,
+    hasPrevEpisode: hasPrevEpisodeNow,
+    hasNextEpisode: hasNextEpisodeNow,
+    maxVolume: maxVolume(),
+    onVolumeFeedback: showVolumeFeedback,
+    ringSeeks: ringSeeksFor({
+      ownsKeys:
+        tenFoot || playerNavigation || lgRemote || screenLocked || !!src.pipDocked || docked,
+      pendingResumeSec,
+      backSec: settings.seekBackStepSec,
+      forwardSec: settings.seekForwardStepSec,
+    }),
+    onSpeedFeedback: showSpeedFeedback,
+  });
 
   usePendingSeekApply({
     pendingSeekSec,
@@ -1720,9 +1766,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const onVolumeWheel = useCallback(
     (deltaY: number) => {
       const dir = deltaY < 0 ? 1 : -1;
-      const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
-      const max = boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
-      const next = Math.min(max, Math.max(0, volumeRef.current + dir * 0.05));
+      const next = Math.min(maxVolume(), Math.max(0, volumeRef.current + dir * 0.05));
       volumeRef.current = next;
       bridgeRef.current?.setVolume(next);
       bridgeRef.current?.setMuted(false);
@@ -1731,7 +1775,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       if (settings.playerVolumeSfx) SFX.volumeChange(dir > 0);
       showVolumeFeedback(next, false);
     },
-    [showVolumeFeedback, isKid, settings.playerVolumeSfx, settings.volumeBoostMax],
+    [showVolumeFeedback, maxVolume, settings.playerVolumeSfx],
   );
   const onEndScreenVolume = useCallback(
     (value: number) => {
@@ -1794,6 +1838,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       ? (dir) => bridgeRef.current?.frameStep?.(dir)
       : undefined,
     onEditLayout: tenFoot ? undefined : () => setLayoutEditorOpen(true),
+    castConnected: cast.castDevice != null,
   };
 
   const onStageClick = () => {
@@ -1801,6 +1846,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     if (chromeVisible) hideChrome();
     else wakeChrome();
   };
+  const rememberedAudioPrefs = readPlayerPrefs(src.meta.id);
+  const canForgetRememberedAudio = Boolean(
+    rememberedAudioPrefs?.audioTrack || rememberedAudioPrefs?.audioLang,
+  );
   const overlayProps: PlayerOverlayLayersProps = {
     tenFoot,
     bpOwnsVisibility,
@@ -1905,6 +1954,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     fullscreen,
     showDraw: inRoom && roomSnapshot.participants.length > 1 && !cast.castDevice,
     metaId: src.meta.id,
+    rememberAudioTrack: settings.rememberAudioTrack,
+    onForgetRememberedAudio: canForgetRememberedAudio ? forgetRememberedAudio : undefined,
     setAnyMenuOpen,
     onSeekStep: seekStep,
     rememberSubChoice,

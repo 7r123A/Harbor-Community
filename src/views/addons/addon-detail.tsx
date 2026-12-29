@@ -190,10 +190,10 @@ export function AddonDetail({
   }, [resolved.transportUrl]);
 
   return (
-    <main ref={mainRef} className="h-full overflow-y-auto px-12 pb-0 pt-24">
+    <main ref={mainRef} className="addon-detail h-full overflow-y-auto px-12 pb-0 pt-24">
       <header className="relative isolate -mx-12 -mt-24 flex min-h-[460px] items-start gap-10 px-12 pt-32 pb-10">
         <DetailHeaderBackdrop manifest={m} />
-        <div className="relative shrink-0">
+        <div className="addon-logo relative shrink-0">
           <AddonLogo
             addonId={idOf(resolved)}
             addonName={nameOf(resolved)}
@@ -205,7 +205,7 @@ export function AddonDetail({
           <button
             type="button"
             onClick={openRate}
-            className="absolute end-12 top-32 flex items-baseline gap-2 leading-none transition-opacity hover:opacity-80"
+            className="addon-rating absolute end-12 top-32 flex items-baseline gap-2 leading-none transition-opacity hover:opacity-80"
             title={t("Rate on stremio-addons.net")}
           >
             <Star
@@ -236,7 +236,7 @@ export function AddonDetail({
             </span>
           )}
           {m?.description && <AddonDescription text={m.description} />}
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <div className="addon-actions mt-3 flex flex-wrap items-center gap-2.5">
             {busy === "remove" ? (
               <button
                 disabled
@@ -261,11 +261,19 @@ export function AddonDetail({
                 <Check
                   size={14}
                   strokeWidth={2.4}
-                  className="block text-accent group-hover/pill:hidden"
+                  className="block text-accent group-hover/pill:hidden pointer-coarse:hidden"
                 />
-                <Trash2 size={14} strokeWidth={2.2} className="hidden group-hover/pill:block" />
-                <span className="block group-hover/pill:hidden">{t("Installed")}</span>
-                <span className="hidden group-hover/pill:block">{t("Remove")}</span>
+                <Trash2
+                  size={14}
+                  strokeWidth={2.2}
+                  className="hidden group-hover/pill:block pointer-coarse:block"
+                />
+                <span className="block group-hover/pill:hidden pointer-coarse:hidden">
+                  {t("Installed")}
+                </span>
+                <span className="hidden group-hover/pill:block pointer-coarse:block">
+                  {t("Remove")}
+                </span>
               </button>
             ) : isConfigurable ? (
               <button
@@ -390,7 +398,7 @@ export function AddonDetail({
       )}
 
       <section
-        className="-mx-12 px-12 py-12"
+        className="addon-info -mx-12 px-12 py-12"
         style={{
           background:
             "linear-gradient(180deg, transparent 0, color-mix(in oklch, var(--color-elevated) 15%, transparent) 160px)",
@@ -430,7 +438,7 @@ export function AddonDetail({
                 ))}
               </dl>
             )}
-            <div className="flex flex-col gap-3">
+            <div className="addon-manifest flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12px] uppercase tracking-[0.16em] text-ink-subtle">
                   {t("Manifest URL")}

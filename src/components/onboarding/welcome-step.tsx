@@ -37,7 +37,7 @@ export function WelcomeStep(progress: Progress) {
           )}
         </p>
       </div>
-      <div className="grid grid-cols-3 gap-3 pt-2">
+      <div data-welcome-features className="grid grid-cols-3 gap-3 pt-2">
         <Bullet title={t("Current")}>
           {t("Trending, in theaters, what's on every streamer.")}
         </Bullet>
@@ -73,6 +73,7 @@ function HarborAccount({ waiting, services }: Progress) {
     <>
       <button
         type="button"
+        data-welcome-sign-in
         onClick={() => setOpen(true)}
         className="flex items-center gap-3 rounded-xl border border-edge-soft bg-canvas/60 p-4 text-start transition-colors hover:bg-raised"
       >

@@ -65,7 +65,7 @@ import { startupMarkOnce } from "@/lib/startup-trace";
 import { useContentDrag } from "@/lib/window-drag";
 import { trackEvent } from "@/lib/discover";
 import { publishResumeStates } from "@/lib/hover-preview/store";
-import { clearResume, readResumeEntry, saveResumeBatch } from "@/lib/resume";
+import { clearResume } from "@/lib/resume";
 import { dismissCw, isCwDismissed, useCwDismissVersion } from "@/lib/cw-dismiss";
 import { clearLocalCw, listLocalCwMerged, localCwSourceEnabled } from "@/lib/local-cw";
 import {
@@ -114,6 +114,7 @@ import {
   libraryIfChanged,
   type LibraryItem,
 } from "@/lib/stremio";
+import { takeStremioPlaces } from "@/lib/stremio-places";
 import { useTrakt } from "@/lib/trakt/provider";
 import { buildTraktHomeRows } from "@/lib/trakt/home-rails";
 import { fetchWatchedKeySet } from "@/lib/trakt/history";
@@ -142,6 +143,7 @@ import { useSimkl } from "@/lib/simkl/provider";
 import { useAnilistWatchedMap } from "@/lib/anilist/use-watched-map";
 import { useMediaFavorites, type MediaEntry } from "@/lib/media-favorites";
 import { useLocalWatchlist } from "@/lib/local-watchlist";
+import { useParental } from "@/lib/parental";
 import { useScrollMemory, useHomeReset, useViewActions } from "@/lib/view";
 import { CustomizableRows, RowAddonTag } from "./home/customizable-rows";
 import { sceneHomeEnabled } from "@/lib/scene/scene-page";
@@ -685,37 +687,9 @@ const HomeContent = memo(function HomeContent({
             try {
               importedSince = Number(localStorage.getItem(importKey) ?? 0) || 0;
             } catch {}
-            const resumeEntries: {
-              id: string;
-              ms: number;
-              season?: number;
-              episode?: number;
-              t?: number;
-            }[] = [];
             for (const i of libItems) {
               const rawMt = i._mtime as unknown;
               const mt = typeof rawMt === "number" ? rawMt : Date.parse(String(rawMt ?? ""));
-              // A dismissed card must not get its resume re-created from a library
-              // timestamp; genuine progress is already visible to isCwDismissed.
-              if (i.state?.timeOffset && i.state.timeOffset > 0 && !isCwDismissed(i)) {
-                const vid = i.state.video_id ?? "";
-                const kitsuThreeSeg =
-                  /^(kitsu|mal|anilist|anidb):/.test(i._id) && vid.split(":").length === 3;
-                const se = kitsuThreeSeg ? null : episodeFromVideoId(i.state.video_id);
-                const s = i.state.season ?? (kitsuThreeSeg ? 1 : se?.season);
-                const e =
-                  i.state.episode ?? (kitsuThreeSeg ? Number(vid.split(":")[2]) : se?.episode);
-                const local = readResumeEntry(i._id, s, e);
-                if (!local || (Number.isFinite(mt) && mt > local.t)) {
-                  resumeEntries.push({
-                    id: i._id,
-                    ms: i.state.timeOffset,
-                    season: s,
-                    episode: e,
-                    t: Number.isFinite(mt) ? mt : undefined,
-                  });
-                }
-              }
               if ((i.removed && !i.temp) || trackedRef.current.has(i._id)) continue;
               trackedRef.current.add(i._id);
               if (!Number.isFinite(mt) || Date.now() - mt > 14 * 864e5) continue;
@@ -728,7 +702,7 @@ const HomeContent = memo(function HomeContent({
               else if (progress > 0.05) trackEvent(i._id, "play", undefined, mt);
               else if (!i.temp) trackEvent(i._id, "watchlist", undefined, mt);
             }
-            saveResumeBatch(resumeEntries);
+            takeStremioPlaces(libItems);
             try {
               localStorage.setItem(importKey, String(Date.now()));
             } catch {}
@@ -1357,7 +1331,8 @@ const HomeContent = memo(function HomeContent({
   const shownHeroSlides = useHideAnimeSlides(heroSlides);
   const showHero = !heroReady || shownHeroSlides.length > 0 || editMode;
   const mobilePreview = isMobilePhoneLayout();
-  const { openGrid } = useViewActions();
+  const { locked } = useParental();
+  const { openGrid, openSettings } = useViewActions();
   const tmdbNudge = useTmdbNudgeShown(tmdbProvidedByAddon || settings.homeMode === "classic");
 
   const displayed = useMemo(() => {
@@ -1752,6 +1727,14 @@ const HomeContent = memo(function HomeContent({
     }
   }, [cwItems, cwHidden, nuvioProfileSwitching]);
 
+  const offerCwSources =
+    mobilePreview &&
+    !locked &&
+    !activeProfile?.kid &&
+    !isNuvioProvider &&
+    !settings.cwPerProfile &&
+    ((traktConnected && !settings.cwSources.trakt) ||
+      (simklConnected && !settings.cwSources.simkl));
   const cwBlock =
     cwHidden && !editMode ? null : (
       <div data-scroll-anchor="cw">
@@ -1767,6 +1750,11 @@ const HomeContent = memo(function HomeContent({
             <CWSection
               signedIn={isNuvioProvider ? isNuvioProviderActive() && isNuvioSignedIn() : !!authKey}
               isNuvio={isNuvioProvider}
+              onChooseSources={
+                offerCwSources
+                  ? () => openSettings("library", "home", "Continue Watching sources")
+                  : undefined
+              }
               items={cwItems}
               animeIdsVersion={animeIdsVersion}
               watchedSet={traktWatched}
@@ -1787,7 +1775,12 @@ const HomeContent = memo(function HomeContent({
     );
 
   const showContinueWatchingFirst =
-    !mobilePreview || cwTop || editMode || cwItems.length > 0 || newEpisodes.length > 0;
+    !mobilePreview ||
+    cwTop ||
+    editMode ||
+    offerCwSources ||
+    cwItems.length > 0 ||
+    newEpisodes.length > 0;
   const unmovedBlocks = useMemo(() => {
     const at = (spot: PinnedSpot) =>
       applyHomeRowCustomization(

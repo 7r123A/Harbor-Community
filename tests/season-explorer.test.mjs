@@ -1687,8 +1687,8 @@ test("TMDB English season names survive both default and TVDB-fallback picker pa
       "./tmdb-title-fallback": tmdbTitleFallback,
       "@/lib/metadata-ai-translation": {
         aiPickTmdbTitle: async (args) => tmdbTitleFallback.pickTmdbTitle(args),
+        aiPickTmdbOverview: async (text) => text ?? "",
         aiTranslateTitle: async (text) => text,
-        aiTranslateOverview: async (text) => text,
         aiTranslateTitles: async (entries) => entries.map((entry) => entry.text),
         aiTranslateOverviews: async (entries) => entries.map((entry) => entry.text),
       },

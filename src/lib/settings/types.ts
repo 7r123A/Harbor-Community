@@ -354,7 +354,11 @@ export type Settings = {
   discordShowPoster: boolean;
   discordShowTimestamp: boolean;
   discordShowPartyJoin: boolean;
+  /** Share video playback on Discord. */
+  discordPlaybackPresence: boolean;
   discordMusicPresence: boolean;
+  /** Share manga reading on Discord. */
+  discordReadingPresence: boolean;
   discordHideMusicWhenPaused: boolean;
   /** Add the Get Harbor button to the Discord card. */
   discordShowWebsiteButton: boolean;
@@ -470,6 +474,8 @@ export type Settings = {
   localSubtitleFolder: string;
   localSubtitleToastPosition: ToastPosition;
   preferredAudioLangs: string[];
+  /** Remember a hand-picked audio track for later plays of the same title. */
+  rememberAudioTrack: boolean;
   subFontSize: number;
   subFontColor: string;
   subBorderColor: string;
@@ -619,7 +625,7 @@ export type Settings = {
   seekForwardStepLongSec: number;
   /** Seconds Save video clip keeps, counting back from the playhead. */
   clipLengthSec: number;
-  // Slow rate the Toggle slow speed hotkey switches to from normal speed.
+  // Slow rate the Toggle slow speed hotkey switches to from the current speed.
   halfSpeedRate: number;
   // How much the Speed down / Speed up hotkeys change the rate per press.
   speedDownStep: number;
@@ -674,6 +680,7 @@ export type Settings = {
   stillWatching: boolean;
   stillWatchingAfter: number;
   keyboardPauseShowsControls: boolean;
+  playerPlayPauseHud: boolean;
   /** When enabled, pressing I during playback opens detailed multi-page technical stats in mpv. */
   mpvDetailedStats: boolean;
   /** When enabled, pressing ` or ~ during playback opens mpv's interactive console and log history. */
@@ -801,6 +808,7 @@ export type Settings = {
   trayAlwaysOnTop: boolean;
   pauseMinimized: boolean;
   pauseUnfocused: boolean;
+  mediaKeysInBackground: boolean;
   cwSnapshotRetentionDays: number;
   cwSnapshotFullQuality: boolean;
   cwPreferEpisodeStill: boolean;

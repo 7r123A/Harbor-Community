@@ -11,7 +11,11 @@ import type { InstalledStreamPlugin } from "./types";
  * same answer to decide whether a plugin tab is worth showing, and the addon layer reaches into
  * the worker runtime that chrome should not have to load. */
 export function runnableStreamPlugins(): InstalledStreamPlugin[] {
-  const hideAdult = adultContentHidden();
+  const plugins = eligiblePlugins();
+  return adultContentHidden() ? plugins.filter((p) => !p.nsfw) : plugins;
+}
+
+function eligiblePlugins(): InstalledStreamPlugin[] {
   const pluginsInstalled = getInstallFeatures().plugins;
   return installedStreamPluginsSync().filter(
     (p) =>
@@ -20,8 +24,7 @@ export function runnableStreamPlugins(): InstalledStreamPlugin[] {
       !p.repoDisabled &&
       !p.incompatible &&
       !p.autoPaused &&
-      p.listed &&
-      !(p.nsfw && hideAdult),
+      p.listed,
   );
 }
 
@@ -30,6 +33,11 @@ export function runnableStreamPlugins(): InstalledStreamPlugin[] {
  * own is asked either way: it has nothing to browse, so holding it back would only leave it dead. */
 export function providesOwnRows(p: Pick<InstalledStreamPlugin, "format">): boolean {
   return p.format === "android-extension";
+}
+
+export function hiddenPluginCatalogueCount(): number {
+  if (!extensionsSupported() || !adultContentHidden()) return 0;
+  return eligiblePlugins().filter((p) => providesOwnRows(p) && p.nsfw).length;
 }
 
 /** Of those, the ones that can stand up browsable rows of their own. Only a native extension

@@ -1,4 +1,10 @@
 const pickerWords: Record<string, string> = {
+  "Service suspended": "Hizmet askıya alındı",
+  "Invalid add-on response": "Geçersiz eklenti yanıtı",
+  "Too many requests": "Çok fazla istek",
+  "Last stream error — {reason}": "Son yayın hatası — {reason}",
+  "Last catalog error — {reason}": "Son katalog hatası — {reason}",
+  "Last metadata error — {reason}": "Son meta veri hatası — {reason}",
   "A source couldn't be reached": "Bir kaynağa ulaşılamadı",
   "{n} sources couldn't be reached": "{n} kaynağa ulaşılamadı",
   "No source played": "Hiçbir kaynak oynatılamadı",

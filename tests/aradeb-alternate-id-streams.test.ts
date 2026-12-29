@@ -1,4 +1,5 @@
 import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
+import * as issues from "../src/lib/addon-issues.ts";
 import { streamKey } from "../src/lib/streams/identity.ts";
 import { addonBaseUrl, addonResourceUrl } from "../src/lib/addon-url.ts";
 // @ts-expect-error Node-only test
@@ -17,6 +18,7 @@ function harness(successfulScheme: "tmdb" | "imdb") {
   const api: Record<string, any> = {};
   const mocks: Record<string, any> = {
     "@/lib/addons-store/adult-filter": adultFilter,
+    "@/lib/addon-issues": issues,
     "@/lib/addon-url": { addonBaseUrl, addonResourceUrl },
     "@/lib/safe-fetch": {
       safeFetch: async (url: string) => {

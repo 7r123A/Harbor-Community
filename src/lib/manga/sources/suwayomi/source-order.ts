@@ -151,3 +151,11 @@ export function bySuwayomiSourceOrder<T>(
     return nameOf(a).localeCompare(nameOf(b));
   };
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === STORAGE_KEY) {
+      revision++;
+      listeners.forEach((fn) => fn());
+    }
+  });

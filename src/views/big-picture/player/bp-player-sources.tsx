@@ -62,6 +62,8 @@ export type BpPlayerAudioProps = {
   engine: "html5" | "mpv";
   title?: string;
   onSelect: (id: string) => void;
+  /** Forgets the remembered audio choice for this show and returns to usual preferences. */
+  onForget?: () => void;
   onDelay: (sec: number) => void;
   onClose: () => void;
 };
@@ -109,6 +111,23 @@ export function BpPlayerAudio(props: BpPlayerAudioProps) {
                     "Track switching isn't supported on the current engine. The file's default audio is playing.",
                   )}
             </p>
+          )}
+          {props.onForget && tracks.length > 0 && (
+            <div data-bp-row data-bp-scroll-x>
+              <button
+                type="button"
+                data-bp-focusable
+                data-bp-chip
+                onClick={() => {
+                  props.onForget?.();
+                  onClose();
+                }}
+                className="flex items-center gap-2 rounded-[var(--bp-r-xs)] border border-[var(--bp-edge-2)] px-4 py-2.5 text-start text-[clamp(13px,1.8vh,20px)] font-semibold text-ink-muted transition-colors hover:text-ink"
+              >
+                <RotateCcw size={18} strokeWidth={2} />
+                {t("Use my usual audio for this show")}
+              </button>
+            </div>
           )}
           {tracks.map((track, i) => (
             <div

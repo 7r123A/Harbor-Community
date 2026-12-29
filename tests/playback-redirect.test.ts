@@ -5,6 +5,7 @@ import { isPlaybackRedirectCandidate } from "../src/lib/streams/playback-redirec
 import { playbackEpisodeSpan, verifiedPlaybackFileName } from "../src/lib/streams/episode-file.ts";
 import { playbackFileHints } from "../src/lib/subtitles/file-hints.ts";
 import { isLivePlaybackSrc } from "../src/lib/player/live-src.ts";
+import { opensPage } from "../src/lib/streams/opens-page.ts";
 
 const original = "https://addon.debridio.com/fixture/play";
 const meteorUrl = "https://meteorfortheweebs.midnightignite.me/fixture/play";
@@ -191,6 +192,7 @@ function pickerHarness(
       isHostedTorrentServerUrl: () => false,
     },
     "@/lib/streams/cached": { hasUncachedMarker: () => false },
+    "@/lib/streams/opens-page": { opensPage },
     "@/lib/streams/p2p-prewarm": {
       PLAY_PREWARM_ABANDON_MS: 30_000,
       prewarmP2pStream() {},

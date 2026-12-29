@@ -1,3 +1,4 @@
+import { AdultFilterNotice } from "@/components/adult-filter-notice";
 import { useSettings } from "@/lib/settings";
 import { PackageOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -244,6 +245,7 @@ export function RepoGroup({ repo, adapter }: { repo: RepoView; adapter: KindAdap
             <SettingRow label={t("This repository lists no plugins.")} />
           )}
 
+          <AdultFilterNotice count={repo.entries.length - entries.length} />
           {entries.map((entry) => (
             <EntryRow
               key={entry.id}

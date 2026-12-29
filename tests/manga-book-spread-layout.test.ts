@@ -48,6 +48,23 @@ test("spread numbers follow physical reading direction and preserve single pages
   assert.deepEqual(visibleSpreadNumbers([2, 2, 1, 99, -1], true, 6), [3, 2]);
 });
 
+test("leading wide pages stay solo without consuming the single first-page cover", () => {
+  assert.deepEqual(buildSpreads(6, [0.65, 1.5, 1.5, 1.5, 1.5, 1.5], true, true), [
+    [0],
+    [1],
+    [2, 3],
+    [4, 5],
+  ]);
+  assert.deepEqual(buildSpreads(5, [0.65, 0.75, 1.5, 1.5, 1.5], true, true), [
+    [0],
+    [1],
+    [2],
+    [3, 4],
+  ]);
+  assert.deepEqual(buildSpreads(4, [0, 1.5, 1.5, 1.5], true, true), [[0], [1, 2], [3]]);
+  assert.deepEqual(buildSpreads(5, [0.65, 1.5, 1.5, 1.5, 1.5], true, false), [[0], [1, 2], [3, 4]]);
+});
+
 test("unknown dimensions never pair a landscape page with a portrait neighbor", () => {
   assert.deepEqual(buildSpreads(4, []), [[0], [1], [2], [3]]);
   assert.deepEqual(buildSpreads(4, [1.5, 0, 1.5, 1.5]), [[0], [1], [2, 3]]);

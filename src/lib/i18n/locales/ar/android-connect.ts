@@ -33,6 +33,11 @@ const androidConnect: Record<string, string> = {
   "devices.pairFromComputer":
     "لتجنب الكتابة على التلفاز، افتح «أجهزتك» على حاسوبك واختر «إقران جهاز» ثم هذا التلفاز.",
   "devices.needConnect": "فعّل «الاتصال بالأجهزة الأخرى» في الإعدادات ثم أعد المحاولة.",
+  "devices.turnOnThere": "لإقرانه، فعّل «الاتصال بالأجهزة الأخرى» في إعداداته.",
+  "devices.nowStreamingOnly":
+    "يمكن الآن استخدام {name} للبث فقط. استخدم إقران جهاز للتحكم به مجددًا.",
+  "devices.scanHint":
+    "هل هناك جهاز مفقود؟ قد يخفيه جدار حماية أو VPN. أدخل عنوان IP الخاص به أدناه بدلاً من ذلك.",
   "devices.local": "هذا الجهاز",
   "Changing settings on {device}": "تعديل الإعدادات على {device}",
   "Return to this device": "العودة إلى هذا الجهاز",

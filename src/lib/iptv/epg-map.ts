@@ -63,3 +63,12 @@ export function useEpgMapVersion(): number {
     () => version,
   );
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === KEY) {
+      cache = null;
+      version++;
+      listeners.forEach((fn) => fn());
+    }
+  });

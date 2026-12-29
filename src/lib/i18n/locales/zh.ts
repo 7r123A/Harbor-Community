@@ -133,7 +133,10 @@ import nytTv from "./zh/nyt-tv";
 
 import gameAchievements from "./zh/game-achievements";
 
+import homeServerErrors from "./zh/home-server-errors";
+
 const zh: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "加载更多合集",
   "collections.feed.error": "无法加载合集。请重试。",
   "Show content ratings?": "显示内容分级？",
@@ -473,6 +476,7 @@ const zh: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default zh;
@@ -481,3 +485,4 @@ import castStudio from "./zh/cast-studio";
 import externalAudio from "./zh/external-audio";
 import themeHarbor from "./zh/theme-harbor";
 import awardWords from "./zh/award-words";
+import audioMemory from "./zh/audio-memory";

@@ -152,7 +152,10 @@ import nytTv from "./de/nyt-tv";
 
 import gameAchievements from "./de/game-achievements";
 
+import homeServerErrors from "./de/home-server-errors";
+
 const de: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Weitere Sammlungen laden",
   "collections.feed.error": "Sammlungen konnten nicht geladen werden. Versuche es erneut.",
   "Show content ratings?": "Inhaltsbewertungen anzeigen?",
@@ -531,6 +534,7 @@ const de: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default de;
@@ -539,3 +543,4 @@ import castStudio from "./de/cast-studio";
 import externalAudio from "./de/external-audio";
 import themeHarbor from "./de/theme-harbor";
 import awardWords from "./de/award-words";
+import audioMemory from "./de/audio-memory";

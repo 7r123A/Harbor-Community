@@ -1,4 +1,6 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "一時停止・再開時にポップアップを表示",
+  "Hidden by the adult content filter · {count}": "成人向けコンテンツフィルターで非表示 · {count}",
   "View on Harbor": "Harborで見る",
   "View Episode on Harbor": "Harborでエピソードを見る",
   "Answer three questions to turn off the adult content filter.":
@@ -848,6 +850,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "このリモコンはペアリングされていません。パソコンの Harbor の設定にある QR コードをもう一度読み取ってください。",
   "Pair {name} with this Harbor?": "{name} をこの Harbor とペアリングしますか？",
+  "Open Harbor to see the code.": "Harbor を開くとコードが表示されます。",
   "Type this code on that computer. Only pair computers you trust.":
     "そのパソコンでこのコードを入力してください。信頼できるパソコンだけをペアリングしてください。",
   "Another computer": "別のパソコン",
@@ -997,6 +1000,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discordを開く",
   "Scan this with your phone, or open the address and enter the code.":
     "スマートフォンでスキャンするか、アドレスを開いてコードを入力してください。",
+  "Toggle Discord Rich Presence": "Discord Rich Presence を切り替え",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence をオンまたはオフにします。",
+  Presence: "プレゼンス",
+  "Toggle playback presence": "再生のプレゼンスを切り替え",
+  "Turn playback presence on or off.": "再生のプレゼンスをオンまたはオフにします。",
+  "Toggle music presence": "音楽のプレゼンスを切り替え",
+  "Turn music presence on or off.": "音楽のプレゼンスをオンまたはオフにします。",
+  "Toggle reading presence": "読書のプレゼンスを切り替え",
+  "Turn reading presence on or off.": "読書のプレゼンスをオンまたはオフにします。",
+  "Playback presence": "再生プレゼンス",
+  "Music presence": "音楽プレゼンス",
+  "Reading presence": "読書プレゼンス",
 };
 
 export default settingsRefinements;

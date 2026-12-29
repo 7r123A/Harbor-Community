@@ -73,7 +73,7 @@ function detailMapper(language: string, translateTitles = true) {
     "@/lib/metadata-ai-translation": {
       aiPickTmdbTitle: async (args: Parameters<typeof pickTmdbTitle>[0]) => pickTmdbTitle(args),
       aiTranslateTitle: async (text: string | undefined) => text,
-      aiTranslateOverview: async (text: string | undefined) => text,
+      aiPickTmdbOverview: async (text: string | undefined) => text ?? "",
       aiTranslateTitles: async (entries: Array<{ text?: string }>) =>
         entries.map((entry) => entry.text),
       aiTranslateOverviews: async (entries: Array<{ text?: string }>) =>

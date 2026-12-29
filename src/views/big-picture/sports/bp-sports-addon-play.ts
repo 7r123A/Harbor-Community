@@ -6,9 +6,9 @@ import type { SportsAddonListing } from "@/lib/sports/addon-sources-model";
 import { parseStream } from "@/lib/streams/parser";
 import { resolveStream } from "@/lib/streams/resolve";
 import { registerStreamProxy, unregisterStreamProxy } from "@/lib/stream-proxy";
+import { openPage, opensPage } from "@/lib/streams/opens-page";
 import type { Stream } from "@/lib/streams/types";
 import { useView } from "@/lib/view";
-import { openUrl } from "@/lib/window";
 import type { BpSportsAddonSources } from "./bp-sports-addon-sources";
 
 const HTTP = /^https?:\/\//i;
@@ -152,10 +152,8 @@ export function useBpSportsAddonPick(sources: BpSportsAddonSources): BpSportsAdd
         reload();
         return;
       }
-      if (!stream.url && stream.externalUrl) {
-        const url = stream.externalUrl;
-        if (HTTP.test(url)) void openUrl(url);
-        else setError("stream");
+      if (opensPage(stream)) {
+        if (!openPage(stream.externalUrl)) setError("stream");
         return;
       }
       if (

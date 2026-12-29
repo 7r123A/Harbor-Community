@@ -367,6 +367,10 @@ export default {
   "` or Esc to close": "` atau Esc untuk menutup",
   "Download preparation timed out. Choose another source.":
     "Waktu persiapan unduhan habis. Pilih sumber lain.",
+  "This entry only opens the page of a title. Choose another source.":
+    "Entri ini hanya membuka halaman judul. Pilih sumber lain.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Sumber ini membuka situs web dan tidak bisa diputar di sini. Pilih sumber lain.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Sumber ini membuka situs web dan tidak bisa diunduh. Pilih sumber lain.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -396,6 +400,10 @@ export default {
   "Turn off pre-download notifications": "Nonaktifkan notifikasi unduhan awal",
   "Turn on pre-download notifications": "Aktifkan notifikasi unduhan awal",
   "Toggle off and on to retry": "Nonaktifkan lalu aktifkan lagi untuk mencoba ulang",
+  "Tell me when an episode is ready?": "Beri tahu saat episode siap?",
+  "New episodes ready to watch: {count}": "Episode baru siap ditonton: {count}",
+  "Could not be downloaded: {episodes}": "Tidak dapat diunduh: {episodes}",
+  "{episode} is ready to watch": "{episode} siap ditonton",
   "Download completed": "Unduhan selesai",
   "Download queued · {pct}%": "Unduhan dalam antrean · {pct}%",
   "Searching in the background": "Mencari di latar belakang",
@@ -2013,6 +2021,7 @@ export default {
     "Tempel tautan lagu, album, artis, atau playlist Spotify. Anda mungkin hanya bisa memutar pratinjau.",
   "Check the link and try again.": "Periksa tautan lalu coba lagi.",
   "Load player": "Muat pemutar",
+  "Open this link on your phone or computer.": "Buka tautan ini di ponsel atau komputer Anda.",
   "Could not open link.": "Gagal membuka tautan.",
   "music.habit.onRepeat": "Sering diputar",
   "music.habit.onRepeat.subtitle": "Artis yang terus Anda dengarkan",

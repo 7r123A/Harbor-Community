@@ -183,6 +183,10 @@ pub fn run() {
             #[cfg(all(target_os = "android", feature = "phone"))]
             crate::music::music_catalog_playlist_tracks,
             #[cfg(all(target_os = "android", feature = "phone"))]
+            crate::music::music_get_liked,
+            #[cfg(all(target_os = "android", feature = "phone"))]
+            crate::music::music_get_recents,
+            #[cfg(all(target_os = "android", feature = "phone"))]
             crate::music::music_set_liked,
             #[cfg(all(target_os = "android", feature = "phone"))]
             crate::music::music_add_recent,

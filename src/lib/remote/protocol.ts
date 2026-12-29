@@ -231,6 +231,8 @@ export type RemoteSnapshot = {
   rate?: number;
   playing: boolean;
   volume: number;
+  /** How loud the host goes; absent from hosts that predate it, which stop at 1. */
+  maxVolume?: number;
   muted: boolean;
   target: RemoteTarget;
   castDevices: RemoteCastDevice[];
@@ -241,6 +243,8 @@ export type RemoteSnapshot = {
   subtitlesOn: boolean;
   /** Local player has ≥1 subtitle track and isn't casting. */
   canToggleSubtitles: boolean;
+  /** While something plays: what Back would close there. Absent from hosts that predate it. */
+  backCloses?: "window" | "player";
   /** Non-null when the host focus is in a text field. */
   textEntry: RemoteTextEntry | null;
   /** Active profile identity on the host (name/avatar/color). */
@@ -262,6 +266,11 @@ export type RemoteSnapshot = {
   music?: RemoteMusicState | null;
   updatedAt: number;
 };
+
+/** Whether Back would end what plays there. A window over the film closes without a question. */
+export function asksBeforeBack(s: RemoteSnapshot): boolean {
+  return !!s.mediaId && !s.idle && s.backCloses !== "window";
+}
 
 /** Host UI navigation (library browse via phone touchpad). */
 export type RemoteNavKey = "up" | "down" | "left" | "right" | "select" | "back";

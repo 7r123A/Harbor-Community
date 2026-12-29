@@ -1,7 +1,9 @@
 import { syncDurableStore } from "@/lib/durable-store";
 import { getNuvioAccountId } from "./nuvio-client";
 import {
+  forgetGoneNuvioAddons,
   getPendingSyncKey,
+  readCachedNuvioAddons,
   remapPendingChangesProfileId,
   writeCachedNuvioAddons,
 } from "./nuvio-sync";
@@ -60,12 +62,14 @@ function store(entries: ReadonlyMap<string, string | null>): void {
  * takes the first free slot, so whatever stayed there would be the next person's.
  */
 export function clearNuvioSlot(slot: number): void {
+  const addons = readCachedNuvioAddons(slot);
   writeCachedNuvioAddons(slot, []);
   try {
     store(new Map(namesOf(slot).map((name) => [name, null])));
   } catch {
     /* Storage that cannot be read has nothing to give to the next profile either. */
   }
+  forgetGoneNuvioAddons(addons, slot);
 }
 
 /** Copies of the library, which the cloud leaves with the slot when two profiles change theirs. */

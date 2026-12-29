@@ -1,34 +1,20 @@
-import { ArrowLeftRight, ChevronLeft, Eye, EyeOff, Maximize, Minimize } from "lucide-react";
+import { Maximize, Minimize, Settings, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { ModeSwitcher } from "./mode-switcher";
-import type { LocalMode } from "./local-reader-types";
 
 export function ReaderTopbar({
   chapterLabel,
   pageLabel,
-  mode,
-  reduce,
-  showPreview,
-  rtl,
-  onExit,
-  onPickMode,
-  onTogglePreview,
-  onToggleDirection,
   fullscreen,
+  onExit,
   onToggleFullscreen,
+  onOpenSettings,
 }: {
   chapterLabel: string;
   pageLabel: string;
-  mode: LocalMode;
-  reduce: boolean;
-  showPreview: boolean;
-  rtl: boolean;
-  onExit: () => void;
-  onPickMode: (m: LocalMode) => void;
-  onTogglePreview: (v: boolean) => void;
-  onToggleDirection: () => void;
   fullscreen: boolean;
+  onExit: () => void;
   onToggleFullscreen: () => void;
+  onOpenSettings: () => void;
 }) {
   const t = useT();
   return (
@@ -43,25 +29,9 @@ export function ReaderTopbar({
           onClick={onExit}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90 motion-reduce:transition-none"
         >
-          <ChevronLeft size={24} strokeWidth={2.2} />
+          <X size={22} strokeWidth={2.2} />
         </button>
-        <div className="flex min-w-0 flex-1 flex-col items-center">
-          <span className="max-w-full truncate text-[14px] font-semibold text-ink">
-            {chapterLabel}
-          </span>
-          {pageLabel && (
-            <span className="text-[12px] tabular-nums text-ink-subtle">{pageLabel}</span>
-          )}
-        </div>
-        <button
-          type="button"
-          aria-label={t("Reading direction")}
-          aria-pressed={rtl}
-          onClick={onToggleDirection}
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-90 motion-reduce:transition-none ${rtl ? "text-accent" : "text-ink-muted"}`}
-        >
-          <ArrowLeftRight size={20} strokeWidth={2.2} />
-        </button>
+        <span className="ms-auto" />
         <button
           type="button"
           aria-label={fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
@@ -78,21 +48,28 @@ export function ReaderTopbar({
         </button>
         <button
           type="button"
-          aria-label={showPreview ? t("Hide pages") : t("Show pages")}
-          aria-pressed={showPreview}
-          onClick={() => onTogglePreview(!showPreview)}
+          aria-label={t("Reader settings")}
+          title={t("Reader settings")}
+          onClick={onOpenSettings}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90 motion-reduce:transition-none"
         >
-          {showPreview ? (
-            <Eye size={20} strokeWidth={2.2} />
-          ) : (
-            <EyeOff size={20} strokeWidth={2.2} />
-          )}
+          <Settings size={20} strokeWidth={2.2} />
         </button>
       </div>
-      <div className="mt-2.5 flex justify-center px-3">
-        <ModeSwitcher mode={mode} onPick={onPickMode} reduce={reduce} />
-      </div>
+      {(chapterLabel || pageLabel) && (
+        <div className="mt-3 flex justify-center px-3">
+          <div className="flex max-w-[86%] items-center gap-2 rounded-full bg-elevated/70 px-4 py-1.5 ring-1 ring-edge-soft/50 backdrop-blur-xl">
+            {chapterLabel && (
+              <span className="truncate text-[13.5px] font-semibold text-ink">{chapterLabel}</span>
+            )}
+            {pageLabel && (
+              <span className="shrink-0 text-[12.5px] tabular-nums text-ink-subtle">
+                {pageLabel}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

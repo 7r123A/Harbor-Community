@@ -56,6 +56,7 @@ function snapChangedIgnoringClock(a: PlayerSnapshot, b: PlayerSnapshot): boolean
     a.audioNormalize !== b.audioNormalize ||
     a.videoWidth !== b.videoWidth ||
     a.videoHeight !== b.videoHeight ||
+    a.videoPresentedWidth !== b.videoPresentedWidth ||
     a.videoSourceWidth !== b.videoSourceWidth ||
     a.videoSourceHeight !== b.videoSourceHeight ||
     a.hdrGamma !== b.hdrGamma ||

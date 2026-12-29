@@ -203,6 +203,7 @@ export function useGameLibraryPreferences(profile: string, active: boolean) {
   const icon = (id: string, game?: GameSummary) => {
     const path = data.entries[id]?.cover,
       chosen = artwork(id, game)?.cover;
+    if (path?.startsWith("data:image/")) return path;
     return path && isTauri()
       ? convertFileSrc(path)
       : chosen
@@ -213,6 +214,7 @@ export function useGameLibraryPreferences(profile: string, active: boolean) {
     const entry = data.entries[id],
       path = entry?.cover,
       chosen = artwork(id, game)?.cover ?? imported(id, game)?.cover;
+    if (path?.startsWith("data:image/")) return path;
     return path && isTauri()
       ? convertFileSrc(path)
       : (chosen ? igdbArtworkUrl(chosen) : undefined) ||

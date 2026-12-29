@@ -188,7 +188,7 @@ function dedupeVariants(entries: MangayomiIndexEntry[]): MangayomiIndexEntry[] {
   return out;
 }
 
-async function toRecord(
+export async function fetchMangayomiSource(
   entry: MangayomiIndexEntry,
   repoUrl: string,
 ): Promise<MangayomiSourceRecord> {
@@ -246,7 +246,7 @@ export async function installMangayomiSource(
   entry: MangayomiIndexEntry,
   repoUrl: string,
 ): Promise<MangayomiSourceRecord> {
-  const record = await toRecord(entry, repoUrl);
+  const record = await fetchMangayomiSource(entry, repoUrl);
   record.hasTags = await probeTags(record);
   await saveMangayomiSource(record);
   return record;

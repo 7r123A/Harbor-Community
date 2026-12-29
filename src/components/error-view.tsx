@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TvMenuKeys } from "@/components/tv-modal-close";
 import snip404 from "@/assets/snip404.svg";
@@ -173,7 +174,7 @@ export function ErrorView() {
             )
           : error.message;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-label={t("Oops..")}
@@ -284,7 +285,8 @@ export function ErrorView() {
           )}
         </p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

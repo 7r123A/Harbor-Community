@@ -134,8 +134,8 @@ export function KidsPlayZone({ onClose }: { onClose: () => void }) {
         {activity === "games" && (
           <GameArcade exitSignal={gameExitSignal} onPlayingChange={setGameOpen} />
         )}
-        {activity === "memory" && <MemoryMatch />}
-        {activity === "bubbles" && <BubblePop />}
+        {activity === "memory" && <MemoryMatch onClose={goBack} />}
+        {activity === "bubbles" && <BubblePop onClose={goBack} />}
         {activity === "facts" && <OceanFacts />}
         {activity == null && (
           <div className="flex h-full items-center justify-center px-8">

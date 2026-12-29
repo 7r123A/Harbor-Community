@@ -58,3 +58,11 @@ export function usePinnedOrder(): string[] {
     load,
   );
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key === KEY) {
+      cache = null;
+      listeners.forEach((fn) => fn());
+    }
+  });

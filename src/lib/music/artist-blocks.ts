@@ -46,7 +46,7 @@ export async function hydrateArtistBlockStore(): Promise<void> {
 
 let blocks: MusicArtistBlock[] = load();
 
-function commit(next: MusicArtistBlock[]): void {
+export function replaceArtistBlocks(next: MusicArtistBlock[]): void {
   blocks = next.filter((entry) => entry.play || entry.show);
   writeLocalJson(STORE, blocks);
   for (const listener of listeners) listener();
@@ -74,10 +74,12 @@ export function toggleArtistBlock(artist: Identity, mode: MusicArtistBlockMode):
   const match = artistMatchKey(artist.name);
   const found = blocks.find((entry) => entry.key === key || entry.match === match);
   if (found) {
-    commit(blocks.map((entry) => (entry === found ? { ...entry, [mode]: !entry[mode] } : entry)));
+    replaceArtistBlocks(
+      blocks.map((entry) => (entry === found ? { ...entry, [mode]: !entry[mode] } : entry)),
+    );
     return;
   }
-  commit([
+  replaceArtistBlocks([
     { key, name: artist.name, match, play: mode === "play", show: mode === "show" },
     ...blocks,
   ]);

@@ -1,4 +1,6 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "일시 정지 및 재생 재개 시 팝업 표시",
+  "Hidden by the adult content filter · {count}": "성인 콘텐츠 필터로 숨겨짐 · {count}",
   "View on Harbor": "Harbor에서 보기",
   "View Episode on Harbor": "Harbor에서 에피소드 보기",
   "Answer three questions to turn off the adult content filter.":
@@ -836,6 +838,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "이 리모컨은 페어링되지 않았습니다. 컴퓨터의 Harbor 설정에서 QR 코드를 다시 스캔하세요.",
   "Pair {name} with this Harbor?": "{name}을(를) 이 Harbor와 페어링할까요?",
+  "Open Harbor to see the code.": "Harbor를 열어 코드를 확인하세요.",
   "Type this code on that computer. Only pair computers you trust.":
     "해당 컴퓨터에 이 코드를 입력하세요. 신뢰하는 컴퓨터만 페어링하세요.",
   "Another computer": "다른 컴퓨터",
@@ -983,6 +986,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discord 열기",
   "Scan this with your phone, or open the address and enter the code.":
     "휴대폰으로 스캔하거나 주소를 열고 코드를 입력하세요.",
+  "Toggle Discord Rich Presence": "Discord Rich Presence 전환",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence를 켜거나 끕니다.",
+  Presence: "표시 상태",
+  "Toggle playback presence": "재생 표시 상태 전환",
+  "Turn playback presence on or off.": "재생 표시 상태를 켜거나 끕니다.",
+  "Toggle music presence": "음악 표시 상태 전환",
+  "Turn music presence on or off.": "음악 표시 상태를 켜거나 끕니다.",
+  "Toggle reading presence": "독서 표시 상태 전환",
+  "Turn reading presence on or off.": "독서 표시 상태를 켜거나 끕니다.",
+  "Playback presence": "재생 표시 상태",
+  "Music presence": "음악 표시 상태",
+  "Reading presence": "독서 표시 상태",
 };
 
 export default settingsRefinements;

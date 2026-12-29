@@ -1514,6 +1514,10 @@ const settings: Record<string, string> = {
   "Paste your TheIntroDB API key": "TheIntroDB-API-Schlüssel einfügen",
   "Pause when minimized": "Bei minimiertem Fenster pausieren",
   "Pause when unfocused": "Bei inaktivem Fenster pausieren",
+  "Media keys start a paused video in the background":
+    "Medientasten starten ein pausiertes Video im Hintergrund",
+  "When off, the media keys go to your other apps once you pause a video and switch away. Music in Harbor always keeps them.":
+    "Wenn dies aus ist, gehören die Medientasten deinen anderen Apps, sobald du ein Video pausierst und zu einem anderen Fenster wechselst. Musik in Harbor behält sie immer.",
   "Peers, speed and progress chip on the player during torrent playback. Turn off to keep the player clean.":
     "Während der Torrent-Wiedergabe werden Peers, Geschwindigkeit und Fortschritt als Chip im Player angezeigt. Deaktivieren, um den Player übersichtlich zu halten.",
   "Peers, speed and progress while a torrent streams. Sits clear of the exit button, top left.":
@@ -2598,6 +2602,8 @@ const settings: Record<string, string> = {
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "Du verwendest den neuesten Build. Frühere Builds erscheinen hier, sobald neue Versionen veröffentlicht werden.",
   "You're on the latest version.": "Du verwendest die neueste Version.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} ist erschienen, aber es gibt noch keinen Build für dieses Gerät.",
   "Your Stremio sign-in. Library, watch progress, and addons sync from here.":
     "Deine Stremio-Anmeldung. Mediathek, Wiedergabefortschritt und Add-ons werden darüber synchronisiert.",
   "Your Trakt watchlist": "Deine Trakt-Merkliste",

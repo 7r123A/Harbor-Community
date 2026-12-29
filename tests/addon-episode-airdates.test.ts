@@ -162,6 +162,18 @@ function nativeAdjacent(meta: Meta): { prev: PlayEpisode | null; next: PlayEpiso
       "@/lib/download/downloads-store": {},
       "@/lib/download/player-src": {},
       "@/lib/download/completed-episode-source": { completedEpisodeSource: async () => null },
+      "@/lib/player/local-versions-modal": { openLocalVersions: () => {} },
+      "@/lib/local-library/episode-playback": {
+        planSeriesEpisodePlayback: async () => ({
+          decision: { kind: "online" },
+          local: [],
+          connections: [],
+          serverItems: [],
+          serverCopies: [],
+          identity: {},
+        }),
+        createServerCopyPlayerSrc: async () => null,
+      },
     },
     "\nexports.addonVideoAdjacent = addonVideoAdjacent;",
   );

@@ -2,7 +2,7 @@ import { ACCOUNT_SECTIONS, PROFILE_SECTIONS, type SectionKey } from "./types";
 
 const KB = 1024;
 const DEFAULT_LIMIT = 96 * KB;
-export const RECORD_LIMIT = 160 * KB;
+export const RECORD_LIMIT = 4 * 1024 * KB;
 
 const SECTION_LIMIT: Partial<Record<SectionKey, number>> = {
   settings: 32 * KB,
@@ -12,11 +12,27 @@ const SECTION_LIMIT: Partial<Record<SectionKey, number>> = {
   collections: RECORD_LIMIT,
   mangalists: RECORD_LIMIT,
   mangafav: RECORD_LIMIT,
+  ebooks: RECORD_LIMIT,
+  ebookreader: RECORD_LIMIT,
+  ebookextensions: RECORD_LIMIT,
+  music: RECORD_LIMIT,
+  musicprefs: RECORD_LIMIT,
+  videolists: RECORD_LIMIT,
+  watchstate: RECORD_LIMIT,
+  watchqueue: RECORD_LIMIT,
+  discovery: RECORD_LIMIT,
+  reminders: RECORD_LIMIT,
+  livetv: RECORD_LIMIT,
+  gameprefs: RECORD_LIMIT,
+  gamenotes: RECORD_LIMIT,
+  readerprefs: RECORD_LIMIT,
+  annotations: RECORD_LIMIT,
+  presets: RECORD_LIMIT,
   manga: RECORD_LIMIT,
 };
 
 export const MAX_WRITES_PER_PUSH = 16;
-export const MAX_PUSH_BYTES = 192 * KB;
+export const MAX_PUSH_BYTES = RECORD_LIMIT;
 
 export function sectionLimit(section: SectionKey): number {
   return SECTION_LIMIT[section] ?? DEFAULT_LIMIT;

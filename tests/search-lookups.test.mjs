@@ -261,7 +261,8 @@ async function mountSearch(
     asked: () => [...asked].sort(),
     addonsAsked: () => addonsAsked.at(-1),
     settle: act,
-    event: (name) => act(() => listeners.get(name)?.forEach((run) => run())),
+    event: (type, detail) =>
+      act(() => listeners.get(type)?.forEach((run) => run({ type, detail }))),
     forget: () => asked.splice(0),
     results: () => data.results,
     query: () => data.query,
@@ -922,6 +923,27 @@ for (const event of ["harbor:addons-changed", "harbor:active-profile-changed"])
     await search.search("alien");
     assert.deepEqual(search.addonsAsked(), installed, "and the next ones");
   });
+
+test("a newer manifest that came by itself leaves an open search alone", async (t) => {
+  const addon = (version) => ({
+    transportUrl: "https://a.example",
+    manifest: { id: "a", version },
+  });
+  let installed = [addon("1")];
+  const search = await mountSearch(t, { addons: () => installed });
+  await search.search("dune");
+  await search.answer("cinemeta", DUNE);
+  const shown = search.results();
+  assert.equal(shown.movies.length, 1);
+  search.forget();
+  installed = [addon("2")];
+  await search.event("harbor:addons-changed", { updated: true });
+  await search.pauseTyping();
+  assert.equal(search.results(), shown, "the results stay");
+  assert.deepEqual(search.asked(), [], "and nobody is asked again");
+  await search.search("alien");
+  assert.deepEqual(search.addonsAsked(), installed, "the next words go to the newer one");
+});
 
 test("a late answer about the add-ons of before is not kept for the next words", async (t) => {
   const answers = [];

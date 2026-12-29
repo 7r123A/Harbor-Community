@@ -87,13 +87,13 @@ const DEFAULTS: EBookReaderPrefs = {
 };
 
 const safe = (value: string) => encodeURIComponent(value);
-const bookmarksKey = (profile: string, bookId: string) =>
+export const bookmarksKey = (profile: string, bookId: string) =>
   `harbor.ebook.bookmarks.v1.${safe(profile)}.${safe(bookId)}`;
-const annotationsKey = (profile: string, bookId: string) =>
+export const annotationsKey = (profile: string, bookId: string) =>
   `harbor.ebook.annotations.v1.${safe(profile)}.${safe(bookId)}`;
-const progressKey = (profile: string, bookId: string, chapterId: string) =>
+export const progressKey = (profile: string, bookId: string, chapterId: string) =>
   `harbor.ebook.progress.v1.${safe(profile)}.${safe(bookId)}.${safe(chapterId)}`;
-const resumeKey = (profile: string, bookId: string) =>
+export const resumeKey = (profile: string, bookId: string) =>
   `harbor.ebook.resume.v1.${safe(profile)}.${safe(bookId)}`;
 
 export function loadEBookReaderPrefs(): EBookReaderPrefs {

@@ -68,7 +68,7 @@ export function searchAddonIndex(query: string, limit = 6): AddonHit[] {
       existing.installed = true;
       continue;
     }
-    const name = e.hero?.title ?? prettyHost(e.transportUrl);
+    const name = prettyHost(e.transportUrl);
     const hay = `${name} ${e.curatorNote ?? ""} ${e.id} ${e.transportUrl}`.toLowerCase();
     if (!hay.includes(q)) continue;
     out.set(e.id, {

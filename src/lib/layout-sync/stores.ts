@@ -12,10 +12,8 @@ import {
 import { sharedLists as customLists } from "@/lib/custom-lists";
 import { mangaLists } from "@/lib/manga-lists";
 import { membershipStorageKey } from "@/lib/membership-operations";
-import { RECORD_LIMIT } from "@/lib/profile-sync/limits";
 import { readLocalRoster } from "@/lib/profile-sync/roster-store";
 import {
-  fitRecordDoc,
   mergeById,
   mergeRecordDocs,
   parseRecordDoc,
@@ -40,10 +38,8 @@ import {
   replaceMangaProgress,
   type MangaProgressEntry,
 } from "@/lib/manga-progress";
+import type { MangaSetupEntry } from "./manga-sources";
 import { portableImage } from "./portable-image";
-
-// Section limits are in UTF-8 bytes; the margin leaves room for titles outside ASCII.
-const FIT_CHARS = Math.floor(RECORD_LIMIT * 0.6);
 
 type Container = {
   id: string;
@@ -127,7 +123,7 @@ function containerSection(
       for (const c of containers) {
         items[c.id] = { ...toWire(c), items: (c.items ?? []).map((item) => toWire(item)) };
       }
-      return fitRecordDoc({ v: 1, items }, FIT_CHARS, (c) => c.updatedAt ?? 0);
+      return { v: 1, items };
     },
     write: (profileId, value) => {
       if (!ownsSettings(profileId)) return true;
@@ -193,8 +189,32 @@ function mergeManga(base: MangaRecord | undefined, mine: MangaRecord, theirs: Ma
   return { ...((p ?? mine.p) ? { p: p ?? mine.p } : {}), ...(r.length > 0 ? { r } : {}) };
 }
 
+type SourceStore = {
+  read: () => RecordDoc<MangaSetupEntry>;
+  write: (doc: RecordDoc<MangaSetupEntry>) => boolean;
+};
+let sourceStore: SourceStore | undefined;
+
+export function registerMangaSourceStore(store: SourceStore) {
+  sourceStore = store;
+}
+
+function setupOf(value: unknown) {
+  return parseRecordDoc<MangaSetupEntry>((value as { sources?: unknown } | null)?.sources);
+}
+
 const mangaSection: SectionAdapter = {
-  merge: mergeDocs<MangaRecord>(mergeManga),
+  merge: (local, incoming, base) => {
+    const progress = mergeDocs<MangaRecord>(mergeManga)(local, incoming, base);
+    if (!progress || typeof progress !== "object") return progress;
+    const mine = setupOf(local);
+    const theirs = setupOf(incoming);
+    // Older clients write progress alone. A missing setup never means "uninstall all".
+    const sources = theirs
+      ? mergeRecordDocs(setupOf(base), mine, theirs, (_was, _mine, remote) => remote)
+      : mine;
+    return sources ? { ...progress, sources } : progress;
+  },
   read: (profileId) => {
     const items: Record<string, MangaRecord> = {};
     for (const p of listMangaProgress(profileId)) {
@@ -205,12 +225,16 @@ const mangaSection: SectionAdapter = {
     for (const [id, r] of Object.entries(readAllMangaChapters(profileId))) {
       items[id] = { ...items[id], r };
     }
-    if (Object.keys(items).length === 0) return null;
-    return fitRecordDoc({ v: 1, items }, FIT_CHARS, (m) => m.p?.updatedAt ?? 0);
+    const setup = sourceStore && ownsDeviceStores(profileId) ? sourceStore.read() : null;
+    if (!setup && Object.keys(items).length === 0) return null;
+    return { v: 1, items, ...(setup ? { sources: setup } : {}) };
   },
   write: (profileId, value) => {
     const doc = parseRecordDoc<MangaRecord>(value);
     if (!doc) return false;
+    const sources = setupOf(value);
+    if (sources && ownsDeviceStores(profileId) && sourceStore && !sourceStore.write(sources))
+      return false;
     const local = new Map(listMangaProgress(profileId).map((p) => [p.id, p]));
     const chapters: Record<string, string[]> = doc.partial ? readAllMangaChapters(profileId) : {};
     const progress = new Map(doc.partial ? local : []);
@@ -239,7 +263,7 @@ const mangaMarksSection: SectionAdapter = {
     const items: Record<string, MangaMark> = {};
     for (const f of favorites ?? []) items[`f:${f.id}`] = { f: withPortableCover(f) };
     for (const b of bookmarks) items[`b:${b.id}`] = { b: withPortableCover(b) };
-    return fitRecordDoc({ v: 1, items }, FIT_CHARS, (m) => m.f?.addedAt ?? m.b?.createdAt ?? 0);
+    return { v: 1, items };
   },
   write: (profileId, value) => {
     const doc = parseRecordDoc<MangaMark>(value);

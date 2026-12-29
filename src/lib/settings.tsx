@@ -62,6 +62,7 @@ import { notePaidEdits } from "./account/secret-edits";
 import { noteKeyEdits } from "./settings-sync/synced-keys";
 import { startTrayMenuBridge, type TrayMenuBridge } from "./tray-menu-bridge";
 import { setCurrentWatchedThresholds } from "./watched-threshold";
+import { forgetRememberedAudioTracks } from "./player-prefs";
 import { setDownloadUpscalePolicy } from "./manga/upscale/download-policy";
 
 export type {
@@ -108,6 +109,19 @@ export function SettingsEditorProvider({
       {children}
     </Ctx.Provider>
   );
+}
+
+/** The same settings for a part of the app whose changes go through something first. */
+export function SettingsChangeProvider({
+  through,
+  children,
+}: {
+  through: Pick<SettingsValue, "update" | "toggleStreaming">;
+  children: ReactNode;
+}) {
+  const settings = useSettings();
+  const value = useMemo(() => ({ ...settings, ...through }), [settings, through]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function SettingsProvider({
@@ -688,6 +702,9 @@ export function SettingsProvider({
   const change = useCallback((profileId: string, patch: Partial<Settings>): boolean => {
     const open = sourceRef.current;
     if (profileId === open.profileId || profileId === NOBODY_YET) {
+      if (patch.rememberAudioTrack === false) {
+        forgetRememberedAudioTracks();
+      }
       setSettings((s) => ({ ...s, ...patch }));
       return true;
     }
@@ -696,6 +713,12 @@ export function SettingsProvider({
     // Also when they are open: the account sync reads at once what it has written, before the change
     // is drawn, and would send what stood there before.
     const stored = changeStoredSettings(profileId, patch);
+    if (stored && patch.rememberAudioTrack === false) {
+      forgetRememberedAudioTracks(profileId);
+      if (open.linked && hasSharedSettings(profileId) && open.profileId !== profileId) {
+        forgetRememberedAudioTracks();
+      }
+    }
     if (!open.linked || !hasSharedSettings(profileId)) return stored;
     // Who shares the settings still has a background picture of their own.
     const { backgroundImage } = settingsRef.current.theme;

@@ -138,6 +138,8 @@ export type PlayerOverlayLayersProps = {
   fullscreen: boolean;
   showDraw: boolean;
   metaId: string;
+  rememberAudioTrack: boolean;
+  onForgetRememberedAudio?: () => void;
   setAnyMenuOpen: (v: boolean) => void;
   onSeekStep: (delta: number) => void;
   rememberSubChoice: Shell["rememberSubChoice"];
@@ -415,6 +417,8 @@ export const PlayerOverlayLayers = memo(function PlayerOverlayLayers(p: PlayerOv
           pipMode={p.pipMode}
           showDraw={p.showDraw}
           metaId={p.metaId}
+          rememberAudioTrack={p.rememberAudioTrack}
+          onForgetRememberedAudio={p.onForgetRememberedAudio}
           onMenuOpenChange={p.setAnyMenuOpen}
           onBack={p.onBack}
           onPlayPause={p.playPauseToggle}
@@ -581,6 +585,7 @@ export const PlayerOverlayLayers = memo(function PlayerOverlayLayers(p: PlayerOv
         currentEpisode={p.src.episode}
         currentStreamUrl={p.liveUrl}
         currentStreamRef={p.currentRef ?? p.src.streamRef ?? null}
+        currentServerId={p.src.homeServer?.connectionId}
         currentImdbId={p.src.imdbId}
         currentIsAnime={p.src.isAnime}
         episodePanelOpen={p.episodePanelOpen}

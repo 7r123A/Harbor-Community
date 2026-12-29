@@ -131,7 +131,10 @@ import nytTv from "./tr/nyt-tv";
 
 import gameAchievements from "./tr/game-achievements";
 
+import homeServerErrors from "./tr/home-server-errors";
+
 const tr: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Daha fazla koleksiyon yükle",
   "collections.feed.error": "Koleksiyonlar yüklenemedi. Tekrar deneyin.",
   "Show content ratings?": "İçerik derecelendirmeleri gösterilsin mi?",
@@ -485,6 +488,7 @@ const tr: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default tr;
@@ -493,3 +497,4 @@ import castStudio from "./tr/cast-studio";
 import externalAudio from "./tr/external-audio";
 import themeHarbor from "./tr/theme-harbor";
 import awardWords from "./tr/award-words";
+import audioMemory from "./tr/audio-memory";

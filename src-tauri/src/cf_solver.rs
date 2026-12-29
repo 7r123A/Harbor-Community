@@ -294,7 +294,8 @@ const PROBE_SCRIPT: &str = r#"(() => {
   const markup = (document.documentElement?.outerHTML || '').slice(0, 16000).toLowerCase();
   const anubis = (markup.includes('protected by anubis') ||
                   markup.includes('/.within.website/x/cmd/anubis/'));
-  const denied = (anubis && sample.includes('access denied')) ||
+  const denied = sample.includes('this service has been suspended') ||
+    (anubis && sample.includes('access denied')) ||
     (title.includes('oh noes') && sample.includes('access denied')) ||
     (sample.includes('sorry, you have been blocked') &&
      title.includes('access denied')) ||
@@ -348,6 +349,7 @@ fn probe_is_ready(probe: &PageProbe, target: &Url) -> bool {
         .eq_ignore_ascii_case(target.host_str().unwrap_or(""))
         && probe.protocol == target.scheme().to_string() + ":"
         && probe.ready == "complete"
+        && !probe.denied
         && !probe.challenged
         && !probe.authentication_required
         && probe.usable
@@ -681,7 +683,9 @@ pub async fn cf_browser_fetch(
                 // HTML fetches may be denied even when top-level browsing works.
                 // Preserve the original error if navigation cannot verify content;
                 // API requests must never be replaced with a document response.
-                if request.recovers_html_status(status, &content_type) {
+                if request.recovers_html_status(status, &content_type)
+                    && !crate::source_challenge::is_suspended_service(&body)
+                {
                     if let Ok(Some(document)) = browser_navigation_fetch(&window, &target).await {
                         return Ok(Some(document));
                     }
@@ -1187,6 +1191,14 @@ async fn source_session(
         }
         match probe_page(&window).await {
             Ok(Some(probe)) => {
+                if probe.denied {
+                    // A login may redirect to a terminal error. Dismiss even if
+                    // the previous page asked us to leave sign-in open.
+                    dismiss.1 = true;
+                    PENDING.lock().unwrap().take();
+                    note_solver_cooldown(host.as_deref().unwrap_or(""));
+                    return Err("source returned an access-denied page".into());
+                }
                 if image_referrer.is_some() && probe.authentication_required && !image_window_raised {
                     let window_to_show = window.clone();
                     if app.run_on_main_thread(move || raise_window(&window_to_show)).is_ok() {
@@ -1209,18 +1221,7 @@ async fn source_session(
                             continue;
                         }
                     }
-                    if probe.denied {
-                        PENDING.lock().unwrap().take();
-                        note_solver_cooldown(host.as_deref().unwrap_or(""));
-                        return Err("image source referrer was denied".into());
-                    }
                     continue;
-                }
-                if probe.denied {
-                    PENDING.lock().unwrap().take();
-                    note_solver_cooldown(host.as_deref().unwrap_or(""));
-                    eprintln!("[cf] verification stopped: source returned an access-denied page");
-                    return Err("source returned an access-denied page".into());
                 }
                 // A completed redirect to a different host cannot verify this
                 // image. Stop instead of displaying a static error for 90 seconds.
@@ -1434,6 +1435,13 @@ mod tests {
             user_agent: "Example browser".into(),
         };
         assert!(probe_is_ready(&valid, &target));
+        assert!(!probe_is_ready(
+            &PageProbe {
+                denied: true,
+                ..valid.clone()
+            },
+            &target
+        ));
         assert!(!probe_is_ready(
             &PageProbe {
                 authentication_required: true,

@@ -108,7 +108,10 @@ import listRemoval from "./en/list-removal";
 import criticism from "./en/criticism";
 import soundtrack from "./en/soundtrack";
 
+import homeServerErrors from "./en/home-server-errors";
+
 const en: Record<string, string> = {
+  ...homeServerErrors,
   // First, so every English entry below wins; other languages reach these through the en fallback.
   ...uiFallback,
   ...screensaver,
@@ -544,9 +547,11 @@ const en: Record<string, string> = {
   ...androidConnect,
   ...accountSync,
   ...plurals,
+  ...audioMemory,
 };
 
 export default en;
 import videoCast from "./en/video-cast";
 import themeHarbor from "./en/theme-harbor";
 import awardWords from "./en/award-words";
+import audioMemory from "./en/audio-memory";

@@ -1,4 +1,4 @@
-export type HotkeyScope = "Player" | "Global" | "Manga";
+export type HotkeyScope = "Player" | "Global" | "Manga" | "Discord Rich Presence";
 
 export type HotkeyId =
   | "playerClose"
@@ -78,7 +78,11 @@ export type HotkeyId =
   | "playerJumpDigits"
   | "mangaFullscreen"
   | "mangaMatch"
-  | "mangaNightReading";
+  | "mangaNightReading"
+  | "discordPresence"
+  | "discordPlayback"
+  | "discordMusic"
+  | "discordReading";
 
 export type HotkeyDef = {
   id: HotkeyId;
@@ -637,7 +641,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Speed",
     label: "Toggle slow speed",
     description:
-      "Switch between normal speed and the slow speed set under Behavior (0.5x by default).",
+      "Switch between the current speed and the slow speed set under Behavior (0.5x by default).",
     defaultBinding: "",
   },
 
@@ -732,6 +736,39 @@ export const HOTKEYS: HotkeyDef[] = [
     description: "Open the match picker to map the current manga to AniList or MyAnimeList.",
     defaultBinding: "c",
   },
+
+  {
+    id: "discordPresence",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle Discord Rich Presence",
+    description: "Turn Discord Rich Presence on or off.",
+    defaultBinding: "ctrl+shift+d",
+  },
+  {
+    id: "discordPlayback",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle playback presence",
+    description: "Turn playback presence on or off.",
+    defaultBinding: "ctrl+shift+1",
+  },
+  {
+    id: "discordMusic",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle music presence",
+    description: "Turn music presence on or off.",
+    defaultBinding: "ctrl+shift+2",
+  },
+  {
+    id: "discordReading",
+    scope: "Discord Rich Presence",
+    group: "Presence",
+    label: "Toggle reading presence",
+    description: "Turn reading presence on or off.",
+    defaultBinding: "ctrl+shift+3",
+  },
 ];
 
 export const HOTKEY_MAP: Record<HotkeyId, HotkeyDef> = Object.fromEntries(
@@ -754,7 +791,14 @@ function bindingForKey(
   return mods.length === 0 ? key : mods.join("+") + "+" + key;
 }
 
-export function eventToBinding(e: KeyboardEvent): string {
+// Some WebView keydown events have no key. An empty binding would match
+// actions that have been left unbound, so use null for these events.
+function hasKey(e: KeyboardEvent): boolean {
+  return typeof e.key === "string" && e.key.length > 0;
+}
+
+export function eventToBinding(e: KeyboardEvent): string | null {
+  if (!hasKey(e)) return null;
   if (e.key.length > 1 && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) return e.key;
   return bindingForKey(e.key, {
     ctrl: e.ctrlKey,
@@ -765,7 +809,8 @@ export function eventToBinding(e: KeyboardEvent): string {
 }
 
 /** The binding a press would have without Shift, for actions that use Shift as a step-size modifier. */
-export function eventToUnshiftedBinding(e: KeyboardEvent): string {
+export function eventToUnshiftedBinding(e: KeyboardEvent): string | null {
+  if (!hasKey(e)) return null;
   return bindingForKey(e.key, { ctrl: e.ctrlKey, shift: false, alt: e.altKey, meta: e.metaKey });
 }
 
@@ -786,7 +831,7 @@ export function isTypingTarget(e: KeyboardEvent): boolean {
 
 export function shouldHandleGlobalKeyboardEvent(e: KeyboardEvent): boolean {
   if (typeof document !== "undefined" && !document.hasFocus()) return false;
-  return !e.isComposing && e.key !== "Process" && !isTypingTarget(e);
+  return hasKey(e) && !e.isComposing && e.key !== "Process" && !isTypingTarget(e);
 }
 
 function bindingOverride(id: HotkeyId, overrides: Record<string, string>): string | undefined {
@@ -1053,6 +1098,7 @@ export function createHotkeyMatcher(
   only?: HotkeyId,
 ): (id: HotkeyId) => boolean {
   const binding = eventToBinding(e);
+  if (binding === null) return () => false;
   const isEligible = (id: HotkeyId) => HOTKEY_MAP[id].scope === scope && (!only || id === only);
   const matchesExact = (id: HotkeyId) =>
     isEligible(id) && effectiveBinding(id, overrides) === binding;
@@ -1079,6 +1125,7 @@ export function findHotkeyMatch(
   overrides: Record<string, string>,
   scope: HotkeyScope,
 ): HotkeyId | null {
+  if (!hasKey(e)) return null;
   // Named keys have no character-layout fallbacks. Reject unrelated actions
   // before resolving conflicts, which otherwise scans every override per action.
   if (e.key.length > 1) {

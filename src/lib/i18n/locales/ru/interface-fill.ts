@@ -370,6 +370,10 @@ export default {
   "` or Esc to close": "` или Esc — закрыть",
   "Download preparation timed out. Choose another source.":
     "Время подготовки загрузки истекло. Выберите другой источник.",
+  "This entry only opens the page of a title. Choose another source.":
+    "Эта запись только открывает страницу тайтла. Выберите другой источник.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Этот источник открывает сайт, и его нельзя воспроизвести здесь. Выберите другой источник.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Этот источник открывает сайт и не поддерживает скачивание. Выберите другой источник.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -399,6 +403,10 @@ export default {
   "Turn off pre-download notifications": "Отключить уведомления о предзагрузке",
   "Turn on pre-download notifications": "Включить уведомления о предзагрузке",
   "Toggle off and on to retry": "Чтобы повторить попытку, выключите и снова включите",
+  "Tell me when an episode is ready?": "Сообщать, когда серия готова?",
+  "New episodes ready to watch: {count}": "Новые серии, готовые к просмотру: {count}",
+  "Could not be downloaded: {episodes}": "Не удалось скачать: {episodes}",
+  "{episode} is ready to watch": "{episode}: можно смотреть",
   "Download completed": "Загрузка завершена",
   "Download queued · {pct}%": "Загрузка в очереди · {pct}%",
   "Searching in the background": "Поиск в фоновом режиме",
@@ -1998,6 +2006,7 @@ export default {
     "Вставьте ссылку Spotify на трек, альбом, исполнителя или плейлист. Могут быть доступны только фрагменты.",
   "Check the link and try again.": "Проверьте ссылку и повторите попытку.",
   "Load player": "Загрузить плеер",
+  "Open this link on your phone or computer.": "Откройте эту ссылку на телефоне или компьютере.",
   "Could not open link.": "Не удалось открыть ссылку.",
   "music.habit.onRepeat": "На повторе",
   "music.habit.onRepeat.subtitle": "Исполнители, к которым вы возвращаетесь",

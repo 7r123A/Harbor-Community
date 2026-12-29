@@ -97,6 +97,16 @@ jobs:
       - name: Python tests
         run: python3 -m unittest discover -s tests -p "test_*.py" -v
 
+      - name: Check the Android phone UI in Chrome
+        if: github.ref == 'refs/heads/beta-branch' || github.event_name == 'workflow_dispatch'
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          vp run build:phone
+          python3 -m venv "$RUNNER_TEMP/phone-ui"
+          "$RUNNER_TEMP/phone-ui/bin/pip" install playwright==1.65.2
+          "$RUNNER_TEMP/phone-ui/bin/python" scripts/smoke-android-phone.py --browser "$(command -v google-chrome)"
+
   # The same files as `vp run test`. In one piece they take about half an hour here.
   tests:
     name: Tests ${{ matrix.part }} of 3

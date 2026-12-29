@@ -1,3 +1,4 @@
+import { AdultFilterNotice } from "@/components/adult-filter-notice";
 import { chosen } from "@/lib/chosen";
 import { useSettings } from "@/lib/settings";
 import { useLocalBackCapability } from "@/lib/use-local-back-capability";
@@ -122,7 +123,7 @@ import {
   type EBookProvider,
   ebookProviderIcon,
 } from "@/lib/ebook/providers";
-import { subscribeEBookExtensions } from "@/lib/ebook/extensions";
+import { installedEBookPlugins, subscribeEBookExtensions } from "@/lib/ebook/extensions";
 import { subscribeEBookSources } from "@/lib/ebook/sources";
 import {
   fetchEBookListCollection,
@@ -874,6 +875,10 @@ export function EBookView() {
     );
   }
 
+  const hiddenCount = settings.hideContent.adult
+    ? installedEBookPlugins().filter((p) => p.enabled && p.nsfw).length
+    : 0;
+
   if (screen === "sources") {
     return (
       <main
@@ -889,8 +894,14 @@ export function EBookView() {
     return <main data-ebook-page className="bg-canvas flex-1" />;
   }
 
-  if (providers.length === 0) {
-    return <EBookSetup onSetup={() => setScreen("sources")} />;
+  if (providers.length === 0 && screen !== "shelf") {
+    return (
+      <EBookSetup
+        hiddenCount={hiddenCount}
+        onSetup={() => setScreen("sources")}
+        onShelf={displaySaved.length ? () => setScreen("shelf") : undefined}
+      />
+    );
   }
 
   if (screen === "collections") {
@@ -1156,6 +1167,7 @@ export function EBookView() {
           />
 
           <div className="flex w-full flex-col gap-9 px-12 pt-8">
+            <AdultFilterNotice count={hiddenCount} />
             {rails.map((rail) => (
               <EBookRail
                 key={`${rail.title}:${providerId}`}

@@ -24,6 +24,7 @@ type Props = {
   animeIdsVersion: number;
   watchedSet?: Set<string>;
   onDismiss: ContinueDismiss;
+  onChooseSources?: () => void;
   onCopyCw?: () => Promise<boolean>;
   loading?: boolean;
 };
@@ -35,6 +36,7 @@ export function CWSection({
   animeIdsVersion,
   watchedSet,
   onDismiss,
+  onChooseSources,
   onCopyCw,
   loading,
 }: Props) {
@@ -136,7 +138,15 @@ export function CWSection({
     </div>
   ) : items.length || showQueueCard ? null : (
     <div className="flex items-center justify-center rounded-2xl border border-dashed border-edge px-6 py-14 text-center">
-      {signedIn ? (
+      {onChooseSources ? (
+        <button
+          type="button"
+          className="min-h-11 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent"
+          onClick={onChooseSources}
+        >
+          {t("Continue Watching sources")}
+        </button>
+      ) : signedIn ? (
         <p className="text-[15.5px] leading-relaxed text-ink-muted">
           {t("Nothing in progress yet. Press Play on something.")}
         </p>

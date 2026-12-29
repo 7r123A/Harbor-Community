@@ -132,7 +132,10 @@ import nytTv from "./id/nyt-tv";
 
 import gameAchievements from "./id/game-achievements";
 
+import homeServerErrors from "./id/home-server-errors";
+
 const id: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Muat koleksi lainnya",
   "collections.feed.error": "Koleksi tidak dapat dimuat. Coba lagi.",
   "Show content ratings?": "Tampilkan rating konten?",
@@ -487,6 +490,7 @@ const id: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default id;
@@ -495,3 +499,4 @@ import castStudio from "./id/cast-studio";
 import externalAudio from "./id/external-audio";
 import themeHarbor from "./id/theme-harbor";
 import awardWords from "./id/award-words";
+import audioMemory from "./id/audio-memory";

@@ -1,4 +1,7 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "Mostrar avisos ao pausar e retomar",
+  "Hidden by the adult content filter · {count}":
+    "Ocultos pelo filtro de conteúdo adulto · {count}",
   "View on Harbor": "Ver no Harbor",
   "View Episode on Harbor": "Ver episódio no Harbor",
   "Answer three questions to turn off the adult content filter.":
@@ -853,6 +856,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Este controle não está pareado. Escaneie novamente o código QR nas configurações do Harbor no seu computador.",
   "Pair {name} with this Harbor?": "Parear {name} com este Harbor?",
+  "Open Harbor to see the code.": "Abra o Harbor para ver o código.",
   "Type this code on that computer. Only pair computers you trust.":
     "Digite este código naquele computador. Pareie apenas computadores em que você confia.",
   "Another computer": "Outro computador",
@@ -1004,6 +1008,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Abrir o Discord",
   "Scan this with your phone, or open the address and enter the code.":
     "Escaneie com o celular ou abra o endereço e digite o código.",
+  "Toggle Discord Rich Presence": "Alternar Discord Rich Presence",
+  "Turn Discord Rich Presence on or off.": "Ativar ou desativar Discord Rich Presence.",
+  Presence: "Presença",
+  "Toggle playback presence": "Alternar presença de reprodução",
+  "Turn playback presence on or off.": "Ativar ou desativar a presença de reprodução.",
+  "Toggle music presence": "Alternar presença de música",
+  "Turn music presence on or off.": "Ativar ou desativar a presença de música.",
+  "Toggle reading presence": "Alternar presença de leitura",
+  "Turn reading presence on or off.": "Ativar ou desativar a presença de leitura.",
+  "Playback presence": "Presença de reprodução",
+  "Music presence": "Presença de música",
+  "Reading presence": "Presença de leitura",
 };
 
 export default settingsRefinements;

@@ -102,10 +102,10 @@ export function FauxBackdrop({
           {width} × {height} · {sizeLabel.toUpperCase()}
         </span>
         <span
-          className="text-[180px] font-medium leading-none tracking-tight text-white"
+          className="text-[180px] uppercase font-medium leading-none tracking-tight text-white"
           style={{ fontFamily: '"Fraunces", "Iowan Old Style", "Georgia", serif' }}
         >
-          {t("PREVIEW")}
+          {t("Preview")}
         </span>
       </div>
     </div>

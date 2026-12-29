@@ -2,6 +2,7 @@ import { captureSessionScope, currentAuthor, primaryAccountId } from "@/lib/them
 import {
   fetchSyncState,
   isAuthFailure,
+  httpStatusOf,
   isRateLimited,
   isRejection,
   pushSyncWrites,
@@ -85,6 +86,9 @@ export function syncAccountId(): string {
 
 export function resetSyncState(): void {
   clearRevState();
+  oversized.clear();
+  shortened.clear();
+  refused.clear();
   clearQueue();
   clearAllParked();
   clearRosterSectionState();
@@ -92,6 +96,7 @@ export function resetSyncState(): void {
   removeKeysWithPrefix(REMOTE_PREFIX);
   removeKey(ACCOUNT_KEY);
   patchSyncStatus({
+    tooLarge: false,
     everPulled: false,
     queued: 0,
     queuedSince: null,
@@ -345,6 +350,7 @@ function prepareWrites(): Prepared[] {
     if (!adapter) continue;
     const profileId = resolveProfileId(parsed.scope, parsed.section);
     if (profileId == null) continue;
+    if (!entry.clear && adapter.canPush?.(profileId) === false) continue;
     const baseRev = revOf(key);
     if (entry.clear) {
       out.push({
@@ -370,6 +376,10 @@ function prepareWrites(): Prepared[] {
     // A deliberate reset to default is a CLEAR and must come through markSectionCleared;
     // an adapter cannot express it by writing an empty value.
     if (isStructurallyEmpty(value)) continue;
+    if (!baseRev && adapter.hasContent?.(value) === false) {
+      dropFromQueue(key);
+      continue;
+    }
     const serialized = serialize(value);
     if (matchesSent(key, serialized)) {
       dropFromQueue(key);
@@ -491,7 +501,12 @@ export async function runPush(): Promise<PushOutcome> {
           (entry.bytes ?? 0) > (worst.bytes ?? 0) ? entry : worst,
         );
       if (victim) {
-        if (victim.serialized) refused.set(victim.write.key, victim.serialized);
+        if (victim.serialized) {
+          if (httpStatusOf(e) === 413) {
+            oversized.set(victim.write.key, victim.serialized);
+            patchSyncStatus({ tooLarge: true });
+          } else refused.set(victim.write.key, victim.serialized);
+        }
         const mine = "value" in victim.write ? victim.write.value : undefined;
         if (mine !== undefined && !wasRemoved(victim))
           park(victim.write.key, mine, revOf(victim.write.key));
@@ -546,11 +561,17 @@ export function queueChangedSections(): boolean {
     const adapter = sectionAdapter(section);
     const profileId = resolveProfileId(scope, section);
     if (!adapter || profileId == null) return;
+    if (adapter.canPush?.(profileId) === false) return;
     const value = safeRead(adapter.read, profileId);
     if (isStructurallyEmpty(value)) return;
+    if (adapter.hasContent && !revOf(key) && !adapter.hasContent(value)) {
+      if (oversized.delete(key)) patchSyncStatus({ tooLarge: oversized.size + shortened.size > 0 });
+      return;
+    }
     const serialized = serialize(value);
-    if (matchesSent(key, serialized)) return;
     if (oversized.get(key) === serialized || refused.get(key) === serialized) return;
+    if (oversized.delete(key)) patchSyncStatus({ tooLarge: oversized.size + shortened.size > 0 });
+    if (matchesSent(key, serialized)) return;
     enqueueDirty(key);
     changed = true;
   };

@@ -6,6 +6,7 @@ const screensaver: Record<string, string> = {
   "Black screen": "काली स्क्रीन",
   "Black screen keeps the display dark while Harbor is idle.":
     "Harbor निष्क्रिय होने पर काली स्क्रीन डिस्प्ले को अंधेरा रखती है।",
+  "Show clock on black screen": "काली स्क्रीन पर घड़ी दिखाएं",
   "Show clock": "घड़ी दिखाएं",
   "Show the time while the dark screensaver is active.": "डार्क स्क्रीनसेवर सक्रिय होने पर समय दिखाएं।",
   "Change interval": "बदलाव का अंतराल",

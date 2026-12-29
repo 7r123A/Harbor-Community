@@ -1,4 +1,5 @@
 import * as adultFilter from "../src/lib/addons-store/adult-filter.ts";
+import * as issues from "../src/lib/addon-issues.ts";
 import * as addonUrl from "../src/lib/addon-url.ts";
 import { streamKey } from "../src/lib/streams/identity.ts";
 import assert from "node:assert/strict";
@@ -109,6 +110,7 @@ function transport(empty = false) {
     };
   };
   const api = load("../src/lib/streams/addons.ts", {
+    "@/lib/addon-issues": issues,
     "@/lib/safe-fetch": { safeFetch: fetch, safeFetchLocal: fetch, safeFetchWithTimeout: fetch },
     "./prefetch-request": {
       clearPrefetchedRequests() {},
@@ -339,7 +341,7 @@ test("cache keys change with the anime preference and resolved mapping, with no 
     "./who-is-there": { onAnotherPerson() {} },
   });
   const config = {
-    addonTransportUrls: [],
+    addons: [],
     debridAccounts: [],
     scraperKeys: [],
     filterMode: "strict",

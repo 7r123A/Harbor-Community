@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import "./_localstorage-stub";
+import { mergeEBookMetadata, type EBook } from "../src/lib/ebook/api";
 import { bookEntry, bookFileUri, bookFileName } from "../src/lib/ebook/book-folder";
 import { addEBookFolder, listEBookSources, removeEBookSource } from "../src/lib/ebook/sources";
 
@@ -18,6 +19,34 @@ test("Android book entries retain provider IDs and use display names for opaque 
   const desktop = "C:\\Books\\vol #1.epub";
   assert.equal(bookFileUri(desktop), desktop);
   assert.equal(bookFileName(desktop), "vol #1.epub");
+});
+
+test("local paths and Android document IDs never replace the book title", () => {
+  const file = bookEntry({
+    name: "Wind & Water.epub",
+    uri: "content://books/tree/44/document/44%2FWind%20%26%20Water.epub",
+    isDirectory: false,
+  });
+  const book: EBook = {
+    id: "source:local:1",
+    source: "source",
+    providerId: "local:abc",
+    title: "Wind & Water",
+    authors: [],
+    description: "",
+    genres: [],
+  };
+  for (const sourceItemId of [
+    file.path,
+    "content://books/tree/44/document/archive",
+    "C:\\Books\\Wind.epub",
+  ]) {
+    const [result] = mergeEBookMetadata([{ ...book, sourceItemId }], []);
+    assert.equal(result.title, book.title);
+    assert.equal(result.sourceItemId, sourceItemId);
+  }
+  const remote = { ...book, providerId: "catalog", sourceItemId: "/books/river-stories" };
+  assert.equal(mergeEBookMetadata([remote], [])[0].title, "river stories");
 });
 
 test("picking the same Android folder twice keeps one named local source", () => {

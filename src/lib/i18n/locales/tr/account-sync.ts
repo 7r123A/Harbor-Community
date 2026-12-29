@@ -66,12 +66,17 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "Cihazlarımı otomatik eşleştir",
   "devices.unpaired": "Artık eşleştirilmiş değil. Unutun, sonra yeniden eşleştirin.",
   "devices.connectionsOff": "Bağlantılar kapalı",
+  "devices.offlineHint":
+    "Harbor'ı orada açın ve iki cihazı da aynı ağda tutun. Güvenlik duvarı veya VPN de engelliyor olabilir.",
+  "devices.selfBlocked":
+    "Diğer cihazlar buna ulaşamıyor. Güvenlik duvarınızda veya güvenlik uygulamanızda Harbor için gelen bağlantılara izin verin.",
   "devices.accountPaired": "Harbor hesabınız üzerinden eşleştirildi",
   "devices.accountPairedOn": "{date} tarihinde Harbor hesabınız üzerinden eşleştirildi",
   "devices.forgetHere": "Bu cihazda unut",
   "devices.forgetEverywhere": "Tüm cihazlarımda unut",
   "devices.forgetEverywhereHint":
     "Kaybettiğiniz veya sattığınız bir cihaz için: yeniden eşleştirene kadar hiçbir cihazınız ona bağlanmaz.",
+  "This changes all your devices": "Bu, tüm cihazlarınızı değiştirir",
 };
 
 export default accountSync;

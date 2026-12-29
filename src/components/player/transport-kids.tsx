@@ -11,7 +11,8 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { useSeekDrag } from "./transport/use-seek-drag";
 import type { PlayerCapabilities, PlayerSnapshot } from "@/lib/player/bridge";
 import { useT } from "@/lib/i18n";
 import { fmtTime } from "./transport/transport-utils";
@@ -187,15 +188,17 @@ function KidsSeekBar({
   onSeek: (sec: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<number | null>(null);
-  const frac = drag != null ? drag : duration > 0 ? clamp01(position / duration) : 0;
   const bufferedEnd = duration > 0 ? clamp01((position + buffered) / duration) : 0;
   const fromX = (clientX: number) => {
     const el = ref.current;
     if (!el) return 0;
     const r = el.getBoundingClientRect();
-    return clamp01((clientX - r.left) / r.width);
+    return r.width > 0 ? clamp01((clientX - r.left) / r.width) : 0;
   };
+  const { scrub: drag, handlers } = useSeekDrag(fromX, (fraction) => {
+    if (duration > 0) onSeek(fraction * duration);
+  });
+  const frac = drag != null ? drag : duration > 0 ? clamp01(position / duration) : 0;
   return (
     <div
       ref={ref}
@@ -203,19 +206,7 @@ function KidsSeekBar({
       onClick={(e) => {
         if (!e.isTrusted && duration > 0) onSeek(fromX(e.clientX) * duration);
       }}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setDrag(fromX(e.clientX));
-      }}
-      onPointerMove={(e) => {
-        if (!(e.buttons & 1)) return;
-        setDrag(fromX(e.clientX));
-      }}
-      onPointerUp={(e) => {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-        if (drag != null && duration > 0) onSeek(drag * duration);
-        setDrag(null);
-      }}
+      {...handlers}
       className="relative h-5 flex-1 cursor-pointer rounded-full bg-white/25 ring-1 ring-white/20"
     >
       <div

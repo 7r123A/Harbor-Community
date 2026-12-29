@@ -1,4 +1,11 @@
 const pickerWords: Record<string, string> = {
+  "Service suspended": "Service suspended",
+  "Invalid add-on response": "Invalid add-on response",
+  "Too many requests": "Too many requests",
+  "Last stream error — {reason}": "Last stream error — {reason}",
+  "Last catalog error — {reason}": "Last catalog error — {reason}",
+  "Last metadata error — {reason}": "Last metadata error — {reason}",
+  "Access denied": "Access denied",
   "A source couldn't be reached": "A source couldn't be reached",
   "{n} sources couldn't be reached": "{n} sources couldn't be reached",
   "No source played": "No source played",

@@ -77,6 +77,7 @@ const catalog10: Record<string, string> = {
   "chat ID": "ID della chat",
   "checking other sources": "controllo di altre sorgenti",
   "checks any moment": "controllo imminente",
+  "waits for the connection": "in attesa della connessione",
   "checks in {count}d": "controllo tra {count} g",
   "checks in {count}h": "controllo tra {count} h",
   "checks in {count}m": "controllo tra {count} min",

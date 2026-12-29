@@ -67,12 +67,17 @@ const accountSync: Record<string, string> = {
   "Pair my devices automatically": "मेरे डिवाइस अपने-आप पेयर करें",
   "devices.unpaired": "अब पेयर नहीं है। इसे भूल जाएँ, फिर दोबारा पेयर करें।",
   "devices.connectionsOff": "कनेक्शन बंद हैं",
+  "devices.offlineHint":
+    "वहाँ Harbor खोलें और दोनों को एक ही नेटवर्क पर रखें। फ़ायरवॉल या VPN भी रुकावट हो सकता है।",
+  "devices.selfBlocked":
+    "दूसरे डिवाइस इस तक नहीं पहुँच पा रहे हैं। अपने फ़ायरवॉल या सुरक्षा ऐप में Harbor के लिए आने वाले कनेक्शन की अनुमति दें।",
   "devices.accountPaired": "आपके Harbor खाते से पेयर हुआ",
   "devices.accountPairedOn": "{date} को आपके Harbor खाते से पेयर हुआ",
   "devices.forgetHere": "इस डिवाइस पर भूल जाएँ",
   "devices.forgetEverywhere": "मेरे सभी डिवाइस पर भूल जाएँ",
   "devices.forgetEverywhereHint":
     "खोए या बेचे गए डिवाइस के लिए: जब तक आप इसे फिर से पेयर नहीं करते, आपका कोई भी डिवाइस इससे कनेक्ट नहीं होगा।",
+  "This changes all your devices": "इससे आपके सभी डिवाइस बदल जाते हैं",
 };
 
 export default accountSync;

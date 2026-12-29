@@ -1,7 +1,13 @@
 import { ArrowUpDown, Columns2, Rows3, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AddonLogo, resolveAddonLogo } from "@/components/addon-logo";
 import { HoverTooltip } from "@/components/hover-tooltip";
+import {
+  addonFailureLabel,
+  addonIssueKey,
+  addonIssues,
+  subscribeAddonIssues,
+} from "@/lib/addon-issues";
 import { isAddonEnabled, setAddonEnabled } from "@/lib/addon-store";
 import type { ResolvedAddon } from "@/lib/addons-store/store";
 import { useT } from "@/lib/i18n";
@@ -158,6 +164,33 @@ function splitColumnMajor<T>(items: T[]): T[][] {
   return [items.slice(0, mid), items.slice(mid)];
 }
 
+function AddonIssues({ transport }: { transport: string }) {
+  const t = useT();
+  const key = addonIssueKey(transport);
+  const snapshot = () => addonIssues(key);
+  const issues = useSyncExternalStore(subscribeAddonIssues, snapshot, snapshot);
+  if (!issues) return null;
+  return (
+    <span className="flex flex-col text-[12px] leading-snug text-amber-500 [overflow-wrap:anywhere]">
+      {issues.stream && (
+        <span>
+          {t("Last stream error — {reason}", { reason: addonFailureLabel(t, issues.stream) })}
+        </span>
+      )}
+      {issues.catalog && (
+        <span>
+          {t("Last catalog error — {reason}", { reason: addonFailureLabel(t, issues.catalog) })}
+        </span>
+      )}
+      {issues.meta && (
+        <span>
+          {t("Last metadata error — {reason}", { reason: addonFailureLabel(t, issues.meta) })}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function InstalledRow({
   resolved,
   position,
@@ -241,6 +274,7 @@ function InstalledRow({
         <span className={`truncate text-ink-subtle ${large ? "text-[13px]" : "text-[11.5px]"}`}>
           {enabled ? subtitleFromManifest(r) : t("Off · catalogs and streams hidden")}
         </span>
+        {enabled && <AddonIssues transport={transportUrl} />}
       </div>
       {!busy && (
         <HoverTooltip

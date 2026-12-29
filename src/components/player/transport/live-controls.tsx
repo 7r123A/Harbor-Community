@@ -7,6 +7,7 @@ import {
 } from "@/lib/player/playback-clock";
 import { useT } from "@/lib/i18n";
 import { SeekBarVisual } from "./seek-bar-visual";
+import { useSeekDrag } from "./use-seek-drag";
 import { useHoverExitGuard } from "./use-hover-exit-guard";
 
 const LIVE_BEHIND_THRESHOLD_SEC = 30;
@@ -76,11 +77,22 @@ export function LiveSeekBar({
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const [scrub, setScrub] = useState<number | null>(null);
   const { settings } = useSettings();
   const position = usePlaybackPositionGated(active);
   const buffered = usePlaybackBufferedGated(active);
   const dur = durationSec;
+
+  const fromEvent = (clientX: number) => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r?.width) return 0;
+    const x = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    return Math.max(0, dur - (1 - x) * LIVE_WINDOW_SEC);
+  };
+  const onLeave = useCallback(() => setHover(null), []);
+  const { scrub, handlers } = useSeekDrag(fromEvent, onSeek, {
+    hover: (_, time) => setHover(time),
+    leave: onLeave,
+  });
 
   const rawOffset =
     scrub != null ? Math.max(0, dur - scrub) : Math.max(0, dur - position - LIVE_NEAR_EDGE_PAD_SEC);
@@ -89,31 +101,9 @@ export function LiveSeekBar({
   const bufferOffset = Math.max(0, dur - (position + buffered) - LIVE_NEAR_EDGE_PAD_SEC);
   const bufferedPct = Math.max(0, Math.min(1, 1 - bufferOffset / LIVE_WINDOW_SEC)) * 100;
 
-  const fromEvent = (clientX: number): number => {
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return 0;
-    const x = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-    return dur - (1 - x) * LIVE_WINDOW_SEC;
-  };
-
-  const onMove = (e: React.PointerEvent) => {
-    setHover(fromEvent(e.clientX));
-    if (scrub != null) setScrub(fromEvent(e.clientX));
-  };
-  const onLeave = useCallback(() => setHover(null), []);
   const hoverGuardRef = useRef(false);
   hoverGuardRef.current = hover != null && scrub == null;
   useHoverExitGuard(ref, hoverGuardRef, onLeave);
-  const onDown = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setScrub(fromEvent(e.clientX));
-  };
-  const onUp = (e: React.PointerEvent) => {
-    e.currentTarget.releasePointerCapture(e.pointerId);
-    if (scrub != null) onSeek(scrub);
-    setScrub(null);
-  };
-
   const hoverPct =
     hover != null
       ? Math.max(0, Math.min(1, 1 - Math.max(0, dur - hover) / LIVE_WINDOW_SEC)) * 100
@@ -125,14 +115,11 @@ export function LiveSeekBar({
       <div
         ref={ref}
         data-player-seekbar
-        onPointerMove={onMove}
-        onPointerLeave={onLeave}
-        onPointerDown={onDown}
-        onPointerUp={onUp}
+        {...handlers}
         onClick={(e) => {
           if (!e.isTrusted) onSeek(fromEvent(e.clientX));
         }}
-        className="absolute inset-x-0 top-1/2 -translate-y-1/2 cursor-pointer"
+        className="absolute inset-0 flex cursor-pointer items-center"
       >
         <SeekBarVisual
           settings={settings}

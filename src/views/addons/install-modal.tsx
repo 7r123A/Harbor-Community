@@ -295,7 +295,7 @@ export function AddonInstallModal({
         </div>
 
         {!done && !installStage && (
-          <footer className="flex items-center justify-end gap-2 border-t border-edge-soft px-6 py-4">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-edge-soft px-6 py-4">
             <button
               onClick={onClose}
               className="flex h-10 items-center gap-1.5 rounded-full bg-raised px-4 text-[12.5px] font-semibold text-ink-muted transition-colors hover:bg-canvas/55 hover:text-ink"

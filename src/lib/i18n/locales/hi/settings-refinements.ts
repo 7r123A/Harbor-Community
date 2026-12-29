@@ -1,4 +1,6 @@
 const settingsRefinements: Record<string, string> = {
+  "Show pause and resume pop-ups": "रोकने और फिर से चलाने पर पॉप-अप दिखाएँ",
+  "Hidden by the adult content filter · {count}": "वयस्क सामग्री फ़िल्टर से छिपाए गए · {count}",
   "View on Harbor": "Harbor पर देखें",
   "View Episode on Harbor": "Harbor पर एपिसोड देखें",
   "Answer three questions to turn off the adult content filter.":
@@ -819,6 +821,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "यह रिमोट पेयर नहीं है। अपने कंप्यूटर पर Harbor की सेटिंग्स में QR कोड फिर से स्कैन करें।",
   "Pair {name} with this Harbor?": "{name} को इस Harbor के साथ पेयर करें?",
+  "Open Harbor to see the code.": "कोड देखने के लिए Harbor खोलें।",
   "Type this code on that computer. Only pair computers you trust.":
     "यह कोड उस कंप्यूटर पर लिखें। केवल भरोसेमंद कंप्यूटर ही पेयर करें।",
   "Another computer": "दूसरा कंप्यूटर",
@@ -967,6 +970,18 @@ const settingsRefinements: Record<string, string> = {
   "Open Discord": "Discord खोलें",
   "Scan this with your phone, or open the address and enter the code.":
     "इसे अपने फ़ोन से स्कैन करें, या पता खोलकर कोड डालें।",
+  "Toggle Discord Rich Presence": "Discord Rich Presence टॉगल करें",
+  "Turn Discord Rich Presence on or off.": "Discord Rich Presence को चालू या बंद करें।",
+  Presence: "उपस्थिति",
+  "Toggle playback presence": "प्लेबैक उपस्थिति टॉगल करें",
+  "Turn playback presence on or off.": "प्लेबैक उपस्थिति चालू या बंद करें।",
+  "Toggle music presence": "संगीत उपस्थिति टॉगल करें",
+  "Turn music presence on or off.": "संगीत उपस्थिति चालू या बंद करें।",
+  "Toggle reading presence": "रीडिंग उपस्थिति टॉगल करें",
+  "Turn reading presence on or off.": "रीडिंग उपस्थिति चालू या बंद करें।",
+  "Playback presence": "प्लेबैक उपस्थिति",
+  "Music presence": "संगीत उपस्थिति",
+  "Reading presence": "रीडिंग उपस्थिति",
 };
 
 export default settingsRefinements;

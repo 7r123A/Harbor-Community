@@ -126,7 +126,10 @@ import nytTv from "./hi/nyt-tv";
 
 import gameAchievements from "./hi/game-achievements";
 
+import homeServerErrors from "./hi/home-server-errors";
+
 const hi: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "और संग्रह लोड करें",
   "collections.feed.error": "संग्रह लोड नहीं हो सके। फिर से कोशिश करें।",
   "Show content ratings?": "कॉन्टेंट की रेटिंग दिखाएँ?",
@@ -468,6 +471,7 @@ const hi: Record<string, string> = {
   ...accountSync,
   ...interfaceFill,
   ...interfaceFill2,
+  ...audioMemory,
 };
 
 export default hi;
@@ -476,3 +480,4 @@ import castStudio from "./hi/cast-studio";
 import externalAudio from "./hi/external-audio";
 import themeHarbor from "./hi/theme-harbor";
 import awardWords from "./hi/award-words";
+import audioMemory from "./hi/audio-memory";

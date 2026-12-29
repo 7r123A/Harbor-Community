@@ -520,3 +520,11 @@ if (typeof window !== "undefined") {
     sanitizeStremioLocalCw();
   }
 }
+
+if (typeof window !== "undefined")
+  window.addEventListener?.("storage", (event) => {
+    if (event.key?.startsWith(KEY_PREFIX)) {
+      cache.clear();
+      emit();
+    }
+  });

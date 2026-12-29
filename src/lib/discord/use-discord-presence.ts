@@ -261,7 +261,9 @@ export function useDiscordPresence(): void {
       showPoster: settings.discordShowPoster,
       showTimestamp: settings.discordShowTimestamp,
       showPartyJoin: settings.discordShowPartyJoin,
+      showPlayback: settings.discordPlaybackPresence !== false,
       showMusic: settings.discordMusicPresence,
+      showReading: settings.discordReadingPresence !== false,
       hideMusicWhenPaused: settings.discordHideMusicWhenPaused,
       showWebsiteButton: settings.discordShowWebsiteButton,
       linkSite: settings.discordLinkSite,
@@ -282,7 +284,9 @@ export function useDiscordPresence(): void {
     settings.discordShowPoster,
     settings.discordShowTimestamp,
     settings.discordShowPartyJoin,
+    settings.discordPlaybackPresence,
     settings.discordMusicPresence,
+    settings.discordReadingPresence,
     settings.discordHideMusicWhenPaused,
     settings.discordShowWebsiteButton,
     settings.discordLinkSite,
@@ -313,7 +317,11 @@ export function useDiscordPresence(): void {
 
   useEffect(() => {
     const L = rpcText(lang);
-    if (topKind === "player") return;
+    if (topKind === "player") {
+      // No stale page card shows through if playback sharing is switched off.
+      setBrowsePresence(null);
+      return;
+    }
     if (!launched) {
       setBrowsePresence({ details: screenText(lang, "launch") });
       return;

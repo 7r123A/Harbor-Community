@@ -2,7 +2,7 @@ import { Clock, Film, Maximize, Minimize, Plus, Save, Tv, Users, X } from "../ic
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isMobilePhoneLayout } from "@/lib/platform";
-import { SLOT_LABEL, SLOTS } from "./panel-utils";
+import { SLOT_LABEL, slotsFor } from "./panel-utils";
 import "./phone-editor.css";
 import { captureFocusReturn, tvFocus } from "@/lib/keyboard-navigation";
 import { isBackKey, isVisible } from "@/lib/keyboard-navigation/geometry";
@@ -413,7 +413,7 @@ export function EditorOverlay({
           <div className="phone-layout-body">
             <div className="phone-layout-scroll">
               <ModeSwitch mode={mode} onChange={handleSetMode} />
-              {SLOTS.map((slot) => {
+              {slotsFor(config).map((slot) => {
                 if (!phoneConfig.controls.some((c) => !c.hidden && c.slot === slot)) return null;
                 return (
                   <section key={slot}>

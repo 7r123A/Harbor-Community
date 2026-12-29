@@ -182,6 +182,13 @@ async function call(cmd: string, args?: Record<string, unknown>): Promise<void> 
   }
 }
 
+/**
+ * What the member list shows. Discord puts the verb of the activity in front of it, "Watching" or
+ * "Listening to", so a line with a verb of its own must not stand there. "name" falls back to
+ * "Watching Harbor". A card without a choice shows its details, which then are a title.
+ */
+const STATUS_LINE = { statusDisplayType: "name" } as const;
+
 type Computed = { payload: Record<string, unknown> | null; key: string };
 /** `summary` is the one line a watch party has for what plays; without it the party is in the lobby. */
 type Base = { payload: Record<string, unknown>; key: string; summary?: string } | null;
@@ -412,6 +419,7 @@ function computeBase(): Base {
     if (hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: LP.watching,
           state: playback.paused ? LP.paused : undefined,
           paused: playback.paused,
@@ -512,8 +520,8 @@ function computeBase(): Base {
     const shownButtons = [...buttons.slice(0, 2 - getHarbor.length), ...getHarbor];
     const payload: Record<string, unknown> = {
       // The show or movie name becomes Discord's "Watching <name>" status line.
+      ...STATUS_LINE,
       name: clipPresence(playback.title, 128),
-      statusDisplayType: "name",
       details,
       state,
       posterUrl: showPoster ? cardImage(playback.posterUrl, fitPoster) : undefined,
@@ -553,6 +561,7 @@ function computeBase(): Base {
     if (config.hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: L.readingMusic,
           state: reading.page > 0 ? readingPageLabel(reading) : undefined,
           activityType: "listening",
@@ -622,6 +631,7 @@ function computeBase(): Base {
     if (config.hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: L.listening,
           state: music.paused ? L.paused : undefined,
           activityType: "listening",
@@ -676,6 +686,7 @@ function computeBase(): Base {
     if (config.hideTitle) {
       return {
         payload: {
+          ...STATUS_LINE,
           details: L.reading,
           state: reading.page > 0 ? readingPageLabel(reading) : undefined,
         },
@@ -719,7 +730,7 @@ function computeBase(): Base {
     const LB = browseLang === config.language ? L : rpcText(browseLang);
     if (hideTitle)
       return {
-        payload: { details: LB.browsing },
+        payload: { ...STATUS_LINE, details: LB.browsing },
         key: "browse:hide",
       };
     const isManga = browse.kind === "manga";
@@ -764,8 +775,8 @@ function computeBase(): Base {
     const state = [browse.state, rating, wishlist].filter(Boolean).join(" \u00b7 ");
     return {
       payload: {
-        // The status line reads "Browsing <title>": looking at a page isn't watching it.
-        statusDisplayType: "details",
+        // Looking at a page isn't watching it, so the title stays out of the status line.
+        ...STATUS_LINE,
         details: clipPresence(details, 128),
         state: state ? clipPresence(state, 128) : undefined,
         posterUrl: poster,
@@ -795,7 +806,9 @@ function compute(): Computed {
     const context = base?.summary;
     const people = headcount === 1 ? "1 👤" : `${headcount} 👥`;
     payload.details = `${L.party} · ${people}`;
-    payload.statusDisplayType = "details";
+    // The details now are the party's own line, so a title that stood there is in the state.
+    if (!context) Object.assign(payload, STATUS_LINE);
+    else payload.statusDisplayType ??= "state";
     payload.state = context ?? L.lobby;
     payload.buttons =
       party.joinUrl && config.showPartyJoin

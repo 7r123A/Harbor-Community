@@ -832,6 +832,14 @@ const episode = {
   durationSec: 2800,
 };
 
+/** The line in the member list. Discord starts it with the verb of the activity's type, whichever
+ * field follows, and discord_rp.rs picks the details for a card that asks for nothing. */
+function statusLine({ activityType, statusDisplayType, name, details, state }) {
+  const verb = activityType === "listening" ? "Listening to" : "Watching";
+  const field = statusDisplayType ?? (name ? "name" : "details");
+  return `${verb} ${{ name, details, state }[field] ?? "Harbor"}`;
+}
+
 test("a watch party names the show and episode, and is in the lobby on Home", async () => {
   const h = harness();
   h.api.configureDiscord({ ...h.config, showDescription: true });
@@ -839,7 +847,6 @@ test("a watch party names the show and episode, and is in the lobby on Home", as
   h.api.setPlaybackPresence(episode);
   await h.advance();
   assert.equal(h.last().state, "Breaking Bad · S5 E14 · Ozymandias");
-  assert.equal(h.last().statusDisplayType, "details");
   h.api.setPlaybackPresence({ ...episode, paused: true });
   await h.advance();
   assert.match(h.last().state, /Ozymandias · Paused$/);
@@ -870,9 +877,46 @@ test("looking at a title's page doesn't read as watching it", async () => {
   h.api.configureDiscord(h.config);
   h.api.setBrowsePresence({ details: "Browsing Dune", name: "Dune" });
   await h.advance();
-  assert.equal(h.last().name, undefined);
-  assert.equal(h.last().statusDisplayType, "details");
+  assert.equal(statusLine(h.last()), "Watching Harbor");
   assert.equal(h.last().details, "Browsing Dune");
+});
+
+test("the status line never says a verb after Discord's own", async () => {
+  const h = harness();
+  const page = { details: "Browsing Dune", name: "Dune" };
+  const home = { details: "Browsing home", idle: true };
+  const guide = { details: "Browsing the TV guide", state: "Live TV" };
+  const cards = [
+    ["a film", { playback: episode }, "Watching Breaking Bad", "Watching Breaking Bad"],
+    ["a title's page", { browse: page }, "Watching Harbor", "Watching Harbor"],
+    ["home", { browse: home }, "Watching Harbor", "Watching Harbor"],
+    ["the TV guide", { browse: guide }, "Watching Harbor", "Watching Harbor"],
+    ["manga", { reading: h.manga }, "Watching Berserk", "Watching Berserk"],
+    // A party shows no music card.
+    ["music", { music: h.song }, "Listening to Blinding Lights", "Watching Harbor"],
+  ];
+  const party = { id: "party", size: 3 };
+  for (const [
+    what,
+    { playback = null, browse = null, reading = null, music = null },
+    ...lines
+  ] of cards)
+    for (const [inParty, line] of [
+      [null, lines[0]],
+      [party, lines[1]],
+    ])
+      for (const hideTitle of [false, true]) {
+        h.api.configureDiscord({ ...h.config, hideTitle });
+        h.api.setPartyPresence(inParty);
+        h.api.setPlaybackPresence(playback);
+        h.api.setBrowsePresence(browse);
+        h.api.setReadingPresence(reading);
+        h.api.setMusicPresence(music);
+        await h.advance(20_000);
+        const hidden = music && !inParty ? "Listening to Harbor" : "Watching Harbor";
+        const where = `${what}${inParty ? " in a party" : ""}${hideTitle ? ", hidden" : ""}`;
+        assert.equal(statusLine(h.last()), hideTitle ? hidden : line, where);
+      }
 });
 
 test("a long line keeps its length in every script and never ends at an abbreviation", async () => {

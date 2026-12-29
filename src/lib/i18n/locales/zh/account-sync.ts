@@ -71,6 +71,7 @@ const accountSync: Record<string, string> = {
   "devices.forgetEverywhere": "在我的所有设备上忘记",
   "devices.forgetEverywhereHint":
     "适用于丢失或出售的设备：在您重新配对之前，您的任何设备都不会连接它。",
+  "This changes all your devices": "这会更改您的所有设备",
 };
 
 export default accountSync;

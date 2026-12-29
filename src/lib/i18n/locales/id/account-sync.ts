@@ -77,6 +77,7 @@ const accountSync: Record<string, string> = {
   "devices.forgetEverywhere": "Lupakan di semua perangkat saya",
   "devices.forgetEverywhereHint":
     "Untuk perangkat yang hilang atau dijual: tidak ada perangkat Anda yang terhubung dengannya sampai Anda memasangkannya lagi.",
+  "This changes all your devices": "Ini mengubah semua perangkat Anda",
 };
 
 export default accountSync;

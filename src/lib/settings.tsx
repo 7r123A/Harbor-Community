@@ -111,6 +111,19 @@ export function SettingsEditorProvider({
   );
 }
 
+/** The same settings for a part of the app whose changes go through something first. */
+export function SettingsChangeProvider({
+  through,
+  children,
+}: {
+  through: Pick<SettingsValue, "update" | "toggleStreaming">;
+  children: ReactNode;
+}) {
+  const settings = useSettings();
+  const value = useMemo(() => ({ ...settings, ...through }), [settings, through]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 export function SettingsProvider({
   children,
   syncTorrentEnginePolicy = false,

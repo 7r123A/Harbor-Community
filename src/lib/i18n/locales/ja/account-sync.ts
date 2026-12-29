@@ -79,6 +79,7 @@ const accountSync: Record<string, string> = {
   "devices.forgetEverywhere": "すべての自分のデバイスで削除",
   "devices.forgetEverywhereHint":
     "紛失または売却したデバイス用です。もう一度ペアリングするまで、どのデバイスも接続しません。",
+  "This changes all your devices": "すべてのデバイスに反映されます",
 };
 
 export default accountSync;

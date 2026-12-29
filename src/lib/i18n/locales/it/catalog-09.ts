@@ -979,6 +979,8 @@ const catalog09: Record<string, string> = {
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "Hai la build più recente. Le build precedenti compariranno qui man mano che usciranno nuove versioni.",
   "You're on the latest version.": "Hai la versione più recente.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} è uscito, ma non c'è ancora una versione per questo dispositivo.",
   "You're set.": "È tutto pronto.",
   "You're verified": "Il tuo account è verificato",
   "You've hidden every catalog that matched.": "Hai nascosto tutti i cataloghi corrispondenti.",

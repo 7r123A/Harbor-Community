@@ -5,6 +5,7 @@ import { Info, Link2 } from "./icons";
 import { useT } from "@/lib/i18n";
 import { ROW_DESC, Section, ToggleRow } from "./shared";
 import { useSubTabs } from "./sub-tabs";
+import { accountTabAvailable, tabsFor } from "./tab-registry";
 import { IdentityTab } from "./account/identity-tab";
 import { ProfilesStrip } from "./account/profiles-strip";
 import { StartupDefaults } from "./account/startup-defaults";
@@ -77,16 +78,9 @@ export function AccountStub() {
     (isNuvio
       ? Number(nuvioState.activeProfileIndex ?? 1) === 1
       : isStremioActivePrimary(activeProfile, profiles));
-  const tabs = [
-    { id: "you" as const, label: t("Your profile") },
-    { id: "profiles" as const, label: t("Profiles") },
-    { id: "harbor" as const, label: t("Harbor account") },
-    ...(isNuvio ? [] : [{ id: "sync" as const, label: t("Sync") }]),
-    { id: "provider" as const, label: t("Account provider") },
-    ...(isNuvio
-      ? [{ id: "nuvio" as const, label: t("Nuvio") }]
-      : [{ id: "stremio" as const, label: t("Stremio") }]),
-  ];
+  const tabs = tabsFor("account")
+    .filter(({ id }) => accountTabAvailable(id, settings.accountProvider))
+    .map(({ id, label }) => ({ id, label: t(label) }));
 
   const [tab, setTab] = useState<Tab>("you");
 

@@ -15,7 +15,7 @@ import { useSettings } from "@/lib/settings";
 import { TOP_GROUPS } from "./groups";
 import { SECTION_ICONS } from "./section-icons";
 import { SetIcon } from "./set-icon";
-import { tabsFor, type TabEntry } from "./tab-registry";
+import { accountTabAvailable, tabsFor, type TabEntry } from "./tab-registry";
 import { isMobilePhoneLayout } from "@/lib/platform";
 import { phoneSectionAvailable, useNavSearch } from "./nav";
 import { settingsAnchor, type SectionId } from "./shared";
@@ -313,11 +313,7 @@ export function SettingsSidebar({
     return tabsFor(id).filter((tab) => {
       if (!native && id === "mpv") return pairedPage(id, tab.id);
       if (isMobilePhoneLayout() && !phoneSectionAvailable(id, tab.id)) return false;
-      if (id === "account") {
-        return settings.accountProvider === "nuvio"
-          ? tab.id !== "stremio" && tab.id !== "sync"
-          : tab.id !== "nuvio";
-      }
+      if (id === "account") return accountTabAvailable(tab.id, settings.accountProvider);
       return native || id !== "theme" || tab.id !== "window";
     });
   };

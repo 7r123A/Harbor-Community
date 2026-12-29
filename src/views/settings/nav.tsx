@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from "react";
 import { PairedNavigation, pairedPage, pairedOption, receiverOptions } from "./paired-navigation";
 import { useSettings } from "@/lib/settings";
+import type { AccountProvider } from "@/lib/settings/types";
 import { useHarborRows } from "@/themes/harbor/use-harbor-rows";
 import { useT } from "@/lib/i18n";
 import { isMobilePhoneLayout } from "@/lib/platform";
@@ -13,6 +14,7 @@ import {
 } from "./search-match";
 import { settingsAnchor, type SectionId } from "./shared";
 import { TOP_GROUPS } from "./groups";
+import { accountTabAvailable } from "./tab-registry";
 import { markSectionSeen, useSettingsNew } from "./settings-new";
 import { useStreamPluginCount } from "@/lib/plugins";
 import { useInstallFeatures } from "@/lib/features/install";
@@ -1136,6 +1138,7 @@ export type SettingsOption = {
   anchorTitle?: string;
   keywords?: string[];
   feature?: "games" | "library" | "posterOverlays";
+  provider?: AccountProvider;
 };
 
 const NAV_ITEM_BY_ID = new Map(NAV_GROUPS.flatMap((g) => g.items).map((i) => [i.id, i] as const));
@@ -1144,7 +1147,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   {
     label: "Who's watching background",
     section: "account",
-    tab: "stremio",
+    tab: "profiles",
     anchorTitle: "Who's watching background",
     keywords: [
       "profile picker background",
@@ -3411,6 +3414,13 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["stremio", "email", "sign out", "logout", "re-authenticate", "login", "account"],
   },
   {
+    label: "Nuvio account",
+    section: "account",
+    tab: "nuvio",
+    anchorTitle: "Nuvio account",
+    keywords: ["connect nuvio", "sign in", "login", "sign out", "logout", "reveal", "email"],
+  },
+  {
     label: "Profile songs",
     section: "account",
     tab: "you",
@@ -3432,7 +3442,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     section: "account",
     tab: "nuvio",
     anchorTitle: "Synced addons",
-    keywords: ["synced addons", "addons", "stremio addons", "installed addons"],
+    keywords: ["synced addons", "addons", "installed addons"],
   },
 
   {
@@ -3690,6 +3700,15 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   {
     label: "Reset to Stremio avatar",
     section: "account",
+    provider: "stremio",
+    tab: "you",
+    anchorTitle: "Your profile",
+    keywords: ["reset avatar", "default avatar", "remove photo", "revert", "reset to default"],
+  },
+  {
+    label: "Reset to Nuvio avatar",
+    section: "account",
+    provider: "nuvio",
     tab: "you",
     anchorTitle: "Your profile",
     keywords: ["reset avatar", "default avatar", "remove photo", "revert", "reset to default"],
@@ -3712,8 +3731,8 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   {
     label: "Profiles (switch, add, edit)",
     section: "account",
-    tab: "you",
-    anchorTitle: "Your profile",
+    tab: "profiles",
+    anchorTitle: "Profiles",
     keywords: [
       "pin",
       "set a pin",
@@ -10783,7 +10802,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   {
     label: "Start as",
     section: "account",
-    tab: "stremio",
+    tab: "profiles",
     anchorTitle: "Startup & default",
     keywords: ["default profile", "start as", "skip whos watching", "auto select profile"],
   },
@@ -11677,7 +11696,14 @@ export function phoneSectionAvailable(id: string, _tab?: string) {
   return !desktopSections.has(id);
 }
 
+// Both providers render the same addon controls on their own account tab.
+function withAccountProvider(option: SettingsOption, provider: AccountProvider): SettingsOption {
+  if (option.section !== "account" || option.anchorTitle !== "Synced addons") return option;
+  return { ...option, tab: provider, keywords: [...(option.keywords ?? []), provider] };
+}
+
 export function useNavSearch(trimmed: string) {
+  const { accountProvider } = useSettings().settings;
   const harborPosters = useHarborRows();
   const paired = useContext(PairedNavigation);
   const mobile = isMobilePhoneLayout();
@@ -11710,9 +11736,12 @@ export function useNavSearch(trimmed: string) {
         ? SETTINGS_OPTIONS
         : (html5Options ??= receiverOptions(SETTINGS_OPTIONS));
     return options
+      .map((o) => withAccountProvider(o, accountProvider))
       .filter(
         (o) =>
           (paired ? pairedOption(o) : !mobile || phoneSectionAvailable(o.section, o.tab)) &&
+          (o.section !== "account" || accountTabAvailable(o.tab, accountProvider)) &&
+          (!o.provider || o.provider === accountProvider) &&
           (o.feature !== "games" || gamesEnabled) &&
           (o.feature !== "library" || libraryEnabled) &&
           (o.feature !== "posterOverlays" || !harborPosters) &&
@@ -11728,7 +11757,7 @@ export function useNavSearch(trimmed: string) {
           rankSettingsSearch(trimmed, a.label, a.keywords ?? []) -
           rankSettingsSearch(trimmed, b.label, b.keywords ?? []),
       );
-  }, [paired, gamesEnabled, libraryEnabled, harborPosters, mobile, t, trimmed]);
+  }, [paired, gamesEnabled, libraryEnabled, harborPosters, mobile, t, trimmed, accountProvider]);
   return { matches, optionMatches };
 }
 

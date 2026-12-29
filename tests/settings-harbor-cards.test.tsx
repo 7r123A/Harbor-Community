@@ -79,6 +79,7 @@ test("settings search skips the overlay rows when opening Harbor posters", async
     "src/views/settings/nav.tsx",
     quietImports({
       "@/lib/i18n": i18n,
+      "@/lib/settings": { useSettings: () => ({ settings: { accountProvider: "stremio" } }) },
       "@/lib/features/install": { useInstallFeatures: () => ({}) },
       "@/themes/harbor/use-harbor-rows": { useHarborRows: () => harbor },
       "./paired-navigation": paired,

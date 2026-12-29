@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement, useRef } from "react";
+import * as capture from "../src/lib/gamepad/capture.ts";
 import * as layout from "../src/lib/gamepad/layout.ts";
 import * as live from "../src/lib/gamepad/live.ts";
 import * as mapping from "../src/lib/gamepad/mapping.ts";
@@ -104,6 +105,30 @@ test("in the menu of the retro games every pad selects with its own button", () 
     }
   }));
 
+/** The part that clicks what lies under the pointer, on a page without the rest of Harbor. */
+async function runner({
+  phone = () => false,
+  press = () => {},
+}: { phone?: () => boolean; press?: (type: string, key: { key: string }) => void } = {}) {
+  const { GamepadRunner } = evaluateModule("src/components/gamepad-runner.tsx", {
+    "react-dom": await import("react-dom"),
+    "@/components/gamepad-cursor": { GamepadCursor: () => null },
+    "@/lib/gamepad/capture": capture,
+    "@/lib/gamepad/live": live,
+    "@/lib/gamepad/mapping": mapping,
+    "@/lib/gamepad/pointer": pointer,
+    "@/lib/gamepad/store": store,
+    "@/lib/gamepad/use-gamepad": { useGamepad() {}, press },
+    "@/lib/i18n": { useT: () => (text: string) => text },
+    "@/lib/keyboard-navigation": { tvHover() {} },
+    "@/lib/platform": { isAndroid: phone, isMobilePhoneLayout: phone },
+    "@/lib/settings": {
+      useSettings: () => ({ settings: { hotkeys: { playerPlayPause: "k" } } }),
+    },
+  });
+  return GamepadRunner;
+}
+
 test("with the pointer on the film A pauses, on a phone as well", () =>
   onPage(async ({ document, render, act }) => {
     document.body.insertAdjacentHTML("beforeend", "<div data-player-click-stage></div>");
@@ -112,24 +137,9 @@ test("with the pointer on the film A pauses, on a phone as well", () =>
     let phone = true;
     const heard: string[] = [];
     stage.addEventListener("mousedown", () => heard.push("click"));
-    const { GamepadRunner } = evaluateModule("src/components/gamepad-runner.tsx", {
-      "react-dom": await import("react-dom"),
-      "@/components/gamepad-cursor": { GamepadCursor: () => null },
-      "@/lib/gamepad/capture": { useGamepadCapture: () => false },
-      "@/lib/gamepad/live": live,
-      "@/lib/gamepad/mapping": mapping,
-      "@/lib/gamepad/pointer": pointer,
-      "@/lib/gamepad/store": store,
-      "@/lib/gamepad/use-gamepad": {
-        useGamepad() {},
-        press: (type: string, key: { key: string }) => heard.push(`${type} ${key.key}`),
-      },
-      "@/lib/i18n": { useT: () => (text: string) => text },
-      "@/lib/keyboard-navigation": { tvHover() {} },
-      "@/lib/platform": { isAndroid: () => phone, isMobilePhoneLayout: () => phone },
-      "@/lib/settings": {
-        useSettings: () => ({ settings: { hotkeys: { playerPlayPause: "k" } } }),
-      },
+    const GamepadRunner = await runner({
+      phone: () => phone,
+      press: (type, key) => heard.push(`${type} ${key.key}`),
     });
     const hold = async (down: boolean) => {
       pointer.setGamepadPointer(true);
@@ -145,5 +155,39 @@ test("with the pointer on the film A pauses, on a phone as well", () =>
       assert.deepEqual(await hold(false), []);
     } finally {
       pointer.setGamepadPointer(false);
+    }
+  }));
+
+test("the controller test stays stopped when the button that selects ended it", () =>
+  onPage(async ({ document, render, act }) => {
+    document.body.insertAdjacentHTML("beforeend", "<button id='test'>Test controller</button>");
+    const button = document.getElementById("test")!;
+    document.elementFromPoint = () => button;
+    let clicks = 0;
+    button.addEventListener("click", () => {
+      clicks++;
+      capture.setGamepadCapture(!capture.isGamepadCaptured());
+    });
+    const select = (down: boolean) => act(() => live.setLiveSelect(down));
+    // On a Nintendo pad the button to hold is the one that selects.
+    const heldLongEnough = () => act(() => capture.setGamepadCapture(false));
+    try {
+      await render(createElement(await runner()));
+      pointer.setGamepadPointer(true);
+      await select(true);
+      assert.deepEqual([clicks, capture.isGamepadCaptured()], [1, true], "the test runs");
+      await select(false);
+      await select(true);
+      await heldLongEnough();
+      assert.deepEqual([clicks, capture.isGamepadCaptured()], [1, false], "and stays stopped");
+      await select(false);
+      await select(true);
+      assert.deepEqual([clicks, capture.isGamepadCaptured()], [2, true], "a new press starts it");
+      await heldLongEnough();
+      assert.deepEqual([clicks, capture.isGamepadCaptured()], [2, false], "held from the start");
+      await select(false);
+    } finally {
+      pointer.setGamepadPointer(false);
+      capture.setGamepadCapture(false);
     }
   }));

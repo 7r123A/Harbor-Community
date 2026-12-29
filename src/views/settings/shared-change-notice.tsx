@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { emitActionToast } from "@/components/lists/list-toast";
+import { ACTION_TOAST_MS, emitActionToast } from "@/components/lists/list-toast";
 import { useT } from "@/lib/i18n";
 import { syncEnabled } from "@/lib/profile-sync/preference";
 import { getSyncStatus } from "@/lib/profile-sync/status";
@@ -27,13 +27,26 @@ export function SharedChangeNotice({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     now.current = settings;
   }, [settings]);
+  const last = useRef<{ patch: Partial<Settings>; before: Partial<Settings>; at: number }>(null);
 
   const notice = useCallback(
     (patch: Partial<Settings>) => {
-      const before = now.current;
-      const keys = (Object.keys(patch) as Key[]).filter((key) => !same(patch[key], before[key]));
+      const old = now.current;
+      const keys = (Object.keys(patch) as Key[]).filter((key) => !same(patch[key], old[key]));
       if (!keys.some((key) => SETTING_SCOPES[key] === "shared") || !reachesOthers()) return;
+      // A field that saves every letter is one change, so Undo goes back to before the first one.
+      const open = last.current && Date.now() - last.current.at < ACTION_TOAST_MS && last.current;
+      const goesOn = (key: Key) =>
+        open &&
+        key in open.before &&
+        same(open.patch[key], old[key]) &&
+        !same(open.before[key], patch[key]);
+      const before: Partial<Settings> = Object.fromEntries(
+        keys.map((key) => [key, open && goesOn(key) ? open.before[key] : old[key]]),
+      );
+      last.current = { patch, before, at: Date.now() };
       emitActionToast(t("This changes all your devices"), t("Undo"), () => {
+        last.current = null;
         // Another device may have changed one of them since, and that is newer.
         const mine = keys.filter((key) => same(now.current[key], patch[key]));
         update(Object.fromEntries(mine.map((key) => [key, before[key]])));

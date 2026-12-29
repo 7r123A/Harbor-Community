@@ -48,6 +48,8 @@ export function emitListenAlongToast(
   showToast({ text, tone, listener, position: "right" });
 }
 
+export const ACTION_TOAST_MS = 6000;
+
 /** Stays longer than the others, so that there is time to press the button. */
 export function emitActionToast(text: string, label: string, run: () => void): void {
   showToast({ text, tone: "success", position: "center", action: { label, run } });
@@ -61,7 +63,7 @@ export function ListToastHost() {
     const onToast = (t: Toast) => {
       setToast(t);
       if (timerRef.current != null) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => setToast(null), t.action ? 6000 : 2400);
+      timerRef.current = window.setTimeout(() => setToast(null), t.action ? ACTION_TOAST_MS : 2400);
     };
     listeners.add(onToast);
     return () => {

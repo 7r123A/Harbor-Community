@@ -20,6 +20,7 @@ const { patchSyncStatus } = await import("@/lib/profile-sync/status");
 const { useSettings } = await import("@/lib/settings");
 const { prefsSection } = await import("@/lib/settings-sync/platform");
 const { writeRemotePrefs } = await import("@/lib/settings-sync/prefs-sections");
+const { AudioLanguageTab } = await import("@/views/settings/language-panel/audio-tab");
 const { DisplayLanguageSection } =
   await import("@/views/settings/language-panel/display-language-section");
 const { SharedChangeNotice } = await import("@/views/settings/shared-change-notice");
@@ -121,6 +122,34 @@ test("Undo takes back only the last of two changes", async (t) => {
   const { blurComments } = page.settings;
   await press("Undo");
   assert.equal(page.settings.blurComments, !blurComments);
+  assert.equal(page.settings.hideSpoilers, true);
+});
+
+test("a field that saves every letter is undone as a whole", async (t) => {
+  await open(t, { part: <AudioLanguageTab /> });
+  await act(() => page.update({ trackBlockWords: ["old"] }));
+  const later = Date.now() + 10_000;
+  t.mock.method(Date, "now", () => later);
+  const field = document.querySelector<HTMLInputElement>("input[type=text][placeholder]")!;
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  assert.equal(field.value, "old");
+  for (const text of ["old,", "old, n", "old, ne", "old, new"])
+    await act(() => {
+      setValue.call(field, text);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  assert.equal(field.value, "old, new");
+  assert.deepEqual(page.settings.trackBlockWords, ["old", "new"]);
+  await press("Undo");
+  assert.deepEqual(page.settings.trackBlockWords, ["old"]);
+  assert.equal(field.value, "old", "the field follows");
+});
+
+test("switched on and off again, Undo switches it on", async (t) => {
+  await open(t);
+  await act(() => page.update({ hideSpoilers: true }));
+  await act(() => page.update({ hideSpoilers: false }));
+  await press("Undo");
   assert.equal(page.settings.hideSpoilers, true);
 });
 

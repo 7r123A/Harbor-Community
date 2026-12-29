@@ -55,7 +55,10 @@ function rememberDecoded(url: string) {
   decodedPosters.add(url);
 }
 
-export function useLocalizedPoster(metaId: string): {
+export function useLocalizedPoster(
+  metaId: string,
+  type?: "movie" | "series",
+): {
   url: string | undefined;
   localizing: boolean;
 } {
@@ -75,7 +78,7 @@ export function useLocalizedPoster(metaId: string): {
     void (async () => {
       const tmdbId = metaId.startsWith("tmdb:")
         ? metaId
-        : await tmdbIdFromImdb(settings.tmdbKey, metaId);
+        : await tmdbIdFromImdb(settings.tmdbKey, metaId, type);
       if (!alive) return;
       if (!tmdbId) {
         setLocalizing(false);
@@ -89,7 +92,7 @@ export function useLocalizedPoster(metaId: string): {
     return () => {
       alive = false;
     };
-  }, [metaId, settings.tmdbKey, settings.tmdbLanguage, settings.tmdbImageLangs]);
+  }, [metaId, type, settings.tmdbKey, settings.tmdbLanguage, settings.tmdbImageLangs]);
   return { url, localizing };
 }
 
@@ -194,7 +197,7 @@ export function usePosterChain(
   const transformBase = transform?.id === "posterService" ? settings.posterBaseUrl : "";
   const { altId, pending } = useRpdbAltId(rpdbKey, metaId, type);
   const { animeImdb, animeTvdb, animeTmdb } = useAnimeRpdbIds(rpdbKey, metaId);
-  const { url: localized, localizing } = useLocalizedPoster(metaId);
+  const { url: localized, localizing } = useLocalizedPoster(metaId, type);
   const pinned = useTitlePoster(metaId);
   const { candidates, defaults } = useMemo(() => {
     if (pending && !pinned) return { candidates: [], defaults: [] };

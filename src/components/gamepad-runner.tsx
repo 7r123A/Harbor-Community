@@ -53,6 +53,7 @@ export function GamepadRunner() {
   capturedRef.current = captured;
   const padConnected = pads.length > 0;
   const select = useLiveSelect();
+  const selectTaken = useRef(false);
 
   // Mirroring every :hover rule means walking every rule in every stylesheet. These styles
   // only do anything once a pad is driving hover, and re-running the walk per inserted
@@ -274,7 +275,11 @@ export function GamepadRunner() {
   }, [leaveHover]);
 
   useEffect(() => {
-    if (captured || !select) return;
+    // One press clicks once. Held on a controller test or a game it belongs to that, so its end
+    // must not turn the same press into a click: it started the test again.
+    const taken = selectTaken.current;
+    selectTaken.current = select;
+    if (captured || !select || taken) return;
     const selectedField =
       document.activeElement === controllerField.current ? controllerField.current : null;
     if (!gamepadPointerActive() && !selectedField) return;

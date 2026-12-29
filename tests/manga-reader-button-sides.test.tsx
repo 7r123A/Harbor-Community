@@ -282,7 +282,9 @@ for (const mode of ["paged", "double", "long-h"])
       assert.deepEqual(chapterTurns, [2]);
     });
 
-test("in the long strip the buttons keep following the language of the app", async () => {
+test("in the long strip the buttons keep following the language of the app", async (t) => {
+  // The strip goes back to the page it opened at after 120 ms, on a slow PC in between two turns.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   for (const reading of READING) {
     await open({ ...reading, mode: "long", navPos: "bottom" });
     const order = reading.language === "ar" ? ["next", "prev"] : ["prev", "next"];

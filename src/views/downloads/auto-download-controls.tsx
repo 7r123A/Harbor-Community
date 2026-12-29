@@ -4,8 +4,6 @@ import { AnchoredMenu } from "@/components/anchored-menu";
 import type { AutoDlStop } from "@/lib/auto-download";
 import { t, useT } from "@/lib/i18n";
 
-export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
 export function useNow(everyMs = 60_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -15,9 +13,10 @@ export function useNow(everyMs = 60_000): number {
   return now;
 }
 
-export function nextCheckText(nextRunAt: number | null, now: number): string {
+export function nextCheckText(nextRunAt: number | null, now: number, online: boolean): string {
   if (nextRunAt == null) return t("checks periodically");
   const delta = nextRunAt - now;
+  if (delta <= 60_000 && !online) return t("waits for the connection");
   if (delta <= 60_000) return t("checks any moment");
   if (delta < 3_600_000) return t("checks in {count}m", { count: Math.floor(delta / 60_000) });
   if (delta < 86_400_000) return t("checks in {count}h", { count: Math.floor(delta / 3_600_000) });

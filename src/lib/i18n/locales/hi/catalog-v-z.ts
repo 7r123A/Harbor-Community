@@ -506,6 +506,8 @@ const catalogVZ: Record<string, string> = {
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "आप नवीनतम बिल्ड पर हैं। नए वर्शन जारी होने पर पुराने बिल्ड यहाँ दिखाई देंगे।",
   "You're on the latest version.": "आप नवीनतम वर्शन पर हैं।",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version} आ चुका है, लेकिन इस डिवाइस के लिए इसका बिल्ड अभी उपलब्ध नहीं है।",
   "You're set.": "सब तैयार है।",
   "You're verified": "आप वेरिफ़ाइड हैं",
   "You've hidden every catalog that matched.": "आपने मेल खाने वाला हर कैटलॉग छिपा दिया है।",

@@ -32,7 +32,9 @@ export const HARBOR_RELAY_BASE = resolveBase(
   HARBOR_API_BASE,
 );
 
+// An invite made on our own server. A short name such as discord.gg/harbor
+// leads to whichever server holds that name at the moment.
 export const HARBOR_DISCORD_INVITE = resolveBase(
   import.meta.env.VITE_HARBOR_DISCORD_INVITE,
-  "https://discord.gg/harbor",
+  "https://discord.gg/yvafyeZmXh",
 );

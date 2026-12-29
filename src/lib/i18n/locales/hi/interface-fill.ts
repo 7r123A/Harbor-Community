@@ -360,6 +360,8 @@ export default {
   "` or Esc to close": "बंद करने के लिए ` या Esc दबाएँ",
   "Download preparation timed out. Choose another source.":
     "डाउनलोड तैयार करने का समय खत्म हो गया। दूसरा स्रोत चुनें।",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "यह स्रोत वेबसाइट खोलता है और इसे यहाँ चलाया नहीं जा सकता। दूसरा स्रोत चुनें।",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "यह स्रोत वेबसाइट खोलता है और इसे डाउनलोड नहीं किया जा सकता। दूसरा स्रोत चुनें।",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -385,6 +387,10 @@ export default {
   "Turn off pre-download notifications": "प्री-डाउनलोड के नोटिफ़िकेशन बंद करें",
   "Turn on pre-download notifications": "प्री-डाउनलोड के नोटिफ़िकेशन चालू करें",
   "Toggle off and on to retry": "फिर कोशिश करने के लिए बंद करके चालू करें",
+  "Tell me when an episode is ready?": "एपिसोड तैयार होने पर बताएं?",
+  "New episodes ready to watch: {count}": "देखने के लिए तैयार नए एपिसोड: {count}",
+  "Could not be downloaded: {episodes}": "डाउनलोड नहीं हो सका: {episodes}",
+  "{episode} is ready to watch": "{episode} देखने के लिए तैयार है",
   "Download completed": "डाउनलोड पूरा हुआ",
   "Download queued · {pct}%": "डाउनलोड क्यू में है · {pct}%",
   "Searching in the background": "बैकग्राउंड में खोज जारी है",

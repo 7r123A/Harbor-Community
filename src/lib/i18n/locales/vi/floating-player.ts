@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Đã lưu cho nội dung này: {speed}",
   "player.noAudioDetected":
     "Không phát hiện âm thanh. Video có thể không có tiếng hoặc dùng định dạng âm thanh không được hỗ trợ.",
   "player.mayNotPlay": "Thiết bị này có thể không phát được luồng này. Hãy thử luồng khác.",
@@ -10,4 +11,13 @@ export default {
   "floatingPlayer.playbackSpeed": "Tốc độ phát",
   "floatingPlayer.playerError": "Không thể cập nhật phát lại. Hãy thử thao tác đó lần nữa.",
   "floatingPlayer.chooseChapter": "Chọn chương",
+  "playerTools.title": "Công cụ trình phát",
+  "playerTools.hint": "Giữ để ghim vào thanh",
+  "playerTools.full": "Thanh đã đầy, hãy bỏ bớt một mục trước",
+  "playerTools.editHint": "Chạm để ghim vào thanh hoặc bỏ ghim",
+  "playerTools.cast": "Truyền",
+  "playerTools.clip": "Lưu clip",
+  "playerTools.mini": "Trình phát mini",
+  "playerTools.links": "Liên kết luồng",
+  "playerTools.draw": "Vẽ",
 };

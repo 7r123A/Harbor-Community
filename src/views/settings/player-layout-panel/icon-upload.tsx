@@ -1,6 +1,7 @@
 import { Image as ImageIcon, Layers, RotateCcw, Upload } from "../icons";
 import { useRef, useState, type ChangeEvent } from "react";
 import type { PlayerControlId } from "@/lib/player-chrome";
+import { ICON_FILE_TYPES, MAX_ICON_BYTES, playerIconUrl } from "@/lib/player-icon-file";
 import { getIconPresets, presetThumb, type IconPreset } from "@/lib/player-icon-presets";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { alertDialog } from "@/lib/dialog";
@@ -11,8 +12,7 @@ const OVERLAY_LABEL = "text-[13px] font-extrabold uppercase leading-[17px] track
 const ICON_BTN =
   "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/85 transition-colors hover:bg-white/15 hover:text-white";
 
-const MAX_BYTES = 256 * 1024;
-const WARN_BYTES = Math.floor(MAX_BYTES * 0.8);
+const WARN_BYTES = Math.floor(MAX_ICON_BYTES * 0.8);
 const MIN_DIM = 16;
 const MAX_DIM = 512;
 
@@ -47,6 +47,8 @@ export function IconUpload({
     );
   }
   const presets = controlId ? getIconPresets(controlId) : [];
+  const urlOf = (state: string) =>
+    state === "default" ? currentUrl : states?.find((s) => s.id === state)?.url;
   const uploadUI =
     states && states.length > 0 ? (
       <MultiStateUpload
@@ -61,7 +63,7 @@ export function IconUpload({
   if (presets.length === 0) return uploadUI;
   return (
     <div className="flex items-center gap-2">
-      <PresetRow presets={presets} onUpload={onUpload} />
+      <PresetRow presets={presets} urlOf={urlOf} onUpload={onUpload} />
       <span className="h-6 w-px shrink-0 bg-white/10" />
       {uploadUI}
     </div>
@@ -70,9 +72,11 @@ export function IconUpload({
 
 function PresetRow({
   presets,
+  urlOf,
   onUpload,
 }: {
   presets: IconPreset[];
+  urlOf: (state: string) => string | undefined;
   onUpload: (dataUrl: string, state?: string) => void;
 }) {
   const t = useT();
@@ -80,6 +84,8 @@ function PresetRow({
     for (const [state, url] of Object.entries(p.icons))
       onUpload(url, state === "default" ? undefined : state);
   };
+  const inUse = (p: IconPreset) =>
+    Object.entries(p.icons).every(([state, url]) => urlOf(state) === url);
   return (
     <div className="flex items-center gap-1">
       <span className={`${OVERLAY_LABEL} text-white/60`}>{t("Preset")}</span>
@@ -88,8 +94,11 @@ function PresetRow({
           key={p.id}
           type="button"
           onClick={() => apply(p)}
+          aria-pressed={inUse(p)}
           title={t("{label} icons", { label: t(p.label) })}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/12 bg-white/6 transition-colors hover:border-accent hover:bg-white/12"
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors hover:border-accent hover:bg-white/12 ${
+            inUse(p) ? "border-accent bg-white/12" : "border-white/12 bg-white/6"
+          }`}
         >
           <img
             src={presetThumb(p)}
@@ -124,14 +133,14 @@ function SingleUpload({
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
     setWarning(null);
-    if (!file.type.startsWith("image/")) {
+    if (!ICON_FILE_TYPES.includes(file.type)) {
       void alertDialog(t("Please choose a PNG, SVG, JPG, or WebP image."));
       return;
     }
-    if (file.size > MAX_BYTES) {
+    if (file.size > MAX_ICON_BYTES) {
       void alertDialog(
         t("Icon must be under {max} KB. Yours is {size} KB.", {
-          max: Math.round(MAX_BYTES / 1024),
+          max: Math.round(MAX_ICON_BYTES / 1024),
           size: Math.round(file.size / 1024),
         }),
       );
@@ -140,14 +149,20 @@ function SingleUpload({
     setBusy(true);
     try {
       const dataUrl = await readAsDataURL(file);
-      const sanitized = file.type === "image/svg+xml" ? sanitizeSvgDataUrl(dataUrl) : dataUrl;
-      const dims = await probeImage(sanitized);
+      const sanitized = playerIconUrl(
+        file.type === "image/svg+xml" ? sanitizeSvgDataUrl(dataUrl) : dataUrl,
+      );
+      const dims = sanitized && (await probeImage(sanitized));
+      if (!sanitized || !dims) {
+        void alertDialog(t("Could not read the file."));
+        return;
+      }
       const messages: string[] = [];
       if (file.size > WARN_BYTES)
         messages.push(t("large file ({size} KB)", { size: Math.round(file.size / 1024) }));
-      if (dims && (dims.w < MIN_DIM || dims.h < MIN_DIM))
+      if (dims.w < MIN_DIM || dims.h < MIN_DIM)
         messages.push(t("tiny ({width}×{height}px)", { width: dims.w, height: dims.h }));
-      if (dims && (dims.w > MAX_DIM || dims.h > MAX_DIM))
+      if (dims.w > MAX_DIM || dims.h > MAX_DIM)
         messages.push(t("huge ({width}×{height}px)", { width: dims.w, height: dims.h }));
       if (messages.length > 0) setWarning(messages.join(" · "));
       onUpload(sanitized);
@@ -313,7 +328,7 @@ function PickButton({
       <input
         ref={ref}
         type="file"
-        accept="image/png,image/svg+xml,image/webp,image/jpeg,image/jpg"
+        accept={ICON_FILE_TYPES.join(",")}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           onPick(e.target.files?.[0]);
           e.target.value = "";

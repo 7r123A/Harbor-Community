@@ -6,6 +6,7 @@ import {
   STREMIO_SESSION_SECRET_PREFIX,
   subscribeSecretsSettled,
 } from "./secret-store";
+import { setItemOrThrow } from "./storage-recovery";
 
 // localStorage stays the working copy, since many modules read harbor.auth.<profile> synchronously.
 const SESSION_KEY_PREFIX = "harbor.auth.";
@@ -59,13 +60,15 @@ export function stremioProfilesOf(authKey: string): string[] {
 /** Writes or removes a profile's Stremio session and its secrets.json mirror; throws like localStorage.setItem. */
 export function writeStremioSession(profileId: string, raw: string | null): void {
   const key = stremioSessionKey(profileId);
+  if (key !== MIGRATED_MARKER_KEY) {
+    // Waits for loadSecrets; off Tauri the secret store is localStorage itself, so no mirror is kept there.
+    // Mirror before writing localStorage so a full store cannot lose the sign-in on refresh.
+    subscribeSecretsSettled(() => {
+      if (secretsInNativeStore()) setSecret(mirrorKey(profileId), raw);
+    });
+  }
   if (raw == null) localStorage.removeItem(key);
-  else localStorage.setItem(key, raw);
-  if (key === MIGRATED_MARKER_KEY) return;
-  // Waits for loadSecrets; off Tauri the secret store is localStorage itself, so no mirror is kept there.
-  subscribeSecretsSettled(() => {
-    if (secretsInNativeStore()) setSecret(mirrorKey(profileId), raw);
-  });
+  else setItemOrThrow(key, raw);
 }
 
 /** Boot step after loadSecrets and loadDurableStore: restores wiped sessions of roster profiles and mirrors unmirrored ones. */
@@ -78,7 +81,7 @@ export function restoreStremioSessions(): void {
       const local = localStorage.getItem(key);
       const mirrored = getSecret(mirrorKey(id));
       if (local == null) {
-        if (mirrored != null) localStorage.setItem(key, mirrored);
+        if (mirrored != null) setItemOrThrow(key, mirrored);
       } else if (local !== mirrored) {
         setSecret(mirrorKey(id), local);
       }

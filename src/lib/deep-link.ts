@@ -13,6 +13,10 @@ const EVENT = "harbor:deeplink-install";
 const OPEN_EVENT = "harbor:deeplink-open";
 const OPEN_LIST_EVENT = "harbor:deeplink-open-list";
 const PROFILE_EDIT_EVENT = "harbor:deeplink-profile-edit";
+/** For a notification that only has to bring Harbor to the front. */
+export const SHOW_HARBOR_LINK = "harbor://show";
+/** Such a notification was clicked. */
+export const SHOWN_EVENT = "harbor:shown-from-notification";
 
 type DeepLinkDetail = { rawUrl: string };
 type DeepLinkOpen = { type: string; id: string; videoId?: string };
@@ -157,8 +161,9 @@ export function parseStremioOpen(url: string): DeepLinkOpen | null {
   return null;
 }
 
-export function shareDeepLink(type: string, id: string): string {
-  return `harbor://detail/${encodeURIComponent(type)}/${encodeURIComponent(id)}`;
+export function shareDeepLink(type: string, id: string, videoId?: string): string {
+  const title = `harbor://detail/${encodeURIComponent(type)}/${encodeURIComponent(id)}`;
+  return videoId ? `${title}/${encodeURIComponent(videoId)}` : title;
 }
 
 export function parseHarborOpen(url: string): DeepLinkOpen | null {
@@ -281,10 +286,9 @@ export async function startDeepLinkBridge(): Promise<() => void> {
         const u = e.payload;
         if (typeof u !== "string" || !u) return;
         const open = parseHarborOpen(u);
-        if (open) {
-          emitDeepLinkOpen(open);
-          void focusWindow();
-        }
+        if (open) emitDeepLinkOpen(open);
+        if (u === SHOW_HARBOR_LINK) window.dispatchEvent(new Event(SHOWN_EVENT));
+        if (open || u === SHOW_HARBOR_LINK) void focusWindow();
       }),
     );
     let lastCap = "";

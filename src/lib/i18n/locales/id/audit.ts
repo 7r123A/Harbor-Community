@@ -1580,6 +1580,7 @@ const audit: Record<string, string> = {
   "as the scheme instead of": "sebagai skema alih-alih",
   "checking now": "sedang memeriksa",
   "checks any moment": "akan memeriksa sebentar lagi",
+  "waits for the connection": "menunggu koneksi",
   "contains login credentials": "berisi kredensial login",
   "cosmetic, minor": "kosmetis, ringan",
   "eBook extensions use Harbor’s isolated worker, HTTP bridge, and HTML parser—the same sandbox used by Manga extensions. Only add repositories you trust.":

@@ -371,6 +371,8 @@ export default {
   "` or Esc to close": "Mit ` oder Esc schließen",
   "Download preparation timed out. Choose another source.":
     "Zeitüberschreitung beim Vorbereiten des Downloads. Wähle eine andere Quelle.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Diese Quelle öffnet eine Website und lässt sich hier nicht abspielen. Wähle eine andere Quelle.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Diese Quelle öffnet eine Website und lässt sich nicht herunterladen. Wähle eine andere Quelle.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -405,6 +407,10 @@ export default {
   "Turn off pre-download notifications": "Benachrichtigungen zu Vorabdownloads deaktivieren",
   "Turn on pre-download notifications": "Benachrichtigungen zu Vorabdownloads aktivieren",
   "Toggle off and on to retry": "Zum Wiederholen aus- und wieder einschalten",
+  "Tell me when an episode is ready?": "Sagen, wenn eine Folge bereit ist?",
+  "New episodes ready to watch: {count}": "Neue Folgen zum Ansehen: {count}",
+  "Could not be downloaded: {episodes}": "Konnte nicht heruntergeladen werden: {episodes}",
+  "{episode} is ready to watch": "{episode} kann jetzt angesehen werden",
   "Download completed": "Download abgeschlossen",
   "Download queued · {pct}%": "Download in der Warteschlange · {pct} %",
   "Searching in the background": "Suche läuft im Hintergrund",

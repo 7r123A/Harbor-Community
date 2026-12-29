@@ -948,6 +948,8 @@ const catalog11: Record<string, string> = {
   "You're on the latest build. Earlier builds show up here as new versions ship.":
     "최신 빌드를 사용 중입니다. 새 버전이 출시되면 이전 빌드가 여기에 표시됩니다.",
   "You're on the latest version.": "최신 버전을 사용 중입니다.",
+  "Harbor {version} is out, but it has no build for this device yet.":
+    "Harbor {version}이(가) 출시되었지만 이 기기용 빌드는 아직 없습니다.",
   "You're set.": "설정이 완료되었습니다.",
   "You're verified": "인증되었습니다",
   "You've hidden every catalog that matched.": "일치하는 모든 카탈로그를 숨겼습니다.",

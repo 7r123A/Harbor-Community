@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "स्पीड घटाएँ और बढ़ाएँ शॉर्टकट हर बार दबाने पर स्पीड कितनी बदलते हैं.",
   "Slow speed": "धीमी गति",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "वह गति जिस पर धीमी गति टॉगल शॉर्टकट सामान्य गति से जाता है.",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "वह गति जिस पर धीमी गति टॉगल शॉर्टकट मौजूदा गति से जाता है.",
   "Toggle slow speed": "धीमी गति टॉगल करें",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "सामान्य गति और व्यवहार में तय धीमी गति (डिफ़ॉल्ट 0.5x) के बीच बदलता है.",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "मौजूदा गति और व्यवहार में तय धीमी गति (डिफ़ॉल्ट 0.5x) के बीच बदलता है.",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "व्यवहार में तय स्पीड स्टेप जितना प्लेबैक धीमा करता है (डिफ़ॉल्ट 0.25x).",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

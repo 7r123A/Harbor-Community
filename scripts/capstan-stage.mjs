@@ -20,8 +20,9 @@ import { buildExtensionsModule, writeIfChanged } from "./build-extensions-module
  * the bridge answer. A build ships a runtime that ran, or it stops.
  *
  * The layer's jars are not tracked in git, so a checkout can have the sources without
- * them. Stage mode runs tools/deps.sh once to fill them in before judging the layer,
- * which is what lets a fresh clone and a build runner provision themselves.
+ * them. Stage mode compares them with tools/deps.sha256 and runs tools/deps.sh when any is
+ * missing, damaged or of another version, which is what lets a fresh clone and a build runner
+ * provision themselves.
  *
  * Modes:
  *   (none)      build the layer if stale, stage if stale, verify always.
@@ -376,6 +377,15 @@ function devPreflight() {
     );
     return;
   }
+  const problems = layerJarProblems();
+  if (problems.length) {
+    warn(
+      "the compat layer's jars are not complete, so extensions run the previous build.",
+      ...firstOf(problems),
+      "Run: pnpm run setup:capstan",
+    );
+    return;
+  }
   if (readStamp() !== layerSourceHash()) {
     warn(
       "the compat layer is older than its sources, so extensions run the previous build.",
@@ -501,12 +511,52 @@ function runLayerScript(script, extraEnv = {}) {
   );
 }
 
-// libs/ and tools/dex-tools/ are gitignored, so a checkout with the layer can still be
-// missing everything it compiles against. deps.sh is the documented fresh-clone step;
-// stage mode runs it here so a build runner needs no human in front of it.
+// The jars are gitignored, so a checkout can lack them, hold what an interrupted run or a pull left
+// of them, or have one damaged since. Their checksums are the only thing that tells.
+function layerJarProblems() {
+  const list = join(src, "tools", "deps.sha256");
+  if (!existsSync(list)) {
+    // HARBOR_CAPSTAN_SRC can point at a layer from before the list.
+    return [libs, dexLib].filter((dir) => !existsSync(dir)).map((dir) => `no ${dir}`);
+  }
+  const problems = [];
+  const listed = new Set();
+  for (const line of readFileSync(list, "utf8").trim().split("\n")) {
+    const [sum, path] = line.trim().split(/\s+/);
+    listed.add(path);
+    const file = join(src, path);
+    if (!existsSync(file)) problems.push(`${path} is missing`);
+    else if (shaFile(file) !== sum) problems.push(`${path} is damaged or another build of it`);
+  }
+  for (const dir of ["libs", "tools", "tools/dex-tools/lib"]) {
+    if (!existsSync(join(src, dir))) continue;
+    for (const name of jarsIn(join(src, dir))) {
+      if (!listed.has(`${dir}/${name}`)) problems.push(`${dir}/${name} is not a listed version`);
+    }
+  }
+  return problems;
+}
+
+const firstOf = (problems) => [
+  ...problems.slice(0, 5).map((problem) => `  ${problem}`),
+  ...(problems.length > 5 ? [`  and ${problems.length - 5} more`] : []),
+];
+
+// deps.sh is the documented fresh-clone step; stage mode runs it here so a build runner needs no
+// human in front of it.
 function fetchLayerDeps() {
-  log("the extension layer is missing its jars, running tools/deps.sh");
+  const problems = layerJarProblems();
+  if (!problems.length) return;
+  log("the extension layer's jars are not complete, running tools/deps.sh", ...firstOf(problems));
   runLayerScript("tools/deps.sh");
+  const left = layerJarProblems();
+  if (left.length) {
+    die(
+      "tools/deps.sh finished, but the extension layer's jars are still not complete:",
+      ...firstOf(left),
+      "Run: cd android-extension-compat && sh tools/deps.sh",
+    );
+  }
 }
 
 async function main() {
@@ -523,26 +573,17 @@ async function main() {
     await withoutSources();
     return;
   }
-  const gaps = [
-    ["libs", libs],
-    ["dex tools", dexLib],
-  ].filter(([, path]) => !existsSync(path));
-  if (gaps.length) {
-    if (mode === "check") {
+  if (mode === "check") {
+    const problems = layerJarProblems();
+    if (problems.length) {
       die(
-        `missing ${gaps.map(([label]) => label).join(" and ")} at ${src}`,
+        "the extension layer's jars are not complete:",
+        ...firstOf(problems),
         "Run: pnpm run setup:capstan",
       );
     }
+  } else {
     fetchLayerDeps();
-    for (const [label, path] of gaps) {
-      if (!existsSync(path)) {
-        die(
-          `no ${label} at ${path}, and tools/deps.sh did not produce it`,
-          "Run: cd android-extension-compat && sh tools/deps.sh",
-        );
-      }
-    }
   }
   try {
     ({ hostJdk, targetJdk } = await resolveJdks(target, (line) => log(line)));

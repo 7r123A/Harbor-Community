@@ -111,7 +111,7 @@ function CheckNowButton() {
   return (
     <button
       type="button"
-      onClick={() => void runAutoDownloadCheck(true)}
+      onClick={() => void runAutoDownloadCheck()}
       disabled={running}
       className="flex h-9 shrink-0 items-center gap-2 rounded-lg border border-edge bg-canvas/40 px-3.5 text-[12.5px] font-medium text-ink-muted transition duration-150 hover:border-ink-subtle hover:text-ink active:scale-[0.97] disabled:opacity-60"
     >

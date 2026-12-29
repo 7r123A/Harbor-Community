@@ -5,6 +5,7 @@ import {
   usePlaybackPositionGated,
   usePlaybackBufferedGated,
   usePlaybackDownloadedGated,
+  usePlaybackFullyCachedGated,
   setSeekHovering,
 } from "@/lib/player/playback-clock";
 import { BUFFER_PAD_SEC, useTrickplayState } from "@/lib/trickplay";
@@ -51,6 +52,7 @@ export function SeekBar({
   const position = usePlaybackPositionGated(active || jumpMarks);
   const buffered = usePlaybackBufferedGated(active);
   const downloaded = usePlaybackDownloadedGated(active);
+  const fullyCached = usePlaybackFullyCachedGated(active);
   const dur = durationSec || 1;
   const fromEvent = (clientX: number): number => {
     const r = ref.current?.getBoundingClientRect();
@@ -82,7 +84,6 @@ export function SeekBar({
   const value = scrub ?? pending ?? position;
   const pct = Math.max(0, Math.min(1, value / dur)) * 100;
   const cacheFill = Math.max(0, Math.min(1, (position + buffered) / dur));
-  const fullyCached = downloaded >= 0.999;
   const bufferedPct = useMemo(
     () =>
       fullyCached || settings.seekBarFill === false ? 0 : Math.max(cacheFill, downloaded) * 100,

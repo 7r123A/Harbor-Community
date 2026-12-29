@@ -45,7 +45,7 @@ test("so does one for a film that was only begun on this PC", async (t) => {
 const found = { picker: { all: [{}] }, rejected: [], debridErrors: [] };
 const search = (keys: Parameters<typeof debridAccounts>[0]) =>
   buildPickerConfigHash({
-    addonTransportUrls: ["http://add.on"],
+    addons: [{ transportUrl: "http://add.on", manifest: { id: "add.on", name: "Add-on" } }],
     debridAccounts: debridAccounts(keys),
     scraperKeys: [],
     filterMode: "off",

@@ -796,6 +796,7 @@ const settingsRefinements: Record<string, string> = {
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "此遥控器尚未配对。请在电脑上的 Harbor 设置中重新扫描二维码。",
   "Pair {name} with this Harbor?": "要将 {name} 与此 Harbor 配对吗？",
+  "Open Harbor to see the code.": "打开 Harbor 查看配对码。",
   "Type this code on that computer. Only pair computers you trust.":
     "请在那台电脑上输入此代码。只与你信任的电脑配对。",
   "Another computer": "另一台电脑",

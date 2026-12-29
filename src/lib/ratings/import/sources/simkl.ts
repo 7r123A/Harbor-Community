@@ -215,8 +215,8 @@ function friendlyError(err: unknown): Error {
     if (err.status === 412 || err.status === 429) return new Error(BLOCKED_MESSAGE);
     return new Error(`Simkl request failed (HTTP ${err.status}). Try again in a few minutes.`);
   }
-  if (err instanceof Error) return err;
-  return new Error("Simkl request failed. Try again in a few minutes.");
+  // The window shows this message, and the network layer's own names hosts and time limits.
+  return new Error("Simkl request failed. Try again in a few minutes.", { cause: err });
 }
 
 async function requestBucket(bucket: Bucket, signal?: AbortSignal): Promise<RawRatings> {

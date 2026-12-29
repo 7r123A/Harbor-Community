@@ -3,6 +3,7 @@ import { check } from "@tauri-apps/plugin-updater";
 import { isContextReview } from "@/lib/context-review";
 import { HARBOR_API_BASE } from "@/lib/config/endpoints";
 import { t } from "@/lib/i18n";
+import { safeFetch } from "@/lib/safe-fetch";
 import {
   normalUpdateChannel,
   selectedUpdateChannel,
@@ -34,7 +35,7 @@ import {
   type HandoffProbe,
 } from "./handoff";
 import { readLatestRelease, type LatestRelease } from "./latest-release";
-import { RELEASES_URL } from "./release-links";
+import { LATEST_MANIFEST_URL, RELEASES_URL } from "./release-links";
 
 const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const DISMISS_KEY = "harbor.update.dismissed";
@@ -238,21 +239,41 @@ async function readExperimentalManifest(path = "latest-experimental.json"): Prom
 // tauri-plugin-updater's Error::ReleaseNotFound, which it returns when the newest release has no latest.json (a 404).
 const RELEASE_NOT_FOUND = "Could not fetch a valid release JSON from the remote";
 
-// tauri-plugin-updater's Error::TargetsNotFound: no build for this platform (macOS Intel, or a Linux build that failed).
+// tauri-plugin-updater's Error::TargetsNotFound: no build for this platform, such as a Linux build that failed.
+// The plugin looks for the build before it compares versions, so the installed version may still be the newest.
 const NO_BUILD_FOR_PLATFORM =
   /^None of the fallback platforms `\[.*\]` were found in the response `platforms` object$/;
+
+async function latestReleaseVersion(): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const response = await safeFetch(LATEST_MANIFEST_URL, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    const version = response.ok ? (await response.json())?.version : null;
+    return typeof version === "string" ? version : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // One feed for every build: the latest.json of the newest published GitHub release.
 async function checkLatestRelease(
   probe: HandoffProbe | null,
-): Promise<{ candidate: UpdateHandle; release: LatestRelease } | null> {
+): Promise<{ candidate: UpdateHandle; release: LatestRelease } | { missingBuild: string } | null> {
   let candidate: UpdateHandle | null;
   try {
     candidate = (await check({ timeout: 15_000 })) as UpdateHandle | null;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (message === RELEASE_NOT_FOUND || NO_BUILD_FOR_PLATFORM.test(message)) return null;
-    throw error;
+    if (message === RELEASE_NOT_FOUND) return null;
+    if (!NO_BUILD_FOR_PLATFORM.test(message)) throw error;
+    const version = await latestReleaseVersion();
+    if (!version) throw error;
+    const { getVersion } = await import("@tauri-apps/api/app");
+    return cmpVersion(version, await getVersion()) > 0 ? { missingBuild: version } : null;
   }
   if (!candidate) return null;
   const notes = typeof candidate.body === "string" ? candidate.body : null;
@@ -372,10 +393,19 @@ export async function checkForUpdate(manual = false): Promise<void> {
       return;
     }
     const found = await checkLatestRelease(await probeHandoff());
-    candidate = found?.candidate ?? null;
+    if (found && "candidate" in found) candidate = found.candidate;
     if (!currentRequest(request, selected)) return;
     if (!found) {
       set({ status: "uptodate", version: null, notes: null, handoff: null });
+      return;
+    }
+    if ("missingBuild" in found) {
+      set({
+        status: "unavailable",
+        error: t("Harbor {version} is out, but it has no build for this device yet.", {
+          version: found.missingBuild,
+        }),
+      });
       return;
     }
     const { release } = found;
@@ -766,9 +796,11 @@ async function detectFailedHandoff(pending: {
   if (!experimental) {
     try {
       const found = await checkLatestRelease(probe);
-      if (found) void found.candidate.close().catch(() => {});
-      plan = found?.release.handoff ?? null;
-      releaseDownloadUrl = found?.release.url ?? null;
+      if (found && "candidate" in found) {
+        void found.candidate.close().catch(() => {});
+        plan = found.release.handoff ?? null;
+        releaseDownloadUrl = found.release.url ?? null;
+      }
     } catch {
       // The error card still offers the GitHub releases page when discovery is offline.
     }

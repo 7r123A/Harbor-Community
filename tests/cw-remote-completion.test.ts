@@ -397,6 +397,28 @@ test("remote completion advances an old pause and skips following remotely watch
   );
 });
 
+test("an older remote completion does not sink a locally finished card", async () => {
+  const h = harness();
+  const localAt = iso(-60_000);
+  const local = finishedLocal(1);
+  const current = { ...local, state: { ...local.state, lastWatched: localAt } };
+  const oldAt = Date.parse(iso(-30 * 864e5));
+  h.setRemote({
+    statuses: new Map([["tt300", "watching"]]),
+    watched: new Map([["tt300", new Set(["1:1"])]]),
+    watchedAt: new Map([["tt300", new Map([["1:1", oldAt]])]]),
+    completedSeries: [],
+  });
+  h.render([current], "", true);
+  const [out] = await h.flush();
+  assert.equal(out.state.episode, 2);
+  assert.equal(
+    out.state.lastWatched,
+    localAt,
+    "the newer local playback time must survive an older tracker completion",
+  );
+});
+
 test("rapid input changes coalesce into one trailing pass with the latest items", async () => {
   const h = harness();
   h.holdFetch();

@@ -4,6 +4,7 @@ import { bidiIsolate } from "@/lib/bidi";
 import type { useDebridClients } from "@/lib/debrid/registry";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import { directStreamAvailable } from "@/lib/torrent/stremio-stream";
 import { PickActionButton, pickAction } from "../pick-action-button";
@@ -11,7 +12,6 @@ import { anyStreamCached, formatSize } from "../picker-utils";
 import {
   knownResolution,
   knownSize,
-  opensPage,
   pickReasons,
   sourceTitle,
   type ModernReason,

@@ -4,6 +4,12 @@ import type { PlayerStatus } from "./bridge";
 let positionSec = 0;
 let bufferedSec = 0;
 let downloadedFraction = 0;
+let fullyCached = false;
+// A stream that reached the end can report a fraction a hair under 1.0 while
+// the demuxer cache settles. Latch it until the buffer really drops away.
+const FULLY_CACHED_AT = 0.999;
+const FULLY_CACHED_UNTIL = 0.99;
+const END_CACHE_TOLERANCE_SEC = 1.5;
 // Whether the cached fraction above describes a local P2P transfer. The player's
 // cache dot only exposes the P2P cache state, never the plain HTTP buffer.
 let downloadedFromP2p = false;
@@ -57,11 +63,26 @@ export function setPlaybackClock(pos: number, buf: number) {
   notifyClock();
 }
 
-export function setPlaybackDownloaded(fraction: number) {
+export function resolvePlaybackFullyCached(
+  position: number,
+  buffered: number,
+  duration: number,
+): boolean {
+  return duration > 0 && duration - (position + buffered) <= END_CACHE_TOLERANCE_SEC;
+}
+
+export function setPlaybackDownloaded(fraction: number, cached?: boolean) {
   const clamped = fraction > 1 ? 1 : fraction < 0 ? 0 : fraction;
-  if (clamped === downloadedFraction) return;
+  const nextCached =
+    cached ?? (fullyCached ? clamped >= FULLY_CACHED_UNTIL : clamped >= FULLY_CACHED_AT);
+  if (clamped === downloadedFraction && nextCached === fullyCached) return;
   downloadedFraction = clamped;
+  fullyCached = nextCached;
   notifyClock();
+}
+
+export function getPlaybackFullyCached(): boolean {
+  return fullyCached;
 }
 
 export function setPlaybackDownloadedFromP2p(fromP2p: boolean) {
@@ -170,6 +191,14 @@ export function usePlaybackDownloadedGated(active: boolean): number {
     active ? subscribePlaybackClock : NEVER,
     () => downloadedFraction,
     () => downloadedFraction,
+  );
+}
+
+export function usePlaybackFullyCachedGated(active: boolean): boolean {
+  return useSyncExternalStore(
+    active ? subscribePlaybackClock : NEVER,
+    () => fullyCached,
+    () => fullyCached,
   );
 }
 

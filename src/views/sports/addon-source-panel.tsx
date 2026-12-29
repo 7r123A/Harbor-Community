@@ -15,6 +15,7 @@ import {
   loadSportsAddonStreams,
 } from "@/lib/sports/addon-sources";
 import { sportsAddonCatalogs, type SportsAddonListing } from "@/lib/sports/addon-sources-model";
+import { opensPage } from "@/lib/streams/opens-page";
 import type { Stream } from "@/lib/streams/types";
 import { parseStream } from "@/lib/streams/parser";
 import { resolveStream } from "@/lib/streams/resolve";
@@ -175,7 +176,7 @@ function AddonSources({ game, onAvailable }: AddonSourcesProps) {
       setRefresh((n) => n + 1);
       return;
     }
-    if (!stream.url && stream.externalUrl) {
+    if (opensPage(stream)) {
       const url = stream.externalUrl;
       if (/^https?:\/\//i.test(url)) void openUrl(url);
       else setError("Could not start this stream. Choose another source.");
@@ -315,7 +316,7 @@ function AddonSources({ game, onAvailable }: AddonSourcesProps) {
               >
                 {playing === index ? (
                   <Loader2 className="sh-addon-spinner" size={17} />
-                ) : !stream.url && (stream.externalUrl || stream.ytId) ? (
+                ) : opensPage(stream) || (!stream.url && !stream.infoHash && stream.ytId) ? (
                   <ExternalLink size={17} />
                 ) : (
                   <Play size={17} />

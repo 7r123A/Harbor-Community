@@ -45,7 +45,7 @@ test("a loaded paused music session returns after video releases SMTC ownership"
       if (name === "@tauri-apps/api/core") return { invoke: async () => {} };
       if (name === "@tauri-apps/api/event") return { listen: async () => () => {} };
       if (name === "./liked") return { isMusicLiked: () => false };
-      if (name === "./window-title") return { setMusicWindowTitle: () => {} };
+      if (name === "@/lib/window-title") return { setMusicWindowTitle: () => {} };
       if (name === "@/lib/media-session") return media;
       if (name === "@/lib/player/media-key-owner") return owner;
       if (name === "./player")

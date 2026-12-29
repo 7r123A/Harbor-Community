@@ -4,6 +4,8 @@ export type MangaPushOptions = {
   signal?: AbortSignal;
   /** Called immediately before a write, never for a progress check or no-op. */
   beforeWrite?: () => boolean;
+  /** Harbor reached the final published chapter; mark the tracker entry completed. */
+  completed?: boolean;
 };
 
 // A single candidate a tracker search returns, enough to render in the manual

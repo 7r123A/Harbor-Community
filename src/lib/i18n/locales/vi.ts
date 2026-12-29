@@ -151,7 +151,10 @@ import nytTv from "./vi/nyt-tv";
 
 import gameAchievements from "./vi/game-achievements";
 
+import homeServerErrors from "./vi/home-server-errors";
+
 const vi: Record<string, string> = {
+  ...homeServerErrors,
   "collections.feed.more": "Tải thêm bộ sưu tập",
   "collections.feed.error": "Không tải được bộ sưu tập. Hãy thử lại.",
   "Show content ratings?": "Hiển thị phân loại nội dung?",

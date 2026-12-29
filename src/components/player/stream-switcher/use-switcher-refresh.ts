@@ -39,7 +39,7 @@ export function useSwitcherRefresh(params: {
   const configHash = useMemo(
     () =>
       buildPickerConfigHash({
-        addonTransportUrls: (addons ?? []).map((a) => a.transportUrl),
+        addons: addons ?? [],
         debridAccounts: debridAccounts(settings),
         scraperKeys: pluginCacheTokens(),
         filterMode: filterDisabled ? "off" : strictMode ? "strict" : "balanced",

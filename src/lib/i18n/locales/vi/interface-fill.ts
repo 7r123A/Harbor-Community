@@ -364,6 +364,8 @@ export default {
   "` or Esc to close": "Nhấn ` hoặc Esc để đóng",
   "Download preparation timed out. Choose another source.":
     "Đã hết thời gian chờ chuẩn bị tải xuống. Hãy chọn nguồn khác.",
+  "This source opens a website and cannot be played here. Choose another source.":
+    "Nguồn này mở một trang web và không thể phát ở đây. Hãy chọn nguồn khác.",
   "This source opens a website and cannot be downloaded. Choose another source.":
     "Nguồn này mở một trang web và không hỗ trợ tải xuống. Hãy chọn nguồn khác.",
   "This torrent is already playing. Choose another source to avoid interrupting playback.":
@@ -391,6 +393,10 @@ export default {
   "Turn off pre-download notifications": "Tắt thông báo tải trước",
   "Turn on pre-download notifications": "Bật thông báo tải trước",
   "Toggle off and on to retry": "Tắt rồi bật lại để thử lại",
+  "Tell me when an episode is ready?": "Báo cho bạn khi có tập sẵn sàng?",
+  "New episodes ready to watch: {count}": "Tập mới sẵn sàng để xem: {count}",
+  "Could not be downloaded: {episodes}": "Không thể tải xuống: {episodes}",
+  "{episode} is ready to watch": "{episode} đã sẵn sàng để xem",
   "Download completed": "Đã tải xuống xong",
   "Download queued · {pct}%": "Đang chờ tải xuống · {pct}%",
   "Searching in the background": "Đang tìm trong nền",

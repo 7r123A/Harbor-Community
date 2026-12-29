@@ -1,22 +1,45 @@
 import { KeyRound, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { emitListToast } from "@/components/lists/list-toast";
+import { bidiIsolate } from "@/lib/bidi";
+import { SHOWN_EVENT } from "@/lib/deep-link";
+import { announcePairing, nameInNotice } from "@/lib/devices/pairing-notice";
 import { useT } from "@/lib/i18n";
+import { countdown } from "@/lib/lan-pair-host";
 import { hostPairing } from "@/lib/remote/play-on-route";
 import { platformLabel } from "./play-on-lan";
 
-function countdown(expiresAt: number, now: number): string {
-  const left = Math.max(0, Math.round((expiresAt - now) / 1000));
-  const secs = left % 60;
-  return `${Math.floor(left / 60)}:${secs < 10 ? "0" : ""}${secs}`;
-}
-
 /** Shows the code another computer must type to pair with this Harbor, while a pairing is open. */
 export function PlayOnHostPairDialog() {
+  const t = useT();
   const pairing = hostPairing();
   const pending = useSyncExternalStore(pairing.subscribe, pairing.current, () => null);
   const [now, setNow] = useState(() => Date.now());
   const panelRef = useRef<HTMLDivElement>(null);
+  const announced = useRef<typeof pending>(null);
+
+  useEffect(() => {
+    if (!pending || announced.current === pending) return;
+    announced.current = pending;
+    const { name, platform } = pending.peer;
+    void announcePairing(
+      t("Pair {name} with this Harbor?", { name: nameInNotice(name || t("Another computer")) }),
+      [platform && platformLabel(platform), t("Open Harbor to see the code.")]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  }, [pending, t]);
+
+  useEffect(() => {
+    // The notification stays in the list of the system when its code is long gone.
+    const onShown = () => {
+      if (pairing.current() || pairing.succeeded) return;
+      emitListToast(t("That code has expired. Start again for a new one."), "error");
+    };
+    window.addEventListener(SHOWN_EVENT, onShown);
+    return () => window.removeEventListener(SHOWN_EVENT, onShown);
+  }, [pairing, t]);
 
   useEffect(() => {
     if (!pending) return;
@@ -64,7 +87,7 @@ function HostPairPanel({
   onCancel: () => void;
 }) {
   const t = useT();
-  const name = pending.peer.name || t("Another computer");
+  const name = bidiIsolate(pending.peer.name || t("Another computer"));
   const shown = `${pending.code.slice(0, 4)}-${pending.code.slice(4)}`;
   return createPortal(
     <div

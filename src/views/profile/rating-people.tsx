@@ -9,7 +9,8 @@ import {
 import { Search } from "@/components/icons/search-icon";
 import { useT } from "@/lib/i18n";
 import { sourceLabel, type RatingSource } from "@/lib/ratings/trigger";
-import { eachLimit, ratingsVisible } from "@/lib/ratings/visible";
+import { eachLimit } from "@/lib/each-limit";
+import { ratingsVisible } from "@/lib/ratings/visible";
 import { searchUsers, type UserHit } from "@/lib/social/user-search";
 import { Avatar } from "./profile-bits";
 

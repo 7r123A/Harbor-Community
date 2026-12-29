@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+import { useMemo } from "react";
+import type { Meta } from "../src/lib/cinemeta.ts";
 import { json } from "./helpers/flaky-service.ts";
 import { openHarbor } from "./helpers/harbor-page.tsx";
 import { act } from "./helpers/picker-dom.tsx";
@@ -7,23 +9,41 @@ import { wholePage } from "./helpers/whole-page.tsx";
 import { settle } from "./helpers/window-keys.tsx";
 
 const { buildDefaultFilename } = await import("@/lib/download/filename");
+const { useNamedTitle } = await import("@/lib/named-title");
 const { useView } = await import("@/lib/view");
 const { DetailView } = await import("@/views/detail");
 const { KidsDetailView } = await import("@/views/kids-detail");
 
-const FILM = "tt9100001";
+let films = 9100000;
 
 /** The page of a film that was opened from a link, which only knows its id. */
-async function linkedFilm(t: TestContext, { kids = false } = {}) {
-  globalThis.fetch = (async (input: string) =>
-    String(input).includes(`/meta/movie/${FILM}`)
-      ? json({ meta: { id: FILM, type: "movie", name: "A film" } })
-      : json({ result: [], metas: [] })) as typeof fetch;
+async function linkedFilm(
+  t: TestContext,
+  { kids = false, answer = Promise.resolve() }: { kids?: boolean; answer?: Promise<void> } = {},
+) {
+  // Answers are kept, so every test has a film of its own.
+  const id = `tt${++films}`;
+  globalThis.fetch = (async (input: string) => {
+    if (!String(input).includes(`/meta/movie/${id}`)) return json({ result: [], metas: [] });
+    await answer;
+    return json({ meta: { id, type: "movie", name: "A film" } });
+  }) as typeof fetch;
+  let shown!: Meta;
   let view!: ReturnType<typeof useView>;
   function Page() {
     view = useView();
-    const link = { id: FILM, type: "movie", name: "" } as const;
-    return kids ? <KidsDetailView meta={link} /> : <DetailView meta={link} active />;
+    const link = useMemo<Meta>(() => ({ id, type: "movie", name: "" }), []);
+    return (
+      <>
+        {kids ? <KidsDetailView meta={link} /> : <DetailView meta={link} active />}
+        {view.picker && <List opened={view.picker.meta} />}
+      </>
+    );
+  }
+  // The list of sources reads its title this way.
+  function List({ opened }: { opened: Meta }) {
+    shown = useNamedTitle(opened, "");
+    return null;
   }
   const page = await openHarbor(wholePage(<Page />), () => {
     localStorage.clear();
@@ -45,7 +65,7 @@ async function linkedFilm(t: TestContext, { kids = false } = {}) {
     /** The name of the file that a source from the open list would be saved as. */
     savesAs: () => {
       assert.equal(view.picker?.intent, "download");
-      return buildDefaultFilename(view.picker!.meta, undefined, "https://films.example/1.mkv");
+      return buildDefaultFilename(shown, undefined, "https://films.example/1.mkv");
     },
   };
 }
@@ -74,4 +94,14 @@ test("a child sees the name of a linked film, and plays it under that name", asy
   assert.equal(document.querySelector("h1")?.textContent, "A film");
   await film.presses("Play");
   assert.equal(film.plays(), "A film");
+});
+
+test("a download that is quicker than the details gets the name as soon as it is there", async (t) => {
+  let arrive!: () => void;
+  const film = await linkedFilm(t, { answer: new Promise((done) => (arrive = done)) });
+  await film.presses("Download for offline");
+  assert.match(film.savesAs(), /^tt91\d+\.mkv$/, "without a name, the id says which film it is");
+  arrive();
+  await settle();
+  assert.equal(film.savesAs(), "A film.mkv");
 });

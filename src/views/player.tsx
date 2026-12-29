@@ -1536,6 +1536,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       tenFoot || playerNavigation || lgRemote || screenLocked || src.pipDocked || docked
         ? null
         : { backSec: settings.seekBackStepSec, forwardSec: settings.seekForwardStepSec },
+    onSpeedFeedback: showSpeedFeedback,
   });
 
   const {

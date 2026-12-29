@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "已为此影片保存：{speed}",
   "player.noAudioDetected": "未检测到音频。视频可能没有声音，或使用了不支持的音频格式。",
   "player.mayNotPlay": "此设备可能无法播放该视频流。请尝试其他视频流。",
   "floatingPlayer.playbackSettings": "播放设置",

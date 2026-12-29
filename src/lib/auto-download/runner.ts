@@ -181,6 +181,7 @@ async function processSeries(
               streamLabel: hit.label,
               url: hit.url,
               headers: hit.headers ?? null,
+              auto: true,
             }),
             ENQUEUE_TIMEOUT_MS,
           );

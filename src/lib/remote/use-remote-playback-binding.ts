@@ -25,6 +25,7 @@ export function useRemotePlaybackBinding(params: {
   maxVolume?: number;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   ringSeeks?: { backSec: number; forwardSec: number } | null;
+  onSpeedFeedback?: (rate: number) => void;
 }) {
   const {
     bridgeRef,
@@ -46,6 +47,7 @@ export function useRemotePlaybackBinding(params: {
     maxVolume,
     onVolumeFeedback,
     ringSeeks,
+    onSpeedFeedback,
   } = params;
   const ringBack = ringSeeks?.backSec;
   const ringForward = ringSeeks?.forwardSec;
@@ -61,6 +63,7 @@ export function useRemotePlaybackBinding(params: {
     onPrevEpisode,
     onNextEpisode,
     onVolumeFeedback,
+    onSpeedFeedback,
   });
   callbacksRef.current = {
     playCast,
@@ -71,6 +74,7 @@ export function useRemotePlaybackBinding(params: {
     onPrevEpisode,
     onNextEpisode,
     onVolumeFeedback,
+    onSpeedFeedback,
   };
 
   useEffect(() => {
@@ -94,6 +98,7 @@ export function useRemotePlaybackBinding(params: {
       maxVolume,
       onVolumeFeedback: (volume, muted) => cbs.onVolumeFeedback?.(volume, muted),
       ringSeeks: ringBack && ringForward ? { backSec: ringBack, forwardSec: ringForward } : null,
+      onSpeedFeedback: (rate) => cbs.onSpeedFeedback?.(rate),
     };
     // Update in place — do NOT clear to null between dep changes.
     // Clearing was broadcasting a brief idle snapshot (~every snap tick).

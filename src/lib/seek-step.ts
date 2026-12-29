@@ -54,8 +54,8 @@ export function sanitizeHalfSpeedRate(value: unknown, fallback: number): number 
   return Math.round(value * 100) / 100;
 }
 
-/** The rate the Toggle slow speed shortcut switches to: back to normal from the
- *  slow speed, otherwise to the slow speed. */
+/** The rate the Toggle slow speed shortcut switches to when the speed before is
+ *  not known: back to normal from the slow speed, otherwise to the slow speed. */
 export function slowSpeedToggleRate(rate: number, slow: number): number {
   return Math.abs(rate - slow) < 0.001 ? 1 : slow;
 }
@@ -63,6 +63,12 @@ export function slowSpeedToggleRate(rate: number, slow: number): number {
 // The range Speed down and Speed up step within; the top is also the highest custom speed preset.
 export const PLAYBACK_RATE_MIN = 0.25;
 export const PLAYBACK_RATE_MAX = 4;
+
+/** Whether the player can be set to this rate: from the slowest slow speed or
+ *  custom preset to the fastest preset. */
+export function isPlaybackRate(value: unknown): value is number {
+  return typeof value === "number" && value >= HALF_SPEED_MIN && value <= PLAYBACK_RATE_MAX;
+}
 
 /** One Speed down (negative step) or Speed up press. A rate already outside
  *  the range (such as a slower slow speed) is never moved the other way. */

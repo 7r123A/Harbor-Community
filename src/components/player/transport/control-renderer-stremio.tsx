@@ -442,6 +442,7 @@ export function RenderedStremioControl({
           onRate={ctx.onRate}
           sleep={ctx.sleep}
           onOpenChange={ctx.setSpeedMenuOpen}
+          metaId={ctx.meta?.id}
         />
       );
     case "chapter-menu":

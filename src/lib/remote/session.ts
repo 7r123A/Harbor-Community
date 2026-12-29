@@ -1,6 +1,8 @@
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import type { CastDeviceInfo } from "@/lib/cast";
 import type { PlayerSrc } from "@/lib/view";
+import { writePlayerPrefs } from "@/lib/player-prefs";
+import { isPlaybackRate } from "@/lib/seek-step";
 import { injectHostNav } from "./inject-host-nav";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { topBackLayer } from "@/lib/back-layer";
@@ -57,6 +59,8 @@ export type RemotePlaybackBinding = {
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   /** Nothing in this player moves by arrow keys, so a remote's ring can seek and pause. */
   ringSeeks?: { backSec: number; forwardSec: number } | null;
+  /** Show the in-player speed HUD (same as the menu / hotkeys). */
+  onSpeedFeedback?: (rate: number) => void;
 };
 
 type StickyMedia = {
@@ -505,7 +509,10 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "setSpeed": {
-      b?.bridge?.setRate(command.speed);
+      if (!b?.bridge || !isPlaybackRate(command.speed)) return;
+      b.bridge.setRate(command.speed);
+      if (b.src) writePlayerPrefs(b.src.meta.id, { rate: command.speed });
+      b.onSpeedFeedback?.(command.speed);
       return;
     }
     case "setSleep": {

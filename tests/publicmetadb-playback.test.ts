@@ -346,3 +346,10 @@ test("a complete PMDB read is reported as fresh", async () => {
   assert.equal(result.fresh, true);
   assert.equal(result.items.length, 1);
 });
+
+test("an imported PMDB place keeps the time it was stopped at, not the time of the import", async () => {
+  const h = harness([resumePoint()]);
+  await h.fetch();
+  assert.equal(h.resumeWrites[0]?.[6], "publicmetadb");
+  assert.equal(h.resumeWrites[0]?.[8], Date.parse("2026-01-02T00:00:00Z"));
+});

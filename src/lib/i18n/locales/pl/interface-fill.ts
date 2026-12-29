@@ -2500,8 +2500,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "Ogranicza liczbę oznaczeń ocen na plakacie. Nadmiarowe oceny z końca listy są pomijane. Włączone oceny: {n}.",
   "Saturation and brightness": "Nasycenie i jasność",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "Przypisanie przycisków w różnych sytuacjach. Najpierw podano symbole Xbox, a następnie PlayStation. Układ jest stały i nie można go zmienić.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "Co robi każdy przycisk. Podłączony kontroler pokazuje własne przyciski, w przeciwnym razie najpierw Xbox, potem PlayStation.",
+  "Confirm button": "Przycisk zatwierdzania",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "Przycisk, który wybiera. Drugi cofa. Tryb automatyczny używa A po prawej na kontrolerach Nintendo i dolnego przycisku na wszystkich innych.",
+  "Jump to the top bar": "Przejdź do górnego paska",
+  "Play or pause, hold to speed up": "Odtwórz lub wstrzymaj, przytrzymaj, aby przyspieszyć",
   "Press Esc to stop.": "Naciśnij Esc, aby zatrzymać.",
   "On the pad, hold {button} to stop.": "Na kontrolerze przytrzymaj {button}, aby zatrzymać.",
   "Show cursor": "Pokaż kursor",

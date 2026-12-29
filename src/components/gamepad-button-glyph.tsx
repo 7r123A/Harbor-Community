@@ -1,3 +1,12 @@
+import nintendoA from "@/assets/pad-glyphs/nintendo-a.svg";
+import nintendoB from "@/assets/pad-glyphs/nintendo-b.svg";
+import nintendoL from "@/assets/pad-glyphs/nintendo-l.svg";
+import nintendoPlus from "@/assets/pad-glyphs/nintendo-plus.svg";
+import nintendoR from "@/assets/pad-glyphs/nintendo-r.svg";
+import nintendoX from "@/assets/pad-glyphs/nintendo-x.svg";
+import nintendoY from "@/assets/pad-glyphs/nintendo-y.svg";
+import nintendoZl from "@/assets/pad-glyphs/nintendo-zl.svg";
+import nintendoZr from "@/assets/pad-glyphs/nintendo-zr.svg";
 import psCircle from "@/assets/pad-glyphs/ps-circle.svg";
 import psCross from "@/assets/pad-glyphs/ps-cross.svg";
 import psDpad from "@/assets/pad-glyphs/ps-dpad.svg";
@@ -55,6 +64,17 @@ const SRC: Record<Layout, Partial<Record<GlyphKind, string[]>>> = {
     center: [psOptions],
     bumpers: [psL1, psR1],
     triggers: [psL2, psR2],
+  },
+  nintendo: {
+    dpad: [xboxDpad],
+    dpadVertical: [xboxDpadVertical],
+    north: [nintendoX],
+    east: [nintendoA],
+    south: [nintendoB],
+    west: [nintendoY],
+    center: [nintendoPlus],
+    bumpers: [nintendoL, nintendoR],
+    triggers: [nintendoZl, nintendoZr],
   },
 };
 

@@ -326,7 +326,6 @@ const catalogPR: Record<string, string> = {
   "Play movie": "फ़िल्म चलाएँ",
   "Play now": "अभी चलाएँ",
   "Play on": "इस पर चलाएँ",
-  "Play or pause": "चलाएँ या पॉज़ करें",
   "Play to where the ad starts and add it, then play to the end and tap Now. You can also type the times. Add more than one if there are several.":
     "जहाँ विज्ञापन शुरू होता है वहाँ तक चलाएँ और उसे जोड़ें, फिर अंत तक चलाकर अभी पर टैप करें। आप समय टाइप भी कर सकते हैं। अगर कई विज्ञापन हैं, तो एक से अधिक जोड़ें।",
   "Play tonight": "आज रात चलाएँ",

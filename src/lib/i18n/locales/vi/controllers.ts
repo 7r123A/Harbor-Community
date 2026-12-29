@@ -24,7 +24,6 @@ const controllers: Record<string, string> = {
   "A / Cross": "A / Nút X",
   Select: "Chọn",
   "B / Circle": "B / Nút tròn",
-  "Play or pause": "Phát hoặc tạm dừng",
   "X / Square": "X / Nút vuông",
   "Y / Triangle": "Y / Nút tam giác",
   Subtitles: "Phụ đề",

@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import { LogOut, Volume2, VolumeX, Images, Plus, Check, Info, EyeOff } from "lucide-react";
 import { Play } from "@/components/icons/play-filled";
 import { Search } from "@/components/icons/search-icon";
-import { useGamepads } from "@/lib/gamepad/store";
-import { detectLayout } from "@/lib/gamepad/layout";
+import { buttonLabel } from "@/lib/gamepad/layout";
+import type { FaceButton } from "@/lib/gamepad/protocol";
+import { usePadButtons, type PadButtons } from "@/lib/gamepad/use-pad-buttons";
 import { ButtonGlyph, type GlyphKind } from "@/components/gamepad-button-glyph";
 import { useSettings, type Settings } from "@/lib/settings";
 import { SFX } from "@/lib/sfx";
@@ -18,7 +19,7 @@ import { requestBpPlay } from "./bp-play-request";
 import { dismissCw } from "@/lib/cw-dismiss";
 import { useAuth } from "@/lib/auth";
 import { useBpT } from "./bp-i18n";
-import { bpTvShell } from "./bp-logic";
+import { BP_NAV_JUMP, bpTvShell } from "./bp-logic";
 import { bpSoundLabel } from "./bp-settings-catalog";
 import { setBpFocus } from "./use-bp-focus";
 
@@ -55,23 +56,27 @@ function rememberSoundPack(pack: SoundPack): void {
   } catch {}
 }
 
-type Binding = { id: string; pad: string; key: string; label: string };
+type Binding = { id: string; glyph: string; art?: GlyphKind; label: string };
 
-const PS_BINDING: Record<string, { kind: GlyphKind; label: string }> = {
-  select: { kind: "south", label: "×" },
-  back: { kind: "east", label: "○" },
-  quick: { kind: "north", label: "△" },
-  tabs: { kind: "bumpers", label: "L1 / R1" },
-};
-
-function useBindings(): Binding[] {
+function useBindings(pad: PadButtons | null): Binding[] {
   const t = useBpT();
+  const layout = pad?.layout ?? "xbox";
+  const face = (button: FaceButton, key: string) => ({
+    glyph: pad ? buttonLabel(button, layout) : key,
+    art: pad?.layout === "ps" ? button : undefined,
+  });
   return [
-    { id: "move", pad: "D-pad / Stick", key: "Arrows", label: t("Move") },
-    { id: "select", pad: "A", key: "Enter", label: t("Select") },
-    { id: "back", pad: "B", key: "Esc", label: t("Back") },
-    { id: "quick", pad: "Y", key: "Tab", label: t("Quick panel") },
-    { id: "tabs", pad: "LB / RB", key: "PgUp / PgDn", label: t("Switch tab") },
+    { id: "move", glyph: pad ? "D-pad / Stick" : "Arrows", label: t("Move") },
+    { id: "select", ...face(pad?.select ?? "south", "Enter"), label: t("Select") },
+    { id: "back", ...face(pad?.back ?? "east", "Esc"), label: t("Back") },
+    { id: "quick", ...face("north", "Tab"), label: t("Quick panel") },
+    { id: "nav", ...face("west", BP_NAV_JUMP.keyGlyph), label: t("Nav") },
+    {
+      id: "tabs",
+      glyph: pad ? `${buttonLabel("lb", layout)} / ${buttonLabel("rb", layout)}` : "PgUp / PgDn",
+      art: pad?.layout === "ps" ? "bumpers" : undefined,
+      label: t("Switch tab"),
+    },
   ];
 }
 
@@ -119,13 +124,10 @@ function BpQuickAction({
 
 export function BpQuickPanel({ onClose }: { onClose: () => void }) {
   const t = useBpT();
-  const bindings = useBindings();
+  const bindings = useBindings(usePadButtons());
   const { settings, update } = useSettings();
-  const pads = useGamepads();
-  const usingPad = pads.length > 0;
   const { setView } = useView();
   const pages = useStandardPages();
-  const layout = detectLayout(pads.map((pad) => pad.name));
   const focused = useBpFocusedMeta();
   const saved = useInWatchlist(focused?.id ?? "");
   const { authKey } = useAuth();
@@ -316,17 +318,17 @@ export function BpQuickPanel({ onClose }: { onClose: () => void }) {
               <span className="text-[clamp(12px,1.65vh,19px)] font-medium text-ink-muted">
                 {b.label}
               </span>
-              {layout === "ps" && PS_BINDING[b.id] ? (
-                <span role="img" aria-label={PS_BINDING[b.id].label}>
+              {b.art ? (
+                <span role="img" aria-label={b.glyph}>
                   <ButtonGlyph
-                    kind={PS_BINDING[b.id].kind}
+                    kind={b.art}
                     pad="ps"
                     imageClassName="h-[clamp(26px,3vh,34px)] w-[clamp(26px,3vh,34px)]"
                   />
                 </span>
               ) : (
                 <span className="shrink-0 rounded-full border border-[var(--bp-edge-2)] px-2.5 py-1 text-[clamp(10px,1.3vh,14.5px)] font-bold text-ink">
-                  {usingPad ? b.pad : b.key}
+                  {b.glyph}
                 </span>
               )}
             </div>

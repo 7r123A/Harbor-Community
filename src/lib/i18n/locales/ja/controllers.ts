@@ -24,7 +24,6 @@ const controllers: Record<string, string> = {
   "A / Cross": "A / ×",
   Select: "選択",
   "B / Circle": "B / ○",
-  "Play or pause": "再生 / 一時停止",
   "X / Square": "X / □",
   "Y / Triangle": "Y / △",
   "Stats overlay": "統計オーバーレイ",

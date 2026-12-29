@@ -105,6 +105,7 @@ export const SETTING_SCOPES: Record<keyof Settings, SettingScope> = {
   controllerCursorHideMs: "platform",
   controllerKeyboardSize: "platform",
   controllerRepeatMs: "platform",
+  controllerConfirm: "platform",
   controllerInitialDelayMs: "platform",
   trailerQuality: "platform",
   autoplayTrailerQuality: "platform",

@@ -90,9 +90,9 @@ export function railEscapes(dir: BpDir): boolean {
   return dir === "up" || dir === "down";
 }
 
-// Free on both surfaces per the binding audit: no keyboard or pad handler in
-// Big Picture claims Home or the west face button.
-export const BP_NAV_JUMP = { key: "Home", keyGlyph: "Home", padGlyph: "X" } as const;
+// Free per the binding audit: no other keyboard handler in Big Picture claims Home. A pad sends it
+// with its left face button (lib/gamepad/big-picture-nav).
+export const BP_NAV_JUMP = { key: "Home", keyGlyph: "Home" } as const;
 
 export function isBpNavJumpKey(key: string): boolean {
   return key === BP_NAV_JUMP.key;

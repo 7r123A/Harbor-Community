@@ -150,6 +150,7 @@ export const DEFAULT: Settings = {
   controllerCursorHideMs: DEFAULT_CONTROLLER_CURSOR_HIDE_MS,
   controllerKeyboardSize: 100,
   controllerRepeatMs: 140,
+  controllerConfirm: "auto",
   controllerInitialDelayMs: 400,
   trailerQuality: "auto",
   autoplayTrailerQuality: "auto",

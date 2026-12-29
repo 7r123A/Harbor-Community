@@ -2463,8 +2463,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "Posterde gösterilecek puan etiketi sayısını sınırlar. Sona sığmayanlar gösterilmez. Şu anda {n} etiket etkin.",
   "Saturation and brightness": "Doygunluk ve parlaklık",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "Her durumda düğmelerin işlevleri. Önce Xbox, ardından PlayStation simgeleri gösterilir. Düğme düzeni sabittir ve değiştirilemez.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "Her düğmenin işlevi. Bağlı kontrolcü kendi düğmelerini gösterir, yoksa önce Xbox, sonra PlayStation gelir.",
+  "Confirm button": "Onay düğmesi",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "Seçim yapan düğme. Diğeri geri gider. Otomatik, Nintendo kontrolcülerinde sağdaki A'yı, diğerlerinin hepsinde alttaki düğmeyi kullanır.",
+  "Jump to the top bar": "Üst çubuğa git",
+  "Play or pause, hold to speed up": "Oynat veya duraklat, hızlandırmak için basılı tut",
   "Press Esc to stop.": "Durdurmak için Esc tuşuna basın.",
   "On the pad, hold {button} to stop.": "Durdurmak için kumandada {button} düğmesini basılı tutun.",
   "Show cursor": "İmleci göster",

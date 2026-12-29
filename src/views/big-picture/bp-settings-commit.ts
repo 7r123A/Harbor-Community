@@ -153,6 +153,10 @@ export function useBpSettingsWriter(): BpSettingsWriter {
         update({ tvNavigation: on });
         return;
       }
+      if (id === "confirmButton") {
+        update({ controllerConfirm: value as Settings["controllerConfirm"] });
+        return;
+      }
       if (id === "autoStart") update({ bigPictureAutoStart: on });
     },
     [

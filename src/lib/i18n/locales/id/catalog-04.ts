@@ -352,7 +352,6 @@ const catalog: Record<string, string> = {
   "Play movie": "Putar film",
   "Play now": "Putar sekarang",
   "Play on": "Putar di",
-  "Play or pause": "Putar atau jeda",
   "Play to where the ad starts and add it, then play to the end and tap Now. You can also type the times. Add more than one if there are several.":
     "Putar hingga iklan dimulai lalu tambahkan waktunya, kemudian putar hingga akhir dan ketuk Sekarang. Anda juga dapat mengetik waktunya. Tambahkan lebih dari satu jika ada beberapa.",
   "Play tonight": "Putar malam ini",

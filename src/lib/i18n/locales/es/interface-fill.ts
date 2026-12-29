@@ -2399,8 +2399,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "Limita la cantidad de indicadores de calificación por póster. Los últimos se ocultan si se supera el límite. Tienes {n} activados.",
   "Saturation and brightness": "Saturación y brillo",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "Funciones de los botones en cada contexto. Primero se muestran los símbolos de Xbox y luego los de PlayStation. La distribución es fija y no se puede cambiar.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "Lo que hace cada botón. Un mando conectado muestra sus propios botones; si no hay ninguno, primero va Xbox y después PlayStation.",
+  "Confirm button": "Botón de confirmación",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "El botón que selecciona. El otro vuelve atrás. Automático elige la A de la derecha en los mandos de Nintendo y el botón inferior en los demás.",
+  "Jump to the top bar": "Ir a la barra superior",
+  "Play or pause, hold to speed up": "Reproducir o pausar; mantener para acelerar",
   "Press Esc to stop.": "Pulsa Esc para detener.",
   "On the pad, hold {button} to stop.": "En el mando, mantén pulsado {button} para detener.",
   "Show cursor": "Mostrar cursor",

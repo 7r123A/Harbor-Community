@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { isGamepadCaptured, setGamepadCapture } from "@/lib/gamepad/capture";
+import { confirmButton, detectLayout } from "@/lib/gamepad/layout";
 import { isLikelyGamepad } from "@/lib/gamepad/web-source";
+import { useSettings } from "@/lib/settings";
 import { RETRO_PAD_AXES, RETRO_PAD_BUTTONS, type RetroPad } from "@/lib/games/retro-controls";
 
 type Action = "pause" | "play" | "save" | "load" | "disconnected";
@@ -16,8 +18,9 @@ export function useRetroNavigation(
   playing: boolean,
   action: (value: Action) => void,
 ) {
-  const live = useRef({ playing, action });
-  live.current = { playing, action };
+  const { controllerConfirm } = useSettings().settings;
+  const live = useRef({ playing, action, controllerConfirm });
+  live.current = { playing, action, controllerConfirm };
   const [pads, setPads] = useState<RetroPad[]>([]);
   useEffect(() => {
     const previous = isGamepadCaptured();
@@ -177,8 +180,10 @@ export function useRetroNavigation(
           continue;
         }
         if (live.current.playing || document.hidden || !document.hasFocus()) continue;
-        if (edge(0)) (document.activeElement as HTMLElement)?.click();
-        if (edge(1)) back();
+        const confirm = confirmButton(live.current.controllerConfirm, detectLayout([pad.id]));
+        const [select, leave] = confirm === "south" ? [0, 1] : [1, 0];
+        if (edge(select)) (document.activeElement as HTMLElement)?.click();
+        if (edge(leave)) back();
         direction ||=
           pad.buttons[12]?.pressed || pad.axes[1] < -0.6
             ? "up"

@@ -641,7 +641,6 @@ const catalog09: Record<string, string> = {
   "Play movie": "Odtwórz film",
   "Play now": "Odtwórz teraz",
   "Play on": "Odtwórz na",
-  "Play or pause": "Odtwórz lub wstrzymaj",
   "Play to where the ad starts and add it, then play to the end and tap Now. You can also type the times. Add more than one if there are several.":
     "Odtwórz film do miejsca, w którym zaczyna się reklama, i dodaj je, a następnie odtwórz do końca reklamy i stuknij Teraz. Możesz też wpisać czasy. Jeśli reklam jest kilka, dodaj więcej niż jedną.",
   "Play tonight": "Odtwórz dziś wieczorem",

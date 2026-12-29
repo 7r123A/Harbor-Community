@@ -32,7 +32,6 @@ const controllers: Record<string, string> = {
   "Move focus": "Mover el foco",
   "No controllers detected. Connect one over USB or Bluetooth.":
     "No se detectaron controles. Conecta uno por USB o Bluetooth.",
-  "Play or pause": "Reproducir o pausar",
   "Previous or next episode": "Episodio anterior o siguiente",
   "Repeat speed": "Velocidad de repetición",
   "Seek back or forward": "Retroceder o avanzar",

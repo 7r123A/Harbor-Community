@@ -487,7 +487,6 @@ const catalog06: Record<string, string> = {
   "Play movie": "Riproduci film",
   "Play now": "Riproduci ora",
   "Play on": "Riproduci su",
-  "Play or pause": "Riproduci o metti in pausa",
   "Play to where the ad starts and add it, then play to the end and tap Now. You can also type the times. Add more than one if there are several.":
     "Riproduci fino all'inizio della pubblicità e aggiungi il punto, poi prosegui fino alla fine e tocca Ora. Puoi anche inserire gli orari. Se ci sono più pubblicità, aggiungile tutte.",
   "Play tonight": "Da vedere stasera",

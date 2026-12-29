@@ -440,6 +440,17 @@ export function bpSettingsControls(
     },
     {
       kind: "options",
+      id: "confirmButton",
+      label: t("Confirm button"),
+      value: s.controllerConfirm,
+      options: [
+        { value: "auto", label: t("Automatic") },
+        { value: "south", label: t("Bottom") },
+        { value: "east", label: t("Right") },
+      ],
+    },
+    {
+      kind: "options",
       id: "autoStart",
       label: t("Open in Big Picture"),
       value: boolValue(s.bigPictureAutoStart),

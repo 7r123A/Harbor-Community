@@ -978,8 +978,13 @@ const uiFallback: Record<string, string> = {
     "How strongly the buffered part stands out against the rest of the bar.",
   "How subtitles are drawn over the picture. The still below updates as you change anything, so you can judge the size and the contrast before you start a film.":
     "How subtitles are drawn over the picture. The still below updates as you change anything, so you can judge the size and the contrast before you start a film.",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.",
+  "Confirm button": "Confirm button",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.",
+  "Jump to the top bar": "Jump to the top bar",
+  "Play or pause, hold to speed up": "Play or pause, hold to speed up",
   "How the navigation icons behave.": "How the navigation icons behave.",
   "How thick the timeline sits at the bottom of the player.":
     "How thick the timeline sits at the bottom of the player.",

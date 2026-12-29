@@ -15,6 +15,7 @@ import {
   screensaverThumbnailSrc,
 } from "../src/lib/screensaver/media.ts";
 import * as controllerCursor from "../src/lib/gamepad/cursor.ts";
+import * as controllerLayout from "../src/lib/gamepad/layout.ts";
 import * as monitors from "../src/lib/monitors.ts";
 import * as relayVersion from "../src/lib/together/relay-version.ts";
 
@@ -57,6 +58,7 @@ function fixture(android: "phone" | "tv" | "dual" | null = null) {
     },
     "@/lib/player/buffer-profile": { sanitizeBufferSize: identity },
     "@/lib/gamepad/cursor": controllerCursor,
+    "@/lib/gamepad/layout": controllerLayout,
     "@/lib/monitors": monitors,
     "@/lib/together/relay-version": relayVersion,
     "@/lib/iptv/playlists-store": {
@@ -393,6 +395,19 @@ test("poster selection respects language, original, votes, and stable ties on ev
   assert.equal(f.images.preferredImagePath(options, "ja"), "english");
   assert.equal(f.images.preferredImagePath([], "ja"), undefined);
   assert.equal(options[0].file_path, "low");
+});
+
+test("the controller's confirm button is kept, and picked by the pad until it is chosen", () => {
+  const f = fixture();
+  assert.equal(f.settings.loadStoredSettings().controllerConfirm, "auto");
+  for (const [stored, loaded] of [
+    ["east", "east"],
+    ["south", "south"],
+    ["north", "auto"],
+  ]) {
+    f.data.set("harbor.settings", f.complete({ controllerConfirm: stored }));
+    assert.equal(f.settings.loadStoredSettings().controllerConfirm, loaded);
+  }
 });
 
 test("dual-mode TV starts in Big Picture with Android HDR and respects Standard on restart", () => {

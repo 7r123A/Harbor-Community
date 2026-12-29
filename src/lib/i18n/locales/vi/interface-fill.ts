@@ -2467,8 +2467,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "Giới hạn số nhãn điểm trên mỗi áp phích. Các nhãn thừa ở cuối sẽ bị ẩn. Bạn đang bật {n} nhãn.",
   "Saturation and brightness": "Độ bão hòa và độ sáng",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "Chức năng của từng nút trong mỗi ngữ cảnh. Biểu tượng Xbox đứng trước, PlayStation đứng sau. Bố cục cố định, không thể thay đổi.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "Chức năng của từng nút. Tay cầm đang kết nối hiển thị nút của chính nó, nếu không thì Xbox trước rồi đến PlayStation.",
+  "Confirm button": "Nút xác nhận",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "Nút dùng để chọn. Nút còn lại để quay lại. Tự động dùng nút A bên phải trên tay cầm Nintendo và nút dưới trên mọi tay cầm khác.",
+  "Jump to the top bar": "Chuyển đến thanh trên cùng",
+  "Play or pause, hold to speed up": "Phát hoặc tạm dừng, giữ để tăng tốc",
   "Press Esc to stop.": "Nhấn Esc để dừng.",
   "On the pad, hold {button} to stop.": "Trên tay cầm, nhấn giữ {button} để dừng.",
   "Show cursor": "Hiện con trỏ",

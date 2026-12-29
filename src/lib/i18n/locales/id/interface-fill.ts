@@ -2479,8 +2479,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "Batasi jumlah label skor pada poster. Label berlebih di bagian akhir tidak ditampilkan. Saat ini {n} label aktif.",
   "Saturation and brightness": "Saturasi dan kecerahan",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "Fungsi tombol dalam tiap konteks. Ikon Xbox ditampilkan lebih dulu, disusul PlayStation. Tata letaknya tetap dan tidak bisa diubah.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "Fungsi setiap tombol. Kontroler yang terhubung menampilkan tombolnya sendiri, jika tidak ada maka Xbox lebih dulu lalu PlayStation.",
+  "Confirm button": "Tombol konfirmasi",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "Tombol untuk memilih. Tombol yang lain untuk kembali. Otomatis memakai A di sebelah kanan pada kontroler Nintendo dan tombol bawah pada yang lain.",
+  "Jump to the top bar": "Lompat ke bilah atas",
+  "Play or pause, hold to speed up": "Putar atau jeda, tahan untuk mempercepat",
   "Press Esc to stop.": "Tekan Esc untuk berhenti.",
   "On the pad, hold {button} to stop.": "Tahan {button} di kontroler untuk berhenti.",
   "Show cursor": "Tampilkan kursor",

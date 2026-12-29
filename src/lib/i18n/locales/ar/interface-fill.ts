@@ -1989,8 +1989,13 @@ export default {
   "Caps how many score chips a poster shows. Extras drop off the end of the chip. You have {n} turned on.":
     "يحدّد عدد شارات التقييم التي تظهر على الملصق. تُحذف الشارات الزائدة من النهاية. عدد الشارات المفعّلة: {n}.",
   "Saturation and brightness": "التشبّع والسطوع",
-  "How the buttons map in each context. Xbox glyphs are listed first, PlayStation second. The layout is fixed and cannot be changed.":
-    "وظائف الأزرار في كل سياق. تظهر رموز Xbox أولًا ثم PlayStation. التخطيط ثابت ولا يمكن تغييره.",
+  "What each button does. A connected controller shows its own buttons, otherwise Xbox comes first and PlayStation second.":
+    "وظيفة كل زر. تظهر أزرار وحدة التحكم المتصلة نفسها، وإلا فأزرار Xbox أولًا ثم PlayStation.",
+  "Confirm button": "زر التأكيد",
+  "The button that selects. The other one goes back. Automatic picks A on the right for Nintendo controllers and the bottom button for all others.":
+    "الزر الذي يحدد، والآخر يرجع. الوضع التلقائي يختار زر A على اليمين لوحدات تحكم Nintendo والزر السفلي لغيرها.",
+  "Jump to the top bar": "الانتقال إلى الشريط العلوي",
+  "Play or pause, hold to speed up": "تشغيل أو إيقاف مؤقت، مع الضغط المطوّل للتسريع",
   "Press Esc to stop.": "اضغط على Esc للإيقاف.",
   "On the pad, hold {button} to stop.": "اضغط مطوّلًا على {button} في وحدة التحكم للإيقاف.",
   "Show cursor": "إظهار المؤشر",

@@ -1,5 +1,6 @@
 import "./_localstorage-stub.ts";
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
@@ -199,6 +200,46 @@ test("a browser asks the server itself", async (t) => {
       ),
   );
   await assert.rejects(web.fetchFromServer(`${SERVER}/settings`, {}, 20), /aborted/);
+});
+
+test("a browser that asks for stats all film long does not pile up listeners", async (t) => {
+  const { __TAURI_INTERNALS__: internals } = dom.window as unknown as Record<string, unknown>;
+  Reflect.deleteProperty(dom.window, "__TAURI_INTERNALS__");
+  t.after(() => Object.assign(dom.window, { __TAURI_INTERNALS__: internals }));
+  t.mock.method(globalThis, "fetch", async () => new Response("{}"));
+  const web = await import("../src/lib/stremio-server.ts?web-listeners");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const film = new AbortController();
+  for (let i = 0; i < 20; i += 1) {
+    await web.fetchFromServer(`${SERVER}/stats.json`, { signal: film.signal }, 5_000);
+    t.mock.timers.tick(2_000);
+  }
+  assert.ok(getEventListeners(film.signal, "abort").length <= 3);
+});
+
+test("a server used exclusively gets time to wake up", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const settings = localStorage.getItem("harbor.settings")!;
+  t.after(() => localStorage.setItem("harbor.settings", settings));
+  const timer = t.mock.method(dom.window, "setTimeout", globalThis.setTimeout);
+  const wake = async (remoteStreamServerStrict: boolean) => {
+    localStorage.setItem(
+      "harbor.settings",
+      JSON.stringify({ remoteStreamServerUrl: SERVER, remoteStreamServerStrict }),
+    );
+    let asked = 0;
+    reply = () => (++asked < 4 ? { status: 503, body: {} } : { status: 200, body: SETTINGS });
+    let ready: boolean | null = null;
+    void server.awaitRemoteServerReady(5_000).then((ok) => (ready = ok));
+    for (let i = 0; i < 40 && ready === null; i += 1) {
+      await new Promise((resolve) => setImmediate(resolve));
+      t.mock.timers.tick(250);
+    }
+    return { ready, asked };
+  };
+  assert.deepEqual(await wake(true), { ready: true, asked: 4 });
+  assert.deepEqual(await wake(false), { ready: false, asked: 1 }, "this device takes over");
+  timer.mock.restore();
 });
 
 async function settingsPageText(): Promise<string> {

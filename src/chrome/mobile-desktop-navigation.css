@@ -1442,6 +1442,53 @@ html[data-harbor-phone-nav] .music-dock-control-tip {
   padding: 0;
 }
 
+/* One card per group: closed it is a single row, open it also holds its pages. */
+[data-mobile-settings="index"] .mobile-settings-group {
+  overflow: hidden;
+  border: 1px solid var(--color-edge-soft);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--color-canvas), var(--color-raised) 55%);
+}
+
+[data-mobile-settings="index"] .mobile-settings-group + .mobile-settings-group {
+  margin-block-start: 8px;
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-rail-category {
+  inline-size: 100%;
+  min-block-size: 60px;
+  gap: 14px;
+  padding: 9px 16px;
+  border-radius: 0;
+  color: var(--color-ink);
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-category-pages {
+  border: 0;
+  border-block-start: 1px solid var(--color-edge-soft);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-category-pages[hidden] {
+  display: none;
+}
+
+[data-mobile-settings="index"] .mobile-settings-group .hset-rail-row {
+  padding-inline: 16px;
+}
+
+[data-mobile-settings="index"] .mobile-settings-inside {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
 [data-mobile-settings="index"] .hset-rail-row {
   min-block-size: 52px;
   margin: 0;

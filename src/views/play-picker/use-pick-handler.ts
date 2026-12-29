@@ -41,14 +41,14 @@ import {
   markPlaybackTrace,
 } from "@/lib/perf/playback-trace";
 import { registerStreamProxy, unregisterStreamProxy } from "@/lib/stream-proxy";
-import { opensPage } from "@/lib/streams/opens-page";
+import { openPage, opensPage } from "@/lib/streams/opens-page";
 import type { ScoredStream } from "@/lib/streams/types";
 import type { PlayInvite } from "@/lib/together/protocol";
 import { buildPlayInvite } from "@/lib/together/build-invite";
 import { type PlayEpisode, type PlayerSrc } from "@/lib/view";
 import { parseKitsuId } from "@/lib/providers/kitsu";
 import { splitFranchiseDisplaySeason } from "@/lib/streams/anime-identity-core";
-import { openInAppBrowser, openUrl } from "@/lib/window";
+import { openInAppBrowser } from "@/lib/window";
 import { enqueueDownload } from "@/lib/download/downloads-store";
 import { downloadSeasonFromPack } from "@/lib/download/season-download";
 import { isDownloadableSeasonPack } from "@/lib/download/season-pack";
@@ -586,7 +586,7 @@ export function usePickHandler({
     abortResolve();
     autoPickRef.current = auto;
     if (opensPage(stream)) {
-      openUrl(stream.externalUrl);
+      if (!openPage(stream.externalUrl)) setResolveError(playError("link-not-opened"));
       return;
     }
     if (streamMode === "p2p" && committed && stream.infoHash && engineP2pEligible(stream)) {

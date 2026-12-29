@@ -1,6 +1,7 @@
 import { assertSafeUrl } from "@/lib/manga/plugins/host-http";
 import { sameSiteHost } from "@/lib/same-site-host";
 import { infoHashFromSources, parseMagnet } from "@/lib/torrent/magnet";
+import { linkedTitle } from "../opens-page";
 import type { Stream, StreamSubtitle } from "../types";
 import type { BridgeLinkSet } from "./extension/bridge";
 import type { PluginStream, StreamPluginRequest } from "./types";
@@ -46,6 +47,11 @@ function safeHttp(url: unknown): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function titleLink(url: unknown): string | undefined {
+  const s = clean(url, 4000);
+  return s && linkedTitle(s) ? s : undefined;
 }
 
 function hostOf(url: string): string {
@@ -196,7 +202,7 @@ function oneStream(item: unknown, ctx: AdapterContext): Stream | null {
   const sources = [...listed, ...magnetSources].slice(0, 40);
   if (!infoHash && sources.length) infoHash = infoHashFromSources(sources) ?? undefined;
   if (infoHash && !sources.some((s) => s.startsWith("dht:"))) sources.push(`dht:${infoHash}`);
-  const externalUrl = safeHttp(o.externalUrl);
+  const externalUrl = safeHttp(o.externalUrl) ?? titleLink(o.externalUrl);
   const ytId = clean(o.ytId, 20);
   if (!url && !infoHash && !externalUrl && !ytId) return null;
   if (url && infoHash) url = undefined;

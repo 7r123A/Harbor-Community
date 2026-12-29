@@ -8,6 +8,7 @@ const SLOT_LIMITS: Record<PlayerSlot, number> = {
   "bottom-left": 5,
   "bottom-center": 7,
   "bottom-right": 10,
+  tools: 24,
 };
 
 export const SLOTS: PlayerSlot[] = [
@@ -20,6 +21,11 @@ export const SLOTS: PlayerSlot[] = [
   "seek-trailing",
 ];
 
+/** Only the phone player has the tools panel. */
+export function slotsFor(config: PlayerChromeConfig): PlayerSlot[] {
+  return config.phoneLayout ? [...SLOTS, "tools"] : SLOTS;
+}
+
 export const SLOT_LABEL: Record<PlayerSlot, string> = {
   "top-left": "Top · left",
   "top-right": "Top · right",
@@ -28,6 +34,7 @@ export const SLOT_LABEL: Record<PlayerSlot, string> = {
   "bottom-left": "Bottom · left",
   "bottom-center": "Bottom · center",
   "bottom-right": "Bottom · right",
+  tools: "playerTools.title",
 };
 
 export function slotLimit(slot: PlayerSlot): number {

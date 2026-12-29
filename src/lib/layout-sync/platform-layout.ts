@@ -7,6 +7,7 @@ import { loadPageRows, savePageRows, type PageRowCustomization } from "@/lib/pag
 import { notifyPlayerChromeChanged, type ThemeId } from "@/lib/player-chrome";
 import {
   getActiveProfile,
+  portableConfig,
   sanitizeConfig,
   updateActiveProfileConfig,
 } from "@/lib/player-chrome-profiles";
@@ -26,7 +27,7 @@ function same(a: unknown, b: unknown): boolean {
 
 /** Custom button pictures are large image files, so they stay on the device. */
 function withoutIcons(config: unknown, theme: ThemeId): object {
-  const { customIcons: _icons, ...rest } = sanitizeConfig(config, theme);
+  const { customIcons: _icons, ...rest } = portableConfig(sanitizeConfig(config, theme));
   return rest;
 }
 

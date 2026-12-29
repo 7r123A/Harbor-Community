@@ -60,7 +60,10 @@ export type LanTrustAck = {
 export type LanTrustServerFrame = LanTrustHello | LanTrustAck;
 
 export type PairBegin = { ok: true; expiresAt: number; len: number } | { ok: false; code: string };
-export type PairFinish = { ok: true; peer: PairedHarbor } | { ok: false; code: string };
+/** `limited` when a full pairing was replaced by one for streaming only. */
+export type PairFinish =
+  | { ok: true; peer: PairedHarbor; limited?: true }
+  | { ok: false; code: string };
 
 const paired = new Map<string, PairedHarbor>();
 const listeners = new Set<() => void>();
@@ -321,13 +324,10 @@ export class LanPairSession {
       );
       if (!ack.ok) return { ok: false, code: ack.code || "refused" };
       const claimed = typeof ack.peer?.id === "string" ? ack.peer.id : "";
-      if (
-        this.target.id
-          ? claimed && claimed !== this.target.id
-          : !claimed ||
-            claimed.length > 128 ||
-            (pairedHarbor(claimed) && pairedHarbor(claimed)?.host !== this.target.host)
-      )
+      const saved = pairedHarbor(claimed);
+      // A known device at another address has moved: the person typed that address and the code on
+      // its screen. A device from the scan must still be the one that was picked.
+      if (this.target.id ? claimed && claimed !== this.target.id : !claimed || claimed.length > 128)
         return { ok: false, code: "mismatch" };
       const token = pairTokenFromAck(ack, proposed);
       if (!validToken(token)) return { ok: false, code: "refused" };
@@ -346,7 +346,9 @@ export class LanPairSession {
       if (record.platform === "webos")
         await hostTrustStore().remember({ ...record, id: record.peerId }, token, record.pairedAt);
       else rememberPairing(record);
-      return { ok: true, peer: record };
+      // The other side only says who it is once the code is right, so this cannot be asked before.
+      const limited = this.streamingOnly && !!saved && !saved.streamingOnly;
+      return { ok: true, peer: record, ...(limited ? { limited: true } : {}) };
     } catch (thrown) {
       return { ok: false, code: typeof thrown === "string" ? thrown : "refused" };
     }

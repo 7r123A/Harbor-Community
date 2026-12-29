@@ -9,6 +9,7 @@ import android.media.session.MediaSession
 import android.os.Handler
 import android.os.ParcelFileDescriptor
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Base64
@@ -37,6 +38,16 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
     private lateinit var web: WebView
     private val captures = PhoneCaptures(host)
     private val presence = PhoneDiscord(host)
+    // Many phones drop multicast on Wi-Fi without this, so other devices could not find an open Harbor.
+    // HarborBackgroundService holds its own lock, but only runs when notifications are allowed.
+    private val multicast by lazy {
+        host.applicationContext.getSystemService(WifiManager::class.java)
+            ?.createMulticastLock("Harbor:open")?.apply { setReferenceCounted(false) }
+    }
+
+    private fun findable(open: Boolean) {
+        runCatching { if (open) multicast?.acquire() else multicast?.release() }
+    }
 
     @Command
     fun moonshine(invoke: Invoke) = PhoneMoonshine.run(host, invoke)
@@ -74,6 +85,11 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
                     }
                     "log" -> {
                         invoke.resolve(JSObject().apply { put("text", PhoneLog.read()) })
+                        return@runOnUiThread
+                    }
+                    "link" -> {
+                        invoke.resolve(JSObject().apply { put("urls", org.json.JSONArray(links.toList())) })
+                        links.clear()
                         return@runOnUiThread
                     }
                     "abi" -> {
@@ -154,8 +170,26 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
         file.absolutePath
     }
 
+    /** The links that opened Harbor, until the page asks for them. More than one can come while it still loads. */
+    private val links = ArrayDeque<String>()
+
+    private fun keepLink(intent: Intent): Boolean {
+        // Opened again from the recent apps, Android repeats the link of last time.
+        if (intent.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        val url = intent.data?.takeIf { it.scheme == "harbor" || it.scheme == "stremio" } ?: return false
+        links.addLast(url.toString())
+        // Any app can send links, so only the newest are kept.
+        if (links.size > 10) links.removeFirst()
+        return true
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (keepLink(intent)) web.evaluateJavascript("window.dispatchEvent(new Event('harbor:android-link'))", null)
+    }
+
     override fun load(webView: WebView) {
         web = webView
+        findable(true)
         HarborMusicService.onControl = { active?.press(it) }
         // Without these the page cannot ask for the 1920 pixel canvas the TV layout uses.
         webView.settings.useWideViewPort = true
@@ -163,7 +197,11 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
         (host as AppCompatActivity).addOnPictureInPictureModeChangedListener { info ->
             active?.pictureInPicture(info.isInPictureInPictureMode)
             web.visibility = if (info.isInPictureInPictureMode) View.INVISIBLE else View.VISIBLE
-            if (!info.isInPictureInPictureMode) web.requestApplyInsets()
+            if (!info.isInPictureInPictureMode) {
+                web.requestApplyInsets()
+                // Closing the small window pauses nothing again, so the lock has to go here.
+                if (!(host as AppCompatActivity).lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) findable(false)
+            }
         }
         paintBars(Color.rgb(16, 17, 18), false)
         // WebView versions without CSS safe area support draw under Android's buttons.
@@ -179,6 +217,14 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
             insets
         }
         webView.requestApplyInsets()
+        // Both checks are needed, because an old link comes back in two ways. Opened from the recent
+        // apps, the intent has the flag that keepLink looks at. When Android builds the window again
+        // by itself, after ending Harbor or for a changed setting, the first intent comes back without
+        // that flag. Only the saved state, which a real start does not have, tells the two apart.
+        val states = (host as AppCompatActivity).savedStateRegistry
+        if (states.consumeRestoredStateForKey("harbor.link") == null) keepLink(host.intent)
+        states.unregisterSavedStateProvider("harbor.link")
+        states.registerSavedStateProvider("harbor.link") { android.os.Bundle().apply { putBoolean("seen", true) } }
     }
 
     private fun paintBars(color: Int, light: Boolean) {
@@ -281,12 +327,16 @@ class PhonePlayerPlugin(private val host: Activity) : Plugin(host) {
     }
 
     override fun onPause(activity: AppCompatActivity) {
-        if (!activity.isInPictureInPictureMode) active?.background()
+        // A film in the small window is still in use, and so is the remote for it.
+        if (activity.isInPictureInPictureMode) return
+        findable(false)
+        active?.background()
     }
     override fun onResume(activity: AppCompatActivity) {
+        findable(true)
         active?.foreground()
     }
-    override fun onDestroy(activity: AppCompatActivity) { active?.close(); HarborMusicService.stop(); captures.destroy(); presence.destroy() }
+    override fun onDestroy(activity: AppCompatActivity) { findable(false); active?.close(); HarborMusicService.stop(); captures.destroy(); presence.destroy() }
 }
 
 private object PhoneLog : MPVLib.LogObserver {

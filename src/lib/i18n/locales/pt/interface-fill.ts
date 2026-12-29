@@ -1898,6 +1898,7 @@ export default {
     "Cole um link de faixa, álbum, artista ou playlist do Spotify. A reprodução pode se limitar a prévias.",
   "Check the link and try again.": "Confira o link e tente novamente.",
   "Load player": "Carregar player",
+  "Open this link on your phone or computer.": "Abra este link no celular ou no computador.",
   "Could not open link.": "Não foi possível abrir o link.",
   "music.habit.onRepeat": "Em repetição",
   "music.habit.onRepeat.subtitle": "Os artistas que você sempre volta a ouvir",

@@ -37,6 +37,12 @@ const androidConnect: Record<string, string> = {
   "devices.pairFromComputer":
     "テレビでの入力を省くには、パソコンで「お使いのデバイス」を開き、「端末をペアリング」からこのテレビを選んでください。",
   "devices.needConnect": "設定で「ほかの端末と接続」をオンにしてから、もう一度お試しください。",
+  "devices.turnOnThere":
+    "ペアリングするには、その端末の設定で「ほかの端末と接続」をオンにしてください。",
+  "devices.nowStreamingOnly":
+    "{name} はストリーミング専用になりました。再び操作するには、もう一度ペアリングしてください。",
+  "devices.scanHint":
+    "端末が見つかりませんか？ファイアウォールや VPN が原因で表示されないことがあります。代わりに下で IP アドレスを入力してください。",
   "devices.local": "このデバイス",
   "Changing settings on {device}": "{device} の設定を変更中",
   "Return to this device": "このデバイスに戻る",

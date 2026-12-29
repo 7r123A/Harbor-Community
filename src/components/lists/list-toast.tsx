@@ -70,6 +70,7 @@ export function ListToastHost() {
     toast.position === "right" ? "right-4 max-w-[calc(100%-2rem)]" : "left-1/2 -translate-x-1/2";
 
   return createPortal(
+    // Above Big Picture (z-[900]) and under a child's time limit (z-[1000]).
     <div
       role={toast.tone === "error" ? "alert" : "status"}
       style={
@@ -80,7 +81,7 @@ export function ListToastHost() {
                 "calc(1.5rem + var(--harbor-music-dock, 0px) + var(--harbor-viewport-bottom, 0px))",
             }
       }
-      className={`pointer-events-none fixed z-[260] ${placement ?? `bottom-6 animate-popover-in ${defaultPlacement}`}`}
+      className={`pointer-events-none fixed z-[950] ${placement ?? `bottom-6 animate-popover-in ${defaultPlacement}`}`}
     >
       <div
         className={`pointer-events-auto flex items-center gap-2.5 rounded-full border border-edge-soft bg-elevated/95 py-1.5 ps-1.5 pe-4 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.7)] backdrop-blur-md ${placement ? "max-w-[calc(100vw-3rem)] animate-popover-in" : ""}`}

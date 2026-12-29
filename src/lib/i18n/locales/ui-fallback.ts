@@ -6,6 +6,7 @@ const uiFallback: Record<string, string> = {
   Connect: "Connect",
   "Could not load music. Try searching or reconnecting.":
     "Could not load music. Try searching or reconnecting.",
+  "Open this link on your phone or computer.": "Open this link on your phone or computer.",
   "Could not open link.": "Could not open link.",
   Disconnect: "Disconnect",
   Link: "Link",

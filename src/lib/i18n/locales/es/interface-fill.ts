@@ -1932,6 +1932,7 @@ export default {
     "Pega un enlace de Spotify a una canción, álbum, artista o lista de reproducción. Es posible que solo puedas escuchar fragmentos.",
   "Check the link and try again.": "Revisa el enlace e inténtalo de nuevo.",
   "Load player": "Cargar reproductor",
+  "Open this link on your phone or computer.": "Abre este enlace en tu teléfono u ordenador.",
   "Could not open link.": "No se pudo abrir el enlace.",
   "music.habit.onRepeat": "En bucle",
   "music.habit.onRepeat.subtitle": "Los artistas que siempre vuelves a escuchar",

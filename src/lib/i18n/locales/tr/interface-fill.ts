@@ -2002,6 +2002,8 @@ export default {
     "Spotify parça, albüm, sanatçı veya oynatma listesi bağlantısı yapıştırın. Oynatma önizlemelerle sınırlı olabilir.",
   "Check the link and try again.": "Bağlantıyı kontrol edip tekrar deneyin.",
   "Load player": "Oynatıcıyı yükle",
+  "Open this link on your phone or computer.":
+    "Bu bağlantıyı telefonunuzda veya bilgisayarınızda açın.",
   "Could not open link.": "Bağlantı açılamadı.",
   "music.habit.onRepeat": "Tekrar tekrar",
   "music.habit.onRepeat.subtitle": "Dönüp dolaşıp dinlediğiniz sanatçılar",

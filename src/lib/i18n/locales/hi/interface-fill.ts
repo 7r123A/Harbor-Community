@@ -1940,6 +1940,7 @@ export default {
     "Spotify ट्रैक, एल्बम, कलाकार या प्लेलिस्ट का लिंक पेस्ट करें। हो सकता है कि सिर्फ़ प्रीव्यू चले।",
   "Check the link and try again.": "लिंक जाँचकर फिर कोशिश करें।",
   "Load player": "प्लेयर लोड करें",
+  "Open this link on your phone or computer.": "यह लिंक अपने फ़ोन या कंप्यूटर पर खोलें।",
   "Could not open link.": "लिंक नहीं खुल सका।",
   "music.habit.onRepeat": "बार-बार सुने गए",
   "music.habit.onRepeat.subtitle": "जिन कलाकारों को आप बार-बार सुनते हैं",

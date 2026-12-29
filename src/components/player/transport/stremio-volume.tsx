@@ -22,6 +22,7 @@ export function StremioVolume({
   capabilities,
   style = "slider",
   compact = false,
+  detached = false,
   active = true,
   onOpenChange,
 }: {
@@ -31,6 +32,8 @@ export function StremioVolume({
   capabilities: PlayerCapabilities;
   style?: VolumeStyle;
   compact?: boolean;
+  /** The slider stands on its own, for a button inside a panel that closes. */
+  detached?: boolean;
   active?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -228,7 +231,8 @@ export function StremioVolume({
       )}
       <div
         aria-hidden={!showPopup}
-        className={`absolute bottom-full left-1/2 z-10 flex origin-bottom -translate-x-1/2 flex-col items-center border border-white/12 bg-black/85 ${phone ? "rounded-[24px] px-1 pt-3 pb-1" : "rounded-xl px-3 py-4"} shadow-[0_18px_50px_rgba(0,0,0,0.7)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out ${
+        data-tool-popup={detached ? "" : undefined}
+        className={`${detached ? "fixed end-6 bottom-[min(150px,18dvh)]" : "absolute bottom-full left-1/2 -translate-x-1/2"} z-10 flex origin-bottom flex-col items-center border border-white/12 bg-black/85 ${phone ? "rounded-[24px] px-1 pt-3 pb-1" : "rounded-xl px-3 py-4"} shadow-[0_18px_50px_rgba(0,0,0,0.7)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out ${
           showPopup ? "scale-100 opacity-100" : "pointer-events-none scale-90 opacity-0"
         }`}
       >

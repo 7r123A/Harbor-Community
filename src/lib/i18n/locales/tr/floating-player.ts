@@ -11,4 +11,13 @@ export default {
   "floatingPlayer.playbackSpeed": "Oynatma hızı",
   "floatingPlayer.playerError": "Oynatma güncellenemedi. Kontrolü yeniden deneyin.",
   "floatingPlayer.chooseChapter": "Bölüm seç",
+  "playerTools.title": "Oynatıcı araçları",
+  "playerTools.hint": "Çubuğa sabitlemek için basılı tut",
+  "playerTools.full": "Çubuk dolu, önce birini kaldır",
+  "playerTools.editHint": "Sabitlemek veya kaldırmak için dokun",
+  "playerTools.cast": "Yansıt",
+  "playerTools.clip": "Klip kaydet",
+  "playerTools.mini": "Mini oynatıcı",
+  "playerTools.links": "Yayın bağlantıları",
+  "playerTools.draw": "Çiz",
 };

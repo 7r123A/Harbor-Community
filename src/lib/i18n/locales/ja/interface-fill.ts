@@ -1897,6 +1897,8 @@ export default {
     "Spotifyの曲、アルバム、アーティスト、プレイリストのリンクを貼り付けてください。試聴のみの場合があります。",
   "Check the link and try again.": "リンクを確認してもう一度お試しください。",
   "Load player": "プレーヤーを読み込む",
+  "Open this link on your phone or computer.":
+    "このリンクはスマートフォンかパソコンで開いてください。",
   "Could not open link.": "リンクを開けませんでした。",
   "music.habit.onRepeat": "何度も聴いている曲",
   "music.habit.onRepeat.subtitle": "ついまた聴きたくなるアーティスト",

@@ -62,6 +62,7 @@ export function usePlayerHotkeys(params: {
   onAnime4kOff?: () => void;
   onReloadSource?: () => void;
   onRestartServer?: () => void;
+  maxVolume: () => number;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   onOsd?: (feedback: ActionFeedback) => void;
   onSpeedFeedback?: (rate: number) => void;
@@ -109,6 +110,7 @@ export function usePlayerHotkeys(params: {
     onAnime4kOff,
     onReloadSource,
     onRestartServer,
+    maxVolume,
     onVolumeFeedback,
     onOsd,
     onSpeedFeedback,
@@ -136,6 +138,7 @@ export function usePlayerHotkeys(params: {
   const { holdSpeedActive, subtitleOffsetSec } = useKeyboardShortcuts({
     bridgeRef,
     snap,
+    maxVolume,
     drawMode,
     setDrawMode,
     closePlayer,

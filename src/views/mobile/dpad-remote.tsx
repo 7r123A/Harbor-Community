@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Monitor, Volume2, VolumeX } from "lucide-react";
 import type { RemoteNavKey, RemoteSnapshot } from "@/lib/remote/protocol";
-import { steppedVolume } from "@/lib/remote/volume-step";
+import { useVolumeSteps } from "@/lib/remote/volume-step";
 import { SERVICES } from "@/lib/providers/streaming";
 import type { StreamingService } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
@@ -65,10 +65,9 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
   const t = useT();
   const { sendCommand, snapshot, connected } = useMobileRemote();
   const nav = (key: RemoteNavKey) => sendCommand({ action: "nav", key });
-  const stepVolume = (step: number) => {
-    const volume = steppedVolume(snapshot, step);
-    if (volume !== null) sendCommand({ action: "setVolume", volume });
-  };
+  const stepVolume = useVolumeSteps(snapshot, sendCommand);
+  // The volume of a cast device cannot be reached from here.
+  const casting = snapshot.target.kind === "cast";
   const playing = snapshot.playing && !snapshot.idle;
   const watching = !!snapshot.mediaId && !snapshot.idle;
   const pagerRef = useRef<HTMLDivElement>(null);
@@ -368,11 +367,12 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
 
         <Pane>
           <div className="flex w-full justify-around">
-            <Circle label={t("Volume down")} onPress={() => stepVolume(-0.1)}>
+            <Circle label={t("Volume down")} disabled={casting} onPress={() => stepVolume(-0.1)}>
               <VolumeX size={26} strokeWidth={2.2} />
             </Circle>
             <Circle
               label={t("Mute")}
+              disabled={casting}
               onPress={() => sendCommand({ action: "setMuted", muted: !snapshot.muted })}
             >
               {snapshot.muted ? (
@@ -381,7 +381,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
                 <Volume2 size={26} strokeWidth={2.2} />
               )}
             </Circle>
-            <Circle label={t("Volume up")} onPress={() => stepVolume(0.1)}>
+            <Circle label={t("Volume up")} disabled={casting} onPress={() => stepVolume(0.1)}>
               <Volume2 size={26} strokeWidth={2.2} />
             </Circle>
           </div>
@@ -526,11 +526,13 @@ function Circle({
   label,
   onPress,
   big,
+  disabled,
   children,
 }: {
   label: string;
   onPress: () => void;
   big?: boolean;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -538,7 +540,8 @@ function Circle({
       type="button"
       aria-label={label}
       onClick={onPress}
-      className={`flex items-center justify-center rounded-full transition-transform duration-100 active:scale-90 ${
+      disabled={disabled}
+      className={`flex items-center justify-center rounded-full transition-transform duration-100 active:scale-90 disabled:opacity-40 disabled:active:scale-100 ${
         big
           ? "h-[64px] w-[64px] bg-accent text-canvas shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55)]"
           : "h-[54px] w-[54px] bg-elevated/60 text-ink ring-1 ring-edge-soft/50"

@@ -211,6 +211,8 @@ function eventToMpvKey(e: KeyboardEvent): string {
 export function useKeyboardShortcuts(params: {
   bridgeRef: RefObject<PlayerBridge | null>;
   snap: PlayerSnapshot;
+  /** Above 1 when this player may boost. */
+  maxVolume: () => number;
   drawMode: boolean;
   setDrawMode: (v: boolean) => void;
   closePlayer: () => void;
@@ -270,6 +272,7 @@ export function useKeyboardShortcuts(params: {
   const {
     bridgeRef,
     snap,
+    maxVolume,
     drawMode,
     setDrawMode,
     closePlayer,
@@ -756,11 +759,7 @@ export function useKeyboardShortcuts(params: {
       if (matchOrShifted("playerVolumeUp")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.5 : 0.05;
-        const max =
-          bridgeRef.current?.capabilities().engine === "mpv"
-            ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2))
-            : 1;
-        const next = Math.min(max, Math.max(0, snap.volume + step));
+        const next = Math.min(maxVolume(), Math.max(0, snap.volume + step));
         bridgeRef.current?.setVolume(next);
         bridgeRef.current?.setMuted(false);
         writePlayerVolume({ volume: next, muted: false });
@@ -771,11 +770,7 @@ export function useKeyboardShortcuts(params: {
       if (matchOrShifted("playerVolumeDown")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.5 : 0.05;
-        const max =
-          bridgeRef.current?.capabilities().engine === "mpv"
-            ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2))
-            : 1;
-        const next = Math.min(max, Math.max(0, snap.volume - step));
+        const next = Math.min(maxVolume(), Math.max(0, snap.volume - step));
         bridgeRef.current?.setVolume(next);
         bridgeRef.current?.setMuted(false);
         writePlayerVolume({ volume: next, muted: false });
@@ -1147,6 +1142,7 @@ export function useKeyboardShortcuts(params: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     closePlayer,
+    maxVolume,
     returnToPreview,
     togglePip,
     drawMode,

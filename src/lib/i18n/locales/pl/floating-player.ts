@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Zapisano dla tego tytułu: {speed}",
   "player.noAudioDetected":
     "Nie wykryto dźwięku. Film może być niemy lub używać nieobsługiwanego formatu audio.",
   "player.mayNotPlay":

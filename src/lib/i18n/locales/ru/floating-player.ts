@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Сохранено для этого названия: {speed}",
   "player.noAudioDetected":
     "Звук не обнаружен. Возможно, видео без звука или формат аудио не поддерживается.",
   "player.mayNotPlay":

@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "속도 낮추기/높이기 단축키를 한 번 누를 때 바뀌는 속도입니다.",
   "Slow speed": "느린 속도",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "느린 속도 전환 단축키가 보통 속도에서 바꾸는 속도입니다.",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "느린 속도 전환 단축키가 현재 속도에서 바꾸는 속도입니다.",
   "Toggle slow speed": "느린 속도 전환",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "보통 속도와 동작에서 정한 느린 속도(기본 0.5x) 사이를 전환합니다.",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "현재 속도와 동작에서 정한 느린 속도(기본 0.5x) 사이를 전환합니다.",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "동작에서 정한 속도 단계만큼 재생을 느리게 합니다(기본 0.25x).",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

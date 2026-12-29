@@ -587,6 +587,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
           onRate={ctx.onRate}
           sleep={ctx.sleep}
           onOpenChange={ctx.setSpeedMenuOpen}
+          metaId={ctx.meta?.id}
           iconUrl={iconUrl}
         />
       );

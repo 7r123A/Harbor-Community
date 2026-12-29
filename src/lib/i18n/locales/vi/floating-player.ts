@@ -1,4 +1,5 @@
 export default {
+  "player.speedSaved": "Đã lưu cho nội dung này: {speed}",
   "player.noAudioDetected":
     "Không phát hiện âm thanh. Video có thể không có tiếng hoặc dùng định dạng âm thanh không được hỗ trợ.",
   "player.mayNotPlay": "Thiết bị này có thể không phát được luồng này. Hãy thử luồng khác.",

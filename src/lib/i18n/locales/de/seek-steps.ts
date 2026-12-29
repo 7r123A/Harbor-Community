@@ -13,11 +13,11 @@ const seekSteps: Record<string, string> = {
   "How much the Speed down and Speed up shortcuts change the speed per press.":
     "Wie stark die Kürzel Verlangsamen und Beschleunigen das Tempo pro Druck ändern.",
   "Slow speed": "Langsames Tempo",
-  "The speed the Toggle slow speed shortcut switches to from normal speed.":
-    "Das Tempo, zu dem das Kürzel Langsames Tempo umschalten von normalem Tempo wechselt.",
+  "The speed the Toggle slow speed shortcut switches to from the current speed.":
+    "Das Tempo, zu dem das Kürzel Langsames Tempo umschalten vom aktuellen Tempo wechselt.",
   "Toggle slow speed": "Langsames Tempo umschalten",
-  "Switch between normal speed and the slow speed set under Behavior (0.5x by default).":
-    "Wechselt zwischen normalem Tempo und dem unter Verhalten festgelegten langsamen Tempo (standardmäßig 0,5x).",
+  "Switch between the current speed and the slow speed set under Behavior (0.5x by default).":
+    "Wechselt zwischen dem aktuellen Tempo und dem unter Verhalten festgelegten langsamen Tempo (standardmäßig 0,5x).",
   "Slow playback by the Speed step set under Behavior (0.25x by default).":
     "Verlangsamt die Wiedergabe um den unter Verhalten festgelegten Tempo-Schritt (standardmäßig 0,25x).",
   "Speed playback up by the Speed step set under Behavior (0.25x by default).":

@@ -1532,6 +1532,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     hasNextEpisode: hasNextEpisodeNow,
     maxVolume: maxVolume(),
     onVolumeFeedback: showVolumeFeedback,
+    onSpeedFeedback: showSpeedFeedback,
   });
 
   const {

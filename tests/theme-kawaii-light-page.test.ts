@@ -3,16 +3,19 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { kawaiiCss } from "../src/lib/theme-kawaii.ts";
 
-// JSDOM knows neither "nth-child(1 of ...)" nor the width of a window. These pages hold nothing that is
-// fixed, so the first and the last child say the same, and the rules for a wide window always count.
+// JSDOM knows neither "nth-child(1 of ...)" nor the width of a window. So the first and the last part that is
+// not fixed get a mark, and the rules for a wide window always count.
 const wide = kawaiiCss
-  .replace(/:nth-child\(1 of :not\(\[class~="fixed"\]\)\)/g, ":first-child")
-  .replace(/:nth-last-child\(1 of :not\(\[class~="fixed"\]\)\)/g, ":last-child")
-  .replace(/@media \(min-width: 1024px\)/g, "@media all");
+  .replaceAll(':nth-child(1 of :not([class~="fixed"]))', "[data-first]")
+  .replaceAll(':nth-last-child(1 of :not([class~="fixed"]))', "[data-last]")
+  .replaceAll("@media (min-width: 1024px)", "@media all");
 
 function frames(page: string) {
   const { window } = new JSDOM(`<style>${wide}</style><div id="root"><main>${page}</main></div>`);
-  return [...window.document.querySelectorAll("main > *")].map((frame) => {
+  const parts = [...window.document.querySelectorAll("main > :not(.fixed)")];
+  parts.at(0)!.setAttribute("data-first", "");
+  parts.at(-1)!.setAttribute("data-last", "");
+  return parts.map((frame) => {
     const style = window.getComputedStyle(frame);
     const [across, down = across] = style.getPropertyValue("overflow").split(" ");
     return { round: style.getPropertyValue("border-end-start-radius"), across, down };
@@ -33,4 +36,9 @@ test("the first part of a longer Kawaii page still cuts off on every side", () =
   assert.deepEqual([first.across, first.down], ["clip", "clip"]);
   assert.notEqual(first.round, "14px");
   assert.equal(last.round, "14px");
+});
+
+test("a floating button beside the frame changes nothing, as on Discover", () => {
+  const [frame] = frames('<div>Discover</div><button class="fixed">Up</button>');
+  assert.deepEqual([frame.across, frame.down], ["clip", "visible"]);
 });

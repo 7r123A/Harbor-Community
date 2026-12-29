@@ -236,7 +236,8 @@ html::before {
 
   /* A page with one part gets round corners at its end. A box that clips both ways is cut along its
      corners, and then the browser keeps a stencil as large as the whole page for every blurred button
-     on it: 84 of them in a full Library. Nothing sticks out below, so sideways is enough. */
+     on it, one for each card. Sideways is enough, but then what hangs out below makes the page longer,
+     and a part whose own background fills the frame has to be round by itself. */
   html:not([data-mpv-embed="1"]):not([data-big-picture="true"]):not([data-player-chrome-mounted]) main:not(.fixed):not([data-live-page]):not(.hset-main) > :nth-child(1 of :not([class~="fixed"])):nth-last-child(1 of :not([class~="fixed"])) {
     overflow: clip visible;
   }

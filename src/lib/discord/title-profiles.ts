@@ -59,7 +59,7 @@ export type DiscordTitleProfile = {
 
 type ProfileDefaults = Omit<DiscordTitleProfile, "id" | "ids" | "name">;
 
-/** What a new profile starts with: the whole card, nothing hidden. */
+/** The whole card, nothing hidden. */
 export const PROFILE_DEFAULTS: ProfileDefaults = {
   hidden: false,
   showWhenPaused: true,
@@ -75,6 +75,39 @@ export const PROFILE_DEFAULTS: ProfileDefaults = {
   language: "app",
   linkSite: "harbor",
 };
+
+type GlobalCard = {
+  discordShowWhenPaused: boolean;
+  discordShowPoster: boolean;
+  discordShowDescription: boolean;
+  discordShowLinkButton: boolean;
+  discordShowEpisodeLinkButton: boolean;
+  discordShowTimestamp: boolean;
+  discordShowWebsiteButton: boolean;
+  discordShowWishlist: boolean;
+  discordLinkSite: DiscordLinkSite;
+};
+
+/** A profile starts from the global choices, so adding a title never reveals more of it. */
+export function newTitleProfile(
+  title: Pick<DiscordTitleProfile, "id" | "ids" | "name" | "poster" | "year" | "type">,
+  global: GlobalCard,
+): DiscordTitleProfile {
+  return {
+    ...PROFILE_DEFAULTS,
+    showWhenPaused: global.discordShowWhenPaused,
+    showPoster: global.discordShowPoster,
+    showDescription: global.discordShowDescription,
+    showLinks: global.discordShowLinkButton || global.discordShowEpisodeLinkButton,
+    showTitleLink: global.discordShowLinkButton,
+    showEpisodeLink: global.discordShowEpisodeLinkButton,
+    showTimestamp: global.discordShowTimestamp,
+    showWebsiteButton: global.discordShowWebsiteButton,
+    showWishlist: global.discordShowWishlist,
+    linkSite: global.discordLinkSite,
+    ...title,
+  };
+}
 
 /** Compared form of a title: ignore case and repeated spaces. */
 export function titleKey(value: string): string {
@@ -108,35 +141,27 @@ function idScheme(id: string): string {
   return id.startsWith("tt") ? "tt" : id.split(":")[0];
 }
 
-const POSTER_FOLDERS = new Set([
-  "poster",
-  "posters",
-  "img",
-  "image",
-  "images",
-  "small",
-  "medium",
-  "large",
-  "original",
-  "w300",
-  "w500",
-  "w780",
-]);
+/** A path segment that only picks a size: "large", "w500", "w600_and_h900_bestv2", "300x450". */
+const SIZE_SEGMENT = /^(?:tiny|small|medium|large|original|[wh]\d+(?:_and_h\d+\w*)?|\d+x\d+)$/;
 
 /**
  * The part of a poster URL that names the artwork, not its size. Two sizes of the same
- * poster give the same key, so a localized title still finds its own entry.
+ * poster give the same key, so a localized title still finds its own entry. The whole path
+ * counts: sites such as Kitsu name every file "large.jpg" and keep the id in a folder.
  */
 export function posterKey(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  const path = url.split(/[?#]/)[0];
-  const parts = path.split("/").filter(Boolean);
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    const segment = parts[i].replace(/\.[a-z0-9]+$/i, "");
-    if (segment.length < 6 || POSTER_FOLDERS.has(segment.toLowerCase())) continue;
-    return segment.toLowerCase();
-  }
-  return undefined;
+  const match = /^https?:\/\/([^/?#]+)\/([^?#]*)(\?[^#]*)?/i.exec(url ?? "");
+  if (!match) return undefined;
+  // media.kitsu.io and media.kitsu.app serve the same files.
+  const site = match[1].toLowerCase().split(".").slice(-2)[0];
+  const parts = match[2]
+    .split("/")
+    .map((part) => part.replace(/\.[a-z0-9]+$/i, ""))
+    .filter((part) => part && !SIZE_SEGMENT.test(part.toLowerCase()));
+  const path = parts.join("/");
+  // A route such as "/poster?id=12" names the artwork in its query.
+  if (!/\d/.test(path) && match[3]) return `${site}/${path}${match[3]}`;
+  return path ? `${site}/${path}` : undefined;
 }
 
 /** An IMDb id inside an image URL, so a poster names its own title. */
@@ -146,48 +171,47 @@ function imdbIdInUrl(url: string | undefined): string | undefined {
   return match ? match[1] : undefined;
 }
 
+/** Every id a card knows its title by: its own and the ones its site links carry. */
+export function cardTitleIds(card: {
+  metaId?: string;
+  imdbUrl?: string;
+  tmdbUrl?: string;
+}): string[] {
+  const imdb = /\/title\/(tt\d+)/.exec(card.imdbUrl ?? "");
+  const tmdb = /\/(movie|tv)\/(\d+)/.exec(card.tmdbUrl ?? "");
+  return [card.metaId, imdb?.[1], tmdb ? `tmdb:${tmdb[1]}:${tmdb[2]}` : undefined].filter(
+    (id): id is string => !!id,
+  );
+}
+
 /**
- * The profile for a title: by meta id first, then by the IMDb id inside the poster,
- * then by its exact name. The poster check catches a localized title whose id differs.
- * A close name is not enough: a profile can reveal what the global settings hide.
+ * The profile for a title: by any of its ids first, then by the IMDb id inside the poster,
+ * then by the poster and its exact name. The poster check catches a localized title whose id
+ * differs. A close name is not enough: a profile can reveal what the global settings hide.
  */
 export function profileFor(
   profiles: readonly DiscordTitleProfile[],
-  id: string | undefined,
+  ids: readonly (string | undefined)[],
   name: string | undefined,
   image?: string,
 ): DiscordTitleProfile | null {
   if (profiles.length === 0) return null;
-  const wantId = baseId(id);
-  if (wantId) {
-    for (const profile of profiles) {
-      if (profileIds(profile).includes(wantId)) return profile;
-    }
+  const wantIds = ids.map(baseId).filter(Boolean);
+  for (const wantId of [...wantIds, baseId(imdbIdInUrl(image))]) {
+    const found = wantId && profiles.find((profile) => profileIds(profile).includes(wantId));
+    if (found) return found;
   }
-  const imageId = baseId(imdbIdInUrl(image));
-  if (imageId) {
-    for (const profile of profiles) {
-      if (profileIds(profile).includes(imageId)) return profile;
-    }
-  }
-  const key = posterKey(image);
-  if (key) {
-    for (const profile of profiles) {
-      if (profile.poster && posterKey(profile.poster) === key) return profile;
-    }
-  }
-  if (!name) return null;
-  const wantName = titleKey(name);
-  if (!wantName) return null;
-  const wantScheme = wantId ? idScheme(wantId) : "";
-  return (
-    profiles.find(
-      (profile) =>
-        titleKey(profile.name) === wantName &&
-        // Two titles can share a name; their ids from one catalogue say they differ.
-        !profileIds(profile).some((known) => idScheme(known) === wantScheme),
-    ) ?? null
+  // Two titles can share a name or a placeholder poster; their ids from one catalogue say
+  // they differ.
+  const wantSchemes = new Set(wantIds.map(idScheme));
+  const others = profiles.filter(
+    (profile) => !profileIds(profile).some((known) => wantSchemes.has(idScheme(known))),
   );
+  const key = posterKey(image);
+  const byPoster = key && others.find((profile) => posterKey(profile.poster) === key);
+  if (byPoster) return byPoster;
+  const wantName = titleKey(name ?? "");
+  return (wantName && others.find((profile) => titleKey(profile.name) === wantName)) || null;
 }
 
 function text(value: unknown): string | undefined {

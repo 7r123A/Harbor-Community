@@ -103,7 +103,7 @@ function metaBrowse(
 ): BrowsePresence {
   const L = rpcText(lang);
   const year = typeof m.releaseInfo === "string" ? m.releaseInfo.slice(0, 4) : undefined;
-  const type = m.type === "series" ? "Series" : m.type === "movie" ? "Movie" : undefined;
+  const type = m.type === "series" ? L.series : m.type === "movie" ? L.movie : undefined;
   const state = [year, type].filter(Boolean).join(" · ") || undefined;
   let largeImage: string | undefined;
   if (m.type === "series" && season != null) {
@@ -169,7 +169,9 @@ function filterBrowse(f: MetaFilter, lang: UiLanguage): BrowsePresence {
   if (f.kind === "year")
     return { details: fill(L.browseTitle, { name: `${f.value} · ${screen}` }) };
   if (f.kind === "runtime")
-    return { details: fill(L.browseTitle, { name: `${f.value} min · ${screen}` }) };
+    return {
+      details: fill(L.browseTitle, { name: `${fill(L.minutes, { n: f.value })} · ${screen}` }),
+    };
   if (f.kind === "country")
     return { details: fill(L.browseTitle, { name: `${f.name} · ${screen}` }), largeText: f.name };
   return { details: fill(L.browseTitle, { name: `${f.name} · ${screen}` }), largeText: f.name };

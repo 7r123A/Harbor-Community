@@ -10,8 +10,8 @@ import { LANGUAGES } from "@/lib/i18n/languages";
 import { searchAnime, searchCinemeta } from "@/lib/search";
 import {
   DISCORD_LINK_SITES,
-  PROFILE_DEFAULTS,
   discordLinkSite,
+  newTitleProfile,
   profileFor,
   type DiscordTitleProfile,
 } from "@/lib/discord/title-profiles";
@@ -75,7 +75,8 @@ function DiscordPresenceRow() {
   const { meta: viewMeta, picker } = useView();
   const onScreen = viewMeta ?? picker?.meta;
   const matchedNow = profile
-    ? profileFor([profile], onScreen?.id, onScreen?.name, onScreen?.poster) === profile
+    ? profileFor([profile], [onScreen?.id, onScreen?.imdb_id], onScreen?.name, onScreen?.poster) ===
+      profile
     : false;
 
   const patchProfile = (patch: Partial<DiscordTitleProfile>) => {
@@ -112,22 +113,13 @@ function DiscordPresenceRow() {
   };
 
   const addTitle = (hit: TitleHit) => {
-    const existing = profiles.find((entry) => entry.id === hit.id || entry.ids.includes(hit.id));
+    const existing = profiles.find((entry) =>
+      hit.ids.some((id) => entry.id === id || entry.ids.includes(id)),
+    );
     if (!existing) {
-      const next: DiscordTitleProfile = {
-        ...PROFILE_DEFAULTS,
-        id: hit.id,
-        ids: hit.ids,
-        name: hit.name,
-        type: hit.type,
-      };
-      if (hit.poster) next.poster = hit.poster;
-      if (hit.year) next.year = hit.year;
-      update({ discordTitleProfiles: [...profiles, next] });
-      setSelected(hit.id);
-      return;
+      update({ discordTitleProfiles: [...profiles, newTitleProfile(hit, settings)] });
     }
-    setSelected(existing.id);
+    setSelected(existing?.id ?? hit.id);
   };
 
   return (
@@ -550,10 +542,14 @@ type TitleHit = {
 
 type HitKind = "all" | TitleHit["type"];
 
-function cinemetaHits(metas: Awaited<ReturnType<typeof searchCinemeta>>): TitleHit[] {
+function cinemetaHits(
+  metas: Awaited<ReturnType<typeof searchCinemeta>>,
+  kind: HitKind,
+): TitleHit[] {
   const out: TitleHit[] = [];
   for (const meta of [...metas.series, ...metas.movies]) {
-    if (!meta.id) continue;
+    const type = meta.type === "movie" ? "movie" : "series";
+    if (!meta.id || (kind !== "all" && kind !== type)) continue;
     const year = typeof meta.releaseInfo === "string" ? meta.releaseInfo.slice(0, 4) : undefined;
     out.push({
       id: meta.id,
@@ -561,7 +557,7 @@ function cinemetaHits(metas: Awaited<ReturnType<typeof searchCinemeta>>): TitleH
       name: meta.name,
       year,
       poster: meta.poster ?? undefined,
-      type: meta.type === "movie" ? "movie" : "series",
+      type,
     });
   }
   return out;
@@ -587,7 +583,7 @@ async function findTitles(query: string, kind: HitKind, signal: AbortSignal): Pr
     [...variants].map(async (variant) => {
       const jobs: Array<Promise<TitleHit[]>> = [];
       if (kind === "all" || kind === "movie" || kind === "series") {
-        jobs.push(searchCinemeta(variant, signal).then(cinemetaHits));
+        jobs.push(searchCinemeta(variant, signal).then((metas) => cinemetaHits(metas, kind)));
       }
       if (kind === "all" || kind === "anime") {
         jobs.push(

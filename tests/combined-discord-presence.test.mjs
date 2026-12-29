@@ -726,6 +726,52 @@ test("private reader clears RPC immediately and prevents every fallback until ex
   assert.match(h.last().state, /Page 15\/24/);
 });
 
+test("a hidden title stays hidden when another catalogue opens it under another name", async () => {
+  const h = harness();
+  const profile = {
+    ...h.titleProfiles.PROFILE_DEFAULTS,
+    id: "tt0903747",
+    ids: ["tt0903747"],
+    name: "Breaking Bad",
+    hidden: true,
+  };
+  h.api.configureDiscord({ ...h.config, useProfiles: true, profiles: [profile] });
+  const links = { imdbUrl: "https://www.imdb.com/title/tt0903747/" };
+  h.api.setBrowsePresence({
+    metaId: "tmdb:tv:1396",
+    name: "Во все тяжкие",
+    details: "x",
+    ...links,
+  });
+  await h.advance();
+  assert.notEqual(h.lastCommand(), "discord_set_presence");
+  h.api.setPlaybackPresence({
+    metaId: "tmdb:tv:1396",
+    title: "Во все тяжкие",
+    paused: false,
+    positionSec: 0,
+    durationSec: 1200,
+    ...links,
+  });
+  await h.advance();
+  assert.notEqual(h.lastCommand(), "discord_set_presence");
+});
+
+test("the season and episode badge follows the card language", async () => {
+  const h = harness();
+  h.api.configureDiscord({ ...h.config, language: "de" });
+  h.api.setPlaybackPresence({
+    title: "Dark",
+    season: 1,
+    episode: 5,
+    paused: false,
+    positionSec: 0,
+    durationSec: 1200,
+  });
+  await h.advance();
+  assert.equal(h.last().smallText, "Staffel 1, Folge 5");
+});
+
 test("a title profile never applies to another title with a similar name", async () => {
   const h = harness();
   const profile = {

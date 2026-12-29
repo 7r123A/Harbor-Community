@@ -6,6 +6,7 @@ import "./helpers/window-keys.tsx";
 const { buildRemoteSnapshot, dispatchRemoteCommand, registerRemotePlayback } =
   await import("@/lib/remote/session");
 const { asksBeforeBack } = await import("@/lib/remote/protocol");
+const { setPlayerInteractionLocked } = await import("@/lib/player/interaction-lock");
 const { setPlaybackClock } = await import("@/lib/player/playback-clock");
 
 let did: string[] = [];
@@ -26,7 +27,8 @@ function play(url: string, ringSeeks: { backSec: number; forwardSec: number } | 
   setPlaybackClock(100, 0);
 }
 
-const nav = (key: "left" | "right" | "select") => dispatchRemoteCommand({ action: "nav", key });
+const nav = (key: "left" | "right" | "select" | "back") =>
+  dispatchRemoteCommand({ action: "nav", key });
 
 function menu() {
   const el = document.createElement("div");
@@ -66,6 +68,27 @@ test("the ring leaves the film alone under a menu and in a player with a highlig
   play("d", null);
   await nav("right");
   assert.deepEqual(did, []);
+});
+
+test("a locked player takes nothing from the ring or Back, but the phone's own buttons still work", async () => {
+  play("f", { backSec: 5, forwardSec: 10 });
+  // Sent for every press that reaches Harbor's navigation.
+  let reached = 0;
+  const onPress = () => (reached += 1);
+  window.addEventListener("harbor:user-activity", onPress);
+  try {
+    setPlayerInteractionLocked(true);
+    for (const key of ["right", "select", "back"] as const) await nav(key);
+    assert.deepEqual([did, reached], [[], 0]);
+    await dispatchRemoteCommand({ action: "togglePlayback" });
+    assert.deepEqual(did, ["pause"]);
+    setPlayerInteractionLocked(false);
+    await nav("back");
+    assert.equal(reached, 1);
+  } finally {
+    setPlayerInteractionLocked(false);
+    window.removeEventListener("harbor:user-activity", onPress);
+  }
 });
 
 test("the phone only asks when Back would end the film", () => {

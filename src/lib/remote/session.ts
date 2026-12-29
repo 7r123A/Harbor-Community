@@ -5,6 +5,7 @@ import { injectHostNav } from "./inject-host-nav";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { topBackLayer } from "@/lib/back-layer";
 import { isBigPictureActive } from "@/lib/big-picture";
+import { isPlayerInteractionLocked } from "@/lib/player/interaction-lock";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { setSleepMode } from "@/lib/sleep-timer-store";
 import { readActiveProfileIdentity, readAllProfilesIdentity } from "@/lib/profiles";
@@ -451,6 +452,8 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "nav": {
+      // The ring and Back act on what is on the screen, so the player's lock holds for them too.
+      if (isPlayerInteractionLocked()) return;
       if (command.key === "select" && armFocusedTextEntry()) {
         notify();
         return;

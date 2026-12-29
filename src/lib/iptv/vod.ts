@@ -6,6 +6,7 @@ import {
   parseEpisodeWords,
   parseSeriesEpisode,
   showTitleFromEpisode,
+  withoutQuality,
 } from "./vod-title";
 
 export type VodMovie = {
@@ -100,7 +101,8 @@ export function buildVodLibrary(
   const movieSeen = new Set<string>();
   const seriesMap = new Map<string, VodSeries>();
   const unnumbered = new Set<VodEpisode>();
-  const episodeSeen = new Set<string>();
+  const linkSeen = new Set<string>();
+  const firstFile = new Map<string, string>();
 
   for (const pl of playlists) {
     const plName = names.get(pl.id) ?? pl.name;
@@ -164,6 +166,9 @@ export function buildVodLibrary(
         series.xtreamSeriesId = xtreamSeriesId;
         continue;
       }
+      const link = `${series.id}|${ch.url}`;
+      if (linkSeen.has(link)) continue;
+      linkSeen.add(link);
       const se = parseSeriesEpisode(ch.name) ?? parseEpisodeWords(ch.name);
       const episode: VodEpisode = {
         season: se?.season ?? 1,
@@ -173,10 +178,13 @@ export function buildVodLibrary(
         logo: ch.logo,
       };
       if (se) {
-        // Another quality of the same episode; "S01E01 Part 2" has its own title and stays.
-        const copy = `${series.id}|${se.season}|${se.episode}|${norm(episode.title)}`;
-        if (episodeSeen.has(copy)) continue;
-        episodeSeen.add(copy);
+        // Only another quality of the same file is a copy. "[SUB]" and "[DUB]" are two files, and
+        // often just their groups say so. Two links of one name stay as well: one may be dead.
+        const file = `${ch.group ?? ""} | ${ch.name}`;
+        const copy = `${series.id}|${se.season}|${se.episode}|${withoutQuality(file)}`;
+        const first = firstFile.get(copy);
+        if (first !== undefined && first !== file) continue;
+        firstFile.set(copy, file);
       } else unnumbered.add(episode);
       series.episodes.push(episode);
     }

@@ -3,8 +3,9 @@ const BRACKET_YEAR_RE = /[[(]\s*(19\d{2}|20\d{2})(?:\s*[-–]\s*(?:19\d{2}|20\d{
 // "S01E05", "S01 EP05" and the Spanish "T1 E5".
 const SE_RE = /\b[ST](\d{1,2})\s*[._\-\s]?\s*EP?\.?\s*(\d{1,4})\b/i;
 const X_RE = /\b(\d{1,2})x(\d{1,3})\b/;
-const NOISE_RE =
-  /\b(2160p|1080p|720p|480p|4k|uhd|fhd|hd|sd|hevc|x265|x264|h\.?264|h\.?265|web-?dl|web-?rip|bluray|blu-?ray|bdrip|hdrip|dvdrip|hdtv|multi|dual|multi-?sub|subbed|dubbed|imax|remux|10bit|aac|ac3|eac3|dts|ddp?5\.?1|hdr10?|dolby|atmos|vision)\b/gi;
+const QUALITY = String.raw`2160p|1080p|720p|480p|4k|uhd|fhd|hd|sd|hevc|x265|x264|h\.?264|h\.?265|web-?dl|web-?rip|bluray|blu-?ray|bdrip|hdrip|dvdrip|hdtv|remux|10bit|aac|ac3|eac3|dts|ddp?5\.?1|hdr10?|dolby|atmos|vision`;
+const QUALITY_RE = new RegExp(`\\b(?:${QUALITY})\\b`, "gi");
+const NOISE_RE = new RegExp(`\\b(?:${QUALITY}|multi|dual|multi-?sub|subbed|dubbed|imax)\\b`, "gi");
 const BRACKET_RE = /[[(][^\])]*[\])]/g;
 const PREFIX_RE = /^\s*(?:[A-Z]{2,4}|[\u{1F1E6}-\u{1F1FF}]{2})\s*[|\-:]\s*/u;
 
@@ -155,6 +156,16 @@ export function cleanTitle(name: string): string {
   s = s.replace(/[-|:]+\s*$/, "").trim();
   s = s.replace(/^[-|:]+\s*/, "").trim();
   return s || name.trim();
+}
+
+/** A name apart from its quality. What tells the language or the subtitles stays, flags included. */
+export function withoutQuality(name: string): string {
+  return name
+    .normalize("NFC")
+    .replace(QUALITY_RE, " ")
+    .toLowerCase()
+    .replace(/[\s\p{P}|]+/gu, " ")
+    .trim();
 }
 
 const LAST_DELIM_RE = /^(.*\S)\s+[-|:]\s+\S.*$/;

@@ -156,6 +156,84 @@ test("no two episodes of a show share a number", () => {
   });
 });
 
+test("only another quality of an episode is a copy", () => {
+  const listed = (files: [name: string, group?: string, url?: string][]) => {
+    const channels = files.map(([name, group, url], i) => ({
+      ...channel,
+      id: `fixture-${i}`,
+      name,
+      group: group ?? null,
+      url: url ?? `https://fixture.invalid/series/${i}.mkv`,
+    }));
+    const { series } = buildVodLibrary([{ ...playlist, channels }], new Map());
+    return series.flatMap((s) => s.episodes).length;
+  };
+  for (const [first, second] of [
+    ["Naruto S01E01 [SUB]", "Naruto S01E01 [DUB]"],
+    ["EN - Show S01E01", "AR - Show S01E01"],
+    ["🇬🇧 Show S01E01", "🇫🇷 Show S01E01"],
+    ["Show S01E01 SUBBED 1080p", "Show S01E01 DUBBED 720p"],
+    ["Show S01E01", "Show S01E01 MULTI"],
+    ["Show الحلقة 1 مترجم", "Show الحلقة 1 مدبلج"],
+  ])
+    assert.equal(listed([[first!], [second!]]), 2, `${first} and ${second}`);
+  assert.equal(
+    listed([
+      ["Naruto S01E01 HD", "Anime SUB"],
+      ["Naruto S01E01 FHD", "Anime DUB"],
+    ]),
+    2,
+  );
+  assert.equal(listed([["Show S01E01"], ["Show S01E01"]]), 2, "one of the two links may be dead");
+  for (const [first, second] of [
+    ["Show S01E01 1080p", "Show S01E01 [4K] HEVC"],
+    ["HD | Show S01E01", "FHD | Show S01E01"],
+    ["EN - Show S01E01 WEB-DL", "EN - Show S01E01 BluRay x265"],
+  ])
+    assert.equal(listed([[first!], [second!]]), 1, `${first} and ${second}`);
+  assert.equal(
+    listed([
+      ["Show S01E01", "Series HD"],
+      ["Show S01E01", "Series 4K"],
+    ]),
+    1,
+  );
+  const link = "https://fixture.invalid/series/same.mkv";
+  assert.equal(
+    listed([
+      ["Show S01E01", "New", link],
+      ["Show S01E01", "Drama", link],
+    ]),
+    1,
+  );
+});
+
+test("a group of films keeps its films", () => {
+  for (const group of [
+    "ドラマ",
+    "드라마",
+    "Serial Killers",
+    "Serial-Killer",
+    "Фильмы и сериалы",
+    "Filmy i seriale",
+    "أفلام و مسلسلات",
+  ]) {
+    const channels = ["Parasite (2019)", "Oldboy (2003)", "Show S01E01"].map((name, i) => ({
+      ...channel,
+      id: `fixture-${i}`,
+      name,
+      group,
+      url: `https://fixture.invalid/files/${i}.mkv`,
+    }));
+    const found = buildVodLibrary([{ ...playlist, channels }], new Map());
+    assert.deepEqual(
+      [found.movies.map((m) => m.title), found.series.map((s) => s.title)],
+      [["Oldboy", "Parasite"], ["Show"]],
+      group,
+    );
+  }
+});
+
 test("episodes without a number follow the numbers in their addresses", () => {
   const names = ["Show - Ten", "Show - Two", "Show - Nine"];
   const { series } = buildVodLibrary(
@@ -188,6 +266,10 @@ test("a video file named or grouped as an episode is one, and a film is not", ()
     ["Pilot", "مسلسلات عربية"],
     ["Pilot", "DİZİLER"],
     ["Pilot", "Сериалы"],
+    ["Pilot", "Indian Serial"],
+    ["Pilot", "Seriály"],
+    ["パイロット 第1話", "ドラマ"],
+    ["파일럿 1화", "드라마"],
   ]) {
     assert.equal(kind(name, group), "series", `${name} in ${group}`);
   }

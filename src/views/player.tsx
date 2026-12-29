@@ -1808,6 +1808,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       ? (dir) => bridgeRef.current?.frameStep?.(dir)
       : undefined,
     onEditLayout: tenFoot ? undefined : () => setLayoutEditorOpen(true),
+    castConnected: cast.castDevice != null,
   };
 
   const onStageClick = () => {

@@ -25,6 +25,21 @@ export type RemoteEpisodeRef = {
   name?: string;
 };
 
+/** A film that was left before its end, with all another device needs to go on with it. */
+export type RemoteLeftFilm = RemotePlayback & {
+  metaId: string;
+  metaType: string;
+  name: string;
+  poster?: string;
+  season?: number;
+  episode?: number;
+  positionMs: number;
+  /** The episode as the title page numbers it, which is not always the number above. */
+  shown: RemoteEpisodeRef | null;
+  /** When it was left, on the clock of the host. Tells it from the next one. */
+  leftAt: number;
+};
+
 export type RemoteCastDevice = {
   id: string;
   name: string;
@@ -264,6 +279,8 @@ export type RemoteSnapshot = {
   trackers?: RemoteTrackers;
   manga?: RemoteMangaState | null;
   music?: RemoteMusicState | null;
+  /** While nothing plays: what was left there a short while ago. Not for files and channels. */
+  left?: RemoteLeftFilm;
   updatedAt: number;
 };
 

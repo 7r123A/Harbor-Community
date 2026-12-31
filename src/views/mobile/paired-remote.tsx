@@ -10,6 +10,7 @@ import { idleSnapshot, type RemoteSnapshot, type RemoteCommand } from "@/lib/rem
 import { RemoteControlsProvider } from "./mobile-remote";
 import { SheetLockProvider } from "./mobile-sheet-lock";
 import { DpadRemote } from "./dpad-remote";
+import { LeftFilmCard } from "./left-film-card";
 import { setMobileRemoteStyle, useMobileRemoteStyle } from "./remote-style";
 const BpRemoteControls = lazy(() =>
   import("../big-picture/bp-devices").then((m) => ({ default: m.BpRemoteControls })),
@@ -198,6 +199,7 @@ export default function PairedRemote({ link, close }: { link: DeviceLink; close:
             {t("Connection failed")}
           </p>
         )}
+        <LeftFilmCard snapshot={snapshot} onPlaysHere={close} />
         <RemoteControlsProvider
           target
           client={{

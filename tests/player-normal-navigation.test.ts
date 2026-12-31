@@ -88,6 +88,9 @@ function harness() {
     "@/lib/player/load-identity": loadIdentity,
     "@/lib/player/playback-clock": { getPlaybackPosition: () => 42 },
     "@/lib/player/playback-end": playbackEnd,
+    "@/lib/remote/session": {
+      rememberLeftFilm: (_src: unknown, _ref: unknown, sec: number) => calls.push(["left", sec]),
+    },
     "@/lib/resume": { saveResumeMs: (...args: unknown[]) => calls.push(["resume", ...args]) },
     "@/lib/fullscreen-state": {
       isAnyFullscreen: async () => fullscreen,
@@ -1336,6 +1339,7 @@ test("the original close flow saves progress before PiP, casting, fullscreen and
   const h = harness();
   const { usePlayerExit } = h.load("src/views/player/hooks/use-player-exit.ts");
   let hook: any;
+  const movesOn = { current: false };
   function Probe() {
     hook = usePlayerExit({
       src: {
@@ -1357,6 +1361,7 @@ test("the original close flow saves progress before PiP, casting, fullscreen and
       exitPip: async () => h.calls.push("pip"),
       castActiveRef: { current: true },
       stopCast: async () => h.calls.push("cast"),
+      stayInRoomRef: movesOn,
       publishState: (state: unknown) => h.calls.push(["party-state", state]),
       notifyHostLeaving: () => h.calls.push("party-leave"),
       clearInvite: () => h.calls.push("invite"),
@@ -1372,6 +1377,7 @@ test("the original close flow saves progress before PiP, casting, fullscreen and
       h.calls.map((call) => (Array.isArray(call) ? call[0] : call)),
       [
         "resume",
+        "left",
         "playback",
         "snapshot",
         "pip",
@@ -1394,14 +1400,15 @@ test("the original close flow saves progress before PiP, casting, fullscreen and
       undefined,
       "fixture-profile",
     ]);
-    assert.deepEqual(h.calls[1], [
+    assert.deepEqual(h.calls[1], ["left", 42]);
+    assert.deepEqual(h.calls[2], [
       "playback",
       "show",
       { title: "Show", url: "fixture://source" },
       2,
       3,
     ]);
-    assert.deepEqual(h.calls[6], [
+    assert.deepEqual(h.calls[7], [
       "party-state",
       {
         mediaId: null,
@@ -1412,6 +1419,15 @@ test("the original close flow saves progress before PiP, casting, fullscreen and
         playing: false,
       },
     ]);
+    // Another title follows by itself, so a phone is not asked to go on with this one.
+    h.calls.length = 0;
+    movesOn.current = true;
+    await hook.closePlayer();
+    assert.equal(h.calls[0][0], "resume");
+    assert.equal(
+      h.calls.some((call) => call[0] === "left"),
+      false,
+    );
   } finally {
     await h.dispose();
   }

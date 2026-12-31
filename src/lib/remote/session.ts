@@ -1,6 +1,6 @@
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import type { CastDeviceInfo } from "@/lib/cast";
-import type { PlayerSrc } from "@/lib/view";
+import type { PlayerSrc, PlayerStreamRef } from "@/lib/view";
 import { writePlayerPrefs } from "@/lib/player-prefs";
 import { isPlaybackRate } from "@/lib/seek-step";
 import { injectHostNav } from "./inject-host-nav";
@@ -21,12 +21,14 @@ import {
 import { runLibraryAction } from "./library-commands";
 import { writePlayerVolume } from "@/lib/player-volume";
 import { APP_VERSION } from "@/lib/build-info";
+import { isSharedTitle, remoteStream } from "./phone-playback";
 import {
   idleSnapshot,
   REMOTE_PROTO,
   type RemoteCastDevice,
   type RemoteCommand,
   type RemoteEpisodeRef,
+  type RemoteLeftFilm,
   type RemoteLibrary,
   type RemoteNavKey,
   type RemoteTrackers,
@@ -177,6 +179,7 @@ export function subscribeRemoteSession(cb: Listener): () => void {
 }
 
 export function registerRemotePlayback(next: RemotePlaybackBinding | null): void {
+  if (next?.src && !binding?.src) left = null;
   binding = next;
   if (next?.src) {
     clearStickyTimer();
@@ -258,6 +261,41 @@ function episodeFromSrc(src: PlayerSrc | null): RemoteEpisodeRef | null {
 function remoteMediaTitle(src: PlayerSrc): string | null {
   if (src.episode) return src.meta.name || src.title || null;
   return src.title || src.meta.name || null;
+}
+
+/** Long enough to switch everything off and to lie down with the phone. */
+const LEFT_KEPT_MS = 30 * 60_000;
+let left: { film: RemoteLeftFilm; profile?: string } | null = null;
+
+/** The player closes before the end of `src`. A remote can offer to go on with it from here. */
+export function rememberLeftFilm(
+  src: PlayerSrc,
+  streamRef: PlayerStreamRef | undefined,
+  positionSec: number,
+): void {
+  const { meta, episode } = src;
+  if (!isSharedTitle(meta.id, meta.type)) return;
+  left = {
+    film: {
+      metaId: meta.id,
+      metaType: meta.type,
+      name: meta.name,
+      poster: meta.poster,
+      season: episode?.season,
+      episode: episode?.episode,
+      stream: streamRef && remoteStream(streamRef),
+      positionMs: Math.round(positionSec * 1000),
+      shown: episodeFromSrc(src),
+      leftAt: Date.now(),
+    },
+    profile: readActiveProfileIdentity()?.id,
+  };
+}
+
+/** Not for the next person at this Harbor, whose profile it was not. */
+function leftFilm(): { left?: RemoteLeftFilm } {
+  if (!left || Date.now() - left.film.leftAt > LEFT_KEPT_MS) return {};
+  return left.profile === readActiveProfileIdentity()?.id ? { left: left.film } : {};
 }
 
 function snapshotFromSticky(): RemoteSnapshot {
@@ -354,6 +392,7 @@ export function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
       target: preferredTarget,
       castDevices,
       castDiscovering,
+      ...leftFilm(),
       volume: b?.snap.volume ?? 1,
       muted: b?.snap.muted ?? false,
       textEntry: readHostTextEntry(),

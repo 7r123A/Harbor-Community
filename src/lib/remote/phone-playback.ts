@@ -1,6 +1,6 @@
 import type { Meta } from "../cinemeta";
 import { playbackTransportFingerprint } from "../player/playback-history-source";
-import type { RemotePlayback, RemoteStream } from "./protocol";
+import type { RemoteLeftFilm, RemotePlayback, RemoteStream } from "./protocol";
 import type { PlayEpisode, PlayerSrc, PlayerStreamRef } from "../view";
 
 type Send = (
@@ -64,6 +64,18 @@ export function startAsRequested(src: PlayerSrc, remote?: RemotePlayback): Playe
   return remote?.positionMs ? { ...src, resume: true, startPositionMs: remote.positionMs } : src;
 }
 
+/** A title that other devices can find too, and not a file, a link or a channel of this one. */
+export function isSharedTitle(id: unknown, type: unknown): boolean {
+  return (
+    typeof id === "string" &&
+    !!id.trim() &&
+    (type === "movie" || type === "series" || type === "anime") &&
+    !/^(?:local|magnet|file|content|https?|url|page-stream|iptv|vod|download|torrent|torbox):/i.test(
+      id,
+    )
+  );
+}
+
 let destination: Send | null = null;
 
 export function bindPhonePlayback(send: Send) {
@@ -81,16 +93,23 @@ export function sendPhonePlayback(
   ref?: PlayerStreamRef,
   startMs?: number,
 ) {
-  if (
-    !destination ||
-    !meta.id ||
-    !["movie", "series", "anime"].includes(meta.type) ||
-    /^(?:local|magnet|file|content|https?|iptv|download|torrent):/i.test(meta.id)
-  )
-    return false;
+  if (!destination || !isSharedTitle(meta.id, meta.type)) return false;
   const stream = ref && remoteStream(ref);
   const positionMs = resume && startMs && startMs > 0 ? Math.round(startMs) : undefined;
   if (stream || positionMs) destination(meta, episode, resume, stream, positionMs);
   else destination(meta, episode, resume);
+  return true;
+}
+
+/**
+ * Goes on here with what was left on the other device. That device is no destination any more, or
+ * it would get the film back. Whoever shows its remote closes it.
+ */
+export function playHere(film: RemoteLeftFilm): boolean {
+  if (!isSharedTitle(film.metaId, film.metaType) || !validRemotePlayback(film)) return false;
+  destination = null;
+  window.dispatchEvent(
+    new CustomEvent("harbor:remote-open", { detail: { ...film, action: "playMeta" } }),
+  );
   return true;
 }

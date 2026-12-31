@@ -13,6 +13,7 @@ import { closeLeaveConfirm } from "@/lib/player/leave-confirm";
 import { playerLoadIdentity } from "@/lib/player/load-identity";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { isPlaybackFinished } from "@/lib/player/playback-end";
+import { rememberLeftFilm } from "@/lib/remote/session";
 import { saveResumeMs } from "@/lib/resume";
 import { useProfiles } from "@/lib/profiles";
 import { useSettings } from "@/lib/settings";
@@ -100,6 +101,7 @@ export function usePlayerExit(params: {
           undefined,
           activeProfile?.id,
         );
+        if (!params.stayInRoomRef?.current) rememberLeftFilm(src, liveStreamRef, pos);
       }
       if (liveStreamRef && pos >= REMEMBER_MIN_SEC) {
         const rememberedUrl = (src.historyUrl ?? liveUrl) || src.url;
@@ -137,9 +139,7 @@ export function usePlayerExit(params: {
     finishRatio,
     justCame,
     exitPlayback,
-    src.meta.id,
-    src.meta.name,
-    src.historyUrl,
+    src,
     season,
     episode,
     inRoom,
@@ -150,7 +150,6 @@ export function usePlayerExit(params: {
     exitPip,
     liveStreamRef,
     liveUrl,
-    src.url,
     stopCast,
     castActiveRef,
     snap.status,

@@ -11,24 +11,11 @@ import {
 import { useT } from "@/lib/i18n";
 import { CARD, INPUT } from "../shared";
 
-const SUGGESTIONS: Array<{ label: string; sub: string; url: string }> = [
-  {
-    label: "Keiyoushi",
-    sub: "The largest community catalog",
-    url: "https://github.com/keiyoushi/extensions",
-  },
-  {
-    label: "Suwayomi",
-    sub: "Official Suwayomi extensions",
-    url: "https://github.com/Suwayomi/tachiyomi-extension",
-  },
-];
-
 function repoHost(indexUrl: string): string {
   try {
     const u = new URL(indexUrl);
-    const parts = u.pathname.split("/").filter(Boolean);
-    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : u.host;
+    if (!/^(?:raw\.githubusercontent|(?:www\.)?github)\.com$/.test(u.host)) return u.host;
+    return u.pathname.split("/").slice(1, 3).join("/");
   } catch {
     return indexUrl;
   }
@@ -89,7 +76,9 @@ export function ExtensionRepos({
           ? t("That does not look like a repository URL")
           : msg === "repos_unsupported"
             ? t("This server is too old to add repos from Harbor")
-            : t("The server could not load that repository"),
+            : msg === "suwayomi_graphql_unreachable"
+              ? t("Could not reach this server")
+              : t("The server could not load that repository"),
       );
     } finally {
       setBusy(false);
@@ -109,14 +98,17 @@ export function ExtensionRepos({
 
   if (supported === false) return null;
 
-  const have = new Set(repos.map((r) => r.indexUrl.toLowerCase()));
-
   return (
     <div className={`flex flex-col gap-3 px-5 py-4 ${CARD}`}>
       <div className="flex items-center gap-2 text-ink-muted">
         <Library size={16} />
         <span className="text-[13.5px] font-semibold text-ink">{t("Extension repositories")}</span>
       </div>
+      <p id="extension-repo-hint" className="text-[13px] leading-relaxed text-ink-muted">
+        {t(
+          "Paste the address of a repository's index file or its GitHub page. Only add repositories you trust.",
+        )}
+      </p>
 
       {repos.length > 0 && (
         <div className="flex flex-col gap-1.5">
@@ -150,7 +142,9 @@ export function ExtensionRepos({
           onKeyDown={(e) => {
             if (e.key === "Enter") void add(url);
           }}
-          placeholder="https://github.com/keiyoushi/extensions"
+          placeholder="https://example.com/index.min.json"
+          aria-label={t("Add a repository")}
+          aria-describedby="extension-repo-hint"
           inputMode="url"
           autoCapitalize="off"
           spellCheck={false}
@@ -172,26 +166,6 @@ export function ExtensionRepos({
       </div>
 
       {error && <p className="text-[13px] font-medium text-danger">{error}</p>}
-
-      <div className="flex flex-wrap gap-2">
-        {SUGGESTIONS.filter(
-          (s) =>
-            !have.has(
-              `https://raw.githubusercontent.com/${s.url.split("github.com/")[1]}/repo/index.min.json`.toLowerCase(),
-            ),
-        ).map((s) => (
-          <button
-            key={s.url}
-            type="button"
-            onClick={() => void add(s.url)}
-            disabled={busy}
-            className="flex flex-col items-start rounded-xl bg-raised px-3.5 py-2 text-start ring-1 ring-edge-soft transition-all hover:ring-edge active:scale-[0.98] disabled:opacity-50"
-          >
-            <span className="text-[13px] font-semibold text-ink">{s.label}</span>
-            <span className="text-[11.5px] text-ink-subtle">{t(s.sub)}</span>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

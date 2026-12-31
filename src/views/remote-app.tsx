@@ -31,6 +31,7 @@ import type { CastDeviceInfo } from "@/lib/cast";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
 import { useRemoteClient } from "@/lib/remote/use-remote-client";
 import { useVolumeSteps } from "@/lib/remote/volume-step";
+import { useLeavePlayer } from "@/lib/remote/leave-player";
 import {
   asksBeforeBack,
   type RemoteCastDevice,
@@ -795,7 +796,12 @@ export function RemoteSurface({
     !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const asksFirst = asksBeforeBack(snapshot);
   const stepVolume = useVolumeSteps(snapshot, sendCommand);
+  const { leave, stay } = useLeavePlayer(snapshot, sendCommand);
   useRegisterSheet(confirmBack);
+  const watching = !!snapshot.mediaId && !snapshot.idle;
+  useEffect(() => {
+    if (!watching) setConfirmBack(false);
+  }, [watching]);
 
   useEffect(() => {
     if (status === "connected") {
@@ -917,10 +923,13 @@ export function RemoteSurface({
               snapshot={snapshot}
               reduced={reduced}
               leaving={false}
-              onCancel={() => setConfirmBack(false)}
-              onConfirm={() => {
-                sendCommand({ action: "nav", key: "back" });
+              connected={status === "connected"}
+              onCancel={() => {
+                stay();
                 setConfirmBack(false);
+              }}
+              onConfirm={() => {
+                if (leave(false)) setConfirmBack(false);
               }}
             />
           )}

@@ -26,7 +26,7 @@ import { requestBpPlay } from "@/views/big-picture/bp-play-request";
 type RemoteOpen =
   | { action: "openMeta"; metaId: string; metaType: string; name?: string; poster?: string }
   | { action: "openService"; service: string }
-  | { action: "goView"; view: string }
+  | { action: "goView"; view: string; fromPlayer?: boolean }
   | Extract<RemoteCommand, { action: "playMeta" }>;
 
 type MetaOpen = Extract<RemoteOpen, { metaId: string }>;
@@ -74,7 +74,7 @@ export function RemoteOpenBridge() {
       const d = (e as CustomEvent<RemoteOpen>).detail;
       if (!d) return;
       if (d.action === "goView") {
-        const wasHome = !player && getBigPictureState().stack.length === 1;
+        const wasHome = !player && !d.fromPlayer && getBigPictureState().stack.length === 1;
         // This also closes the player, which Big Picture shares with Standard.
         setView(d.view as Parameters<typeof setView>[0]);
         if (isBigPictureActive() && d.view === "home") {

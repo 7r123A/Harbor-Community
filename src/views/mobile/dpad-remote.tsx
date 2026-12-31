@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Monitor, Volume2, VolumeX } from "lucide-react";
 import { asksBeforeBack, type RemoteNavKey, type RemoteSnapshot } from "@/lib/remote/protocol";
+import { useLeavePlayer } from "@/lib/remote/leave-player";
 import { useVolumeSteps } from "@/lib/remote/volume-step";
 import { SERVICES } from "@/lib/providers/streaming";
 import type { StreamingService } from "@/lib/settings";
@@ -105,6 +106,13 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
       setConfirmLeaving(false);
     }, 300);
   };
+
+  const { leave, stay } = useLeavePlayer(snapshot, sendCommand);
+  // Once the film is over there is nothing to leave, and the answer would close a page instead.
+  useEffect(() => {
+    if (!watching) closeConfirm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watching]);
 
   useRegisterSheet(speedOpen);
   useRegisterSheet(sheetOpen);
@@ -437,11 +445,13 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
           snapshot={snapshot}
           reduced={reduced}
           leaving={confirmLeaving}
-          onCancel={closeConfirm}
-          onConfirm={() => {
-            if (confirm === "back") nav("back");
-            else sendCommand({ action: "goView", view: "home" });
+          connected={connected}
+          onCancel={() => {
+            stay();
             closeConfirm();
+          }}
+          onConfirm={() => {
+            if (leave(confirm === "home")) closeConfirm();
           }}
         />
       )}
@@ -586,16 +596,19 @@ export function ConfirmLeave({
   snapshot,
   reduced,
   leaving,
+  connected,
   onCancel,
   onConfirm,
 }: {
   snapshot: RemoteSnapshot;
   reduced: boolean;
   leaving: boolean;
+  connected: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const t = useT();
+  const titleId = useId();
   const remainingMin =
     snapshot.durationSec > 0
       ? Math.max(0, Math.round((snapshot.durationSec - snapshot.positionSec) / 60))
@@ -611,6 +624,9 @@ export function ConfirmLeave({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       className={`fixed inset-0 z-[75] flex flex-col justify-end bg-black/60 backdrop-blur-sm ${
         reduced ? "" : leaving ? "harbor-sheet-scrim-out" : "animate-fade-in"
       }`}
@@ -629,7 +645,7 @@ export function ConfirmLeave({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-ink/20" />
-        <h3 className="text-center text-[18px] font-semibold tracking-tight text-ink">
+        <h3 id={titleId} className="text-center text-[18px] font-semibold tracking-tight text-ink">
           {t("Leave what you're watching?")}
         </h3>
         {hasCard && (
@@ -654,6 +670,7 @@ export function ConfirmLeave({
         <div className="flex gap-3">
           <button
             type="button"
+            data-tv-modal-close
             onClick={onCancel}
             className={`h-12 flex-1 rounded-full bg-raised text-[15px] font-semibold text-ink transition-transform duration-100 ${
               reduced ? "" : "active:scale-[0.97]"
@@ -663,12 +680,13 @@ export function ConfirmLeave({
           </button>
           <button
             type="button"
+            disabled={!connected}
             onClick={onConfirm}
-            className={`h-12 flex-1 rounded-full bg-ink text-[15px] font-semibold text-canvas transition-transform duration-100 ${
+            className={`h-12 flex-1 rounded-full bg-ink text-[15px] font-semibold text-canvas transition-transform duration-100 disabled:opacity-50 ${
               reduced ? "" : "active:scale-[0.97]"
             }`}
           >
-            {t("Leave")}
+            {connected ? t("Leave") : t("Connecting...")}
           </button>
         </div>
       </div>

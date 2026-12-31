@@ -5,9 +5,11 @@ import { writePlayerPrefs } from "@/lib/player-prefs";
 import { isPlaybackRate } from "@/lib/seek-step";
 import { injectHostNav } from "./inject-host-nav";
 import { tvFocus } from "@/lib/keyboard-navigation";
+import { navigationSurfaces } from "@/lib/keyboard-navigation/surfaces";
 import { topBackLayer } from "@/lib/back-layer";
 import { isBigPictureActive } from "@/lib/big-picture";
 import { isPlayerInteractionLocked } from "@/lib/player/interaction-lock";
+import { withoutLeaveQuestion } from "@/lib/player/leave-confirm";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { setSleepMode } from "@/lib/sleep-timer-store";
 import { readActiveProfileIdentity, readAllProfilesIdentity } from "@/lib/profiles";
@@ -62,6 +64,10 @@ export type RemotePlaybackBinding = {
   ringSeeks?: { backSec: number; forwardSec: number } | null;
   /** Show the in-player speed HUD (same as the menu / hotkeys). */
   onSpeedFeedback?: (rate: number) => void;
+  /** Ends what plays, wherever it is shown and whatever lies over it. */
+  leave?: () => Promise<void>;
+  /** False while Back belongs to a page beside the film, as when the film has its own window. */
+  backLeaves?: boolean;
 };
 
 type StickyMedia = {
@@ -283,6 +289,7 @@ function snapshotFromSticky(): RemoteSnapshot {
     hasNextEpisode: s.hasNextEpisode,
     subtitlesOn: s.subtitlesOn,
     canToggleSubtitles: s.canToggleSubtitles,
+    canLeave: true,
     textEntry: readHostTextEntry(),
     profile: readActiveProfileIdentity(),
     profiles: readAllProfilesIdentity(),
@@ -411,9 +418,8 @@ export function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
     hasPrevEpisode: !!b.onPrevEpisode && !!b.hasPrevEpisode,
     hasNextEpisode: !!b.onNextEpisode && !!b.hasNextEpisode,
     ...subtitleFlags(b),
-    ...(isBigPictureActive()
-      ? {}
-      : { backCloses: windowOnTop() ? ("window" as const) : ("player" as const) }),
+    backCloses: b.backLeaves === false || windowOnTop() ? "window" : "player",
+    canLeave: true,
     textEntry: readHostTextEntry(),
     profile: readActiveProfileIdentity(),
     profiles: readAllProfilesIdentity(),
@@ -421,7 +427,14 @@ export function buildRemoteSnapshotInner(positionSec?: number): RemoteSnapshot {
   };
 }
 
-const windowOnTop = () => typeof document !== "undefined" && topBackLayer() !== null;
+function windowOnTop(): boolean {
+  if (typeof document === "undefined") return false;
+  if (!isBigPictureActive()) return topBackLayer() !== null;
+  return (
+    navigationSurfaces("overlay").length > 0 ||
+    document.querySelector("[data-bp-player-panel]") !== null
+  );
+}
 
 /** Steps that follow each other quickly add up, also before the player says where it is now. */
 const SEEK_RUN_MS = 1000;
@@ -467,7 +480,8 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
         return;
       }
       if (await ringInPlayer(command.key)) return;
-      injectHostNav(command.key);
+      if (command.key === "back") withoutLeaveQuestion(() => injectHostNav("back"));
+      else injectHostNav(command.key);
       return;
     }
     case "setText": {
@@ -508,6 +522,19 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
     case "goView": {
       if (typeof window === "undefined") return;
       window.dispatchEvent(new CustomEvent("harbor:remote-open", { detail: command }));
+      return;
+    }
+    case "leavePlayer": {
+      // Like the remote's other buttons for the film, this one works while the player is locked.
+      if (b?.src && b.leave) await b.leave();
+      // Between two episodes there is no player, only the page that looks for the next one.
+      else if (!command.home) injectHostNav("back");
+      if (command.home && typeof window !== "undefined")
+        window.dispatchEvent(
+          new CustomEvent("harbor:remote-open", {
+            detail: { action: "goView", view: "home", fromPlayer: true },
+          }),
+        );
       return;
     }
     case "setSpeed": {

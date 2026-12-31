@@ -1583,6 +1583,9 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       forwardSec: settings.seekForwardStepSec,
     }),
     onSpeedFeedback: showSpeedFeedback,
+    leave: closePlayer,
+    // Back in a full-size sports preview only makes it small again.
+    backLeaves: takesBack && src.sportsDocked !== false,
   });
 
   usePendingSeekApply({

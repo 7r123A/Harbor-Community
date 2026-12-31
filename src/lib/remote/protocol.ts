@@ -243,8 +243,13 @@ export type RemoteSnapshot = {
   subtitlesOn: boolean;
   /** Local player has ≥1 subtitle track and isn't casting. */
   canToggleSubtitles: boolean;
-  /** While something plays: what Back would close there. Absent from hosts that predate it. */
+  /**
+   * While something plays: whether Back would end it ("player") or do something else first
+   * ("window"). Absent from hosts that predate it.
+   */
   backCloses?: "window" | "player";
+  /** The host understands `leavePlayer`. Absent from hosts that predate it. */
+  canLeave?: boolean;
   /** Non-null when the host focus is in a text field. */
   textEntry: RemoteTextEntry | null;
   /** Active profile identity on the host (name/avatar/color). */
@@ -305,6 +310,8 @@ export type RemoteCommand =
   | { action: "openService"; service: string }
   /** Tell the host to jump to a root view (home, discover, etc.). */
   | { action: "goView"; view: string }
+  /** End what plays. The remote has asked already, so the host does not ask again. */
+  | { action: "leavePlayer"; home?: boolean }
   /** Set the host player's playback speed. */
   | { action: "setSpeed"; speed: number }
   /** Set (or clear) the host sleep timer, in minutes. 0 clears it. */

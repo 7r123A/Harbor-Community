@@ -10,7 +10,23 @@ function emit(): void {
   for (const fn of subs) fn();
 }
 
+let answered = false;
+
+/** For a press of a remote, which asks this itself. Harbor would ask a second time otherwise. */
+export function withoutLeaveQuestion(press: () => void): void {
+  answered = true;
+  try {
+    press();
+  } finally {
+    answered = false;
+  }
+}
+
 export function openLeaveConfirm(onConfirm: (remember: boolean) => void): void {
+  if (answered) {
+    onConfirm(false);
+    return;
+  }
   state = { open: true, onConfirm };
   emit();
 }

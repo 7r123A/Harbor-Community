@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
 import type { CastDeviceInfo } from "@/lib/cast";
 import type { PlayerSrc } from "@/lib/view";
 import { registerRemotePlayback, type RemotePlaybackBinding } from "./session";
@@ -25,6 +25,8 @@ export function useRemotePlaybackBinding(params: {
   maxVolume?: number;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   ringSeeks?: { backSec: number; forwardSec: number } | null;
+  onPickSubtitle: (id: string | null) => void;
+  wantedSubtitle: (tracks: TrackInfo[]) => TrackInfo | null;
   onSpeedFeedback?: (rate: number) => void;
 }) {
   const {
@@ -47,6 +49,8 @@ export function useRemotePlaybackBinding(params: {
     maxVolume,
     onVolumeFeedback,
     ringSeeks,
+    onPickSubtitle,
+    wantedSubtitle,
     onSpeedFeedback,
   } = params;
   const ringBack = ringSeeks?.backSec;
@@ -62,6 +66,8 @@ export function useRemotePlaybackBinding(params: {
     onPickDevice,
     onPrevEpisode,
     onNextEpisode,
+    onPickSubtitle,
+    wantedSubtitle,
     onVolumeFeedback,
     onSpeedFeedback,
   });
@@ -73,6 +79,8 @@ export function useRemotePlaybackBinding(params: {
     onPickDevice,
     onPrevEpisode,
     onNextEpisode,
+    onPickSubtitle,
+    wantedSubtitle,
     onVolumeFeedback,
     onSpeedFeedback,
   };
@@ -97,6 +105,8 @@ export function useRemotePlaybackBinding(params: {
       hasNextEpisode,
       maxVolume,
       onVolumeFeedback: (volume, muted) => cbs.onVolumeFeedback?.(volume, muted),
+      onPickSubtitle: (id) => callbacksRef.current.onPickSubtitle(id),
+      wantedSubtitle: (tracks) => callbacksRef.current.wantedSubtitle(tracks),
       ringSeeks: ringBack && ringForward ? { backSec: ringBack, forwardSec: ringForward } : null,
       onSpeedFeedback: (rate) => cbs.onSpeedFeedback?.(rate),
     };

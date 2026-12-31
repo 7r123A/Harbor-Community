@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Cast, Check, MonitorSmartphone } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useMobileRemote } from "./mobile-remote";
-import { SHEET_EXIT_CSS, useSheetPresence } from "./remote-extras";
+import { SHEET_EXIT_CSS, SheetClose, useSheetPresence } from "./remote-extras";
 import { APP_VERSION } from "@/lib/build-info";
 
 const GENERIC_LOCAL_LABELS = new Set(["", "this pc", "your computer", "local"]);
@@ -40,6 +40,9 @@ export function RendererSheet({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t(title)}
       className={`fixed inset-0 z-[70] flex flex-col justify-end bg-black/60 backdrop-blur-sm ${leaving ? "harbor-sheet-scrim-out" : "animate-fade-in"}`}
       onClick={onClose}
     >
@@ -49,6 +52,7 @@ export function RendererSheet({
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 22px)" }}
         onClick={(e) => e.stopPropagation()}
       >
+        <SheetClose onClose={onClose} />
         <div className="mx-auto mt-3 h-1 w-10 rounded-full bg-ink/20" />
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
           <h3 className="text-[16px] font-semibold text-ink">{t(title)}</h3>

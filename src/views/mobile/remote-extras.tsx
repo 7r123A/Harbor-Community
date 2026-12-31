@@ -66,6 +66,24 @@ export function useSheetPresence(open: boolean) {
   return { render, leaving };
 }
 
+/**
+ * A sheet closes with a tap beside it. This is for whoever has no such tap: the phone's Back, which
+ * would close the whole remote instead, and a screen reader.
+ */
+export function SheetClose({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      data-tv-modal-close
+      data-tv-skip
+      aria-label={t("Close")}
+      onClick={onClose}
+      className="sr-only"
+    />
+  );
+}
+
 export function useSheetDrag(onClose: () => void) {
   const [dy, setDy] = useState(0);
   const drag = useRef({ active: false, startY: 0, id: -1 });
@@ -125,6 +143,9 @@ export function KeyboardOverlay({ open, onClose }: { open: boolean; onClose: () 
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("Typing on your computer")}
       className={`fixed inset-0 z-[80] flex flex-col bg-canvas ${leaving ? "harbor-sheet-scrim-out" : "animate-fade-in"}`}
       style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" }}
     >
@@ -135,6 +156,7 @@ export function KeyboardOverlay({ open, onClose }: { open: boolean; onClose: () 
         </span>
         <button
           type="button"
+          data-tv-modal-close
           onClick={() => {
             sendCommand({ action: "blurText" });
             onClose();
@@ -173,6 +195,9 @@ export function SpeedSleepSheet({ open, onClose }: { open: boolean; onClose: () 
   if (!render) return null;
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("Speed & sleep")}
       className={`fixed inset-0 z-[70] flex flex-col justify-end bg-black/60 backdrop-blur-sm ${leaving ? "harbor-sheet-scrim-out" : "animate-fade-in"}`}
       onClick={onClose}
     >
@@ -182,6 +207,7 @@ export function SpeedSleepSheet({ open, onClose }: { open: boolean; onClose: () 
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
         onClick={(e) => e.stopPropagation()}
       >
+        <SheetClose onClose={onClose} />
         <div className="mx-auto h-1 w-10 rounded-full bg-ink/20" />
         <section className="flex flex-col gap-3">
           <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink">

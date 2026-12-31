@@ -83,6 +83,7 @@ function TopBar({ title, onBack }: { title: string; onBack: () => void }) {
     <header className="flex items-center gap-2">
       <button
         type="button"
+        data-tv-modal-close
         onClick={onBack}
         aria-label={t("Back")}
         className="-ms-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition-transform active:scale-[0.96]"

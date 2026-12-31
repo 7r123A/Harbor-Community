@@ -206,6 +206,7 @@ export function VoiceSearch({
 
       <button
         type="button"
+        data-tv-modal-close
         aria-label={t("Cancel")}
         onClick={(e) => {
           e.stopPropagation();

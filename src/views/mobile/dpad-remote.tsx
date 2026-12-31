@@ -3,6 +3,7 @@ import { ChevronDown, Monitor, Volume2, VolumeX } from "lucide-react";
 import { asksBeforeBack, type RemoteNavKey, type RemoteSnapshot } from "@/lib/remote/protocol";
 import { useVolumeSteps } from "@/lib/remote/volume-step";
 import { SERVICES } from "@/lib/providers/streaming";
+import { useSeekSteps } from "@/lib/remote/seek-step";
 import type { StreamingService } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { useMobileRemote } from "./mobile-remote";
@@ -70,6 +71,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
   const casting = snapshot.target.kind === "cast";
   const playing = snapshot.playing && !snapshot.idle;
   const watching = !!snapshot.mediaId && !snapshot.idle;
+  const stepSeek = useSeekSteps(snapshot, sendCommand);
   const pagerRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -338,12 +340,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
             </Circle>
           </div>
           <div className="flex w-full items-center justify-around">
-            <Circle
-              label={t("Rewind")}
-              onPress={() =>
-                sendCommand({ action: "seek", positionSec: Math.max(0, snapshot.positionSec - 10) })
-              }
-            >
+            <Circle label={t("Rewind")} onPress={() => stepSeek(-10)}>
               <RemoteIcon name="previous" size={26} />
             </Circle>
             <Circle
@@ -357,12 +354,7 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
                 <RemoteIcon name="play" size={32} />
               )}
             </Circle>
-            <Circle
-              label={t("Forward")}
-              onPress={() =>
-                sendCommand({ action: "seek", positionSec: snapshot.positionSec + 10 })
-              }
-            >
+            <Circle label={t("Forward")} onPress={() => stepSeek(10)}>
               <RemoteIcon name="previous" size={26} transform="scaleX(-1)" />
             </Circle>
           </div>
@@ -426,6 +418,9 @@ export function DpadRemote({ onMore }: { onMore?: () => void } = {}) {
       <SpeedSleepSheet open={speedOpen} onClose={() => setSpeedOpen(false)} />
       {services.open && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("Services")}
           className={`fixed inset-0 z-[60] overflow-y-auto bg-canvas ${servicesExiting ? "harbor-svc-exit" : ""}`}
         >
           <style>{SVC_EXIT_CSS}</style>

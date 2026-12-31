@@ -1,4 +1,4 @@
-import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
 import type { CastDeviceInfo } from "@/lib/cast";
 import type { PlayerSrc } from "@/lib/view";
 import { writePlayerPrefs } from "@/lib/player-prefs";
@@ -60,6 +60,10 @@ export type RemotePlaybackBinding = {
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   /** Nothing in this player moves by arrow keys, so a remote's ring can seek and pause. */
   ringSeeks?: { backSec: number; forwardSec: number } | null;
+  /** Picks subtitles as the player's own menu does, so that the choice is kept. */
+  onPickSubtitle?: (id: string | null) => void;
+  /** The subtitles for the languages this person reads, if the film has any. */
+  wantedSubtitle?: (tracks: TrackInfo[]) => TrackInfo | null;
   /** Show the in-player speed HUD (same as the menu / hotkeys). */
   onSpeedFeedback?: (rate: number) => void;
 };
@@ -91,6 +95,16 @@ function subtitleFlags(b: RemotePlaybackBinding): {
     subtitlesOn: !casting && tracks.some((t) => t.selected),
     canToggleSubtitles: !casting && tracks.length > 0,
   };
+}
+
+/** What was on before the subtitles were switched off, to switch the same ones on again. */
+let lastSubtitle: { url: string; id: string } | null = null;
+
+function subtitleToShow(b: RemotePlaybackBinding): string {
+  const tracks = b.snap.subtitleTracks;
+  const last = lastSubtitle?.url === b.src?.url ? lastSubtitle?.id : undefined;
+  const track = tracks.find((t) => t.id === last) ?? b.wantedSubtitle?.(tracks) ?? tracks[0]!;
+  return track.id;
 }
 
 type Listener = () => void;
@@ -179,6 +193,8 @@ export function subscribeRemoteSession(cb: Listener): () => void {
 export function registerRemotePlayback(next: RemotePlaybackBinding | null): void {
   binding = next;
   if (next?.src) {
+    const on = next.snap.subtitleTracks?.find((t) => t.selected);
+    if (on) lastSubtitle = { url: next.src.url, id: on.id };
     clearStickyTimer();
     stickyHopArmed = false;
     rememberStickyFromBinding(next);
@@ -531,16 +547,15 @@ export async function dispatchRemoteCommand(command: RemoteCommand): Promise<voi
       return;
     }
     case "toggleSubtitles": {
-      // Simple remote-friendly toggle: on uses the first available subtitle track,
-      // off clears subtitles. Local player only.
+      // Simple remote-friendly toggle. Local player only.
       if (!b || b.castDevice) return;
       const bridge = b.bridge;
       if (!bridge) return;
       const subs = b.snap.subtitleTracks;
       if (subs.length === 0) return;
-      const hasSelected = subs.some((t) => t.selected);
-      if (hasSelected) bridge.setSubtitleTrack(null);
-      else bridge.setSubtitleTrack(subs[0].id);
+      const id = subs.some((t) => t.selected) ? null : subtitleToShow(b);
+      if (b.onPickSubtitle) b.onPickSubtitle(id);
+      else bridge.setSubtitleTrack(id);
       notify();
       return;
     }

@@ -4,7 +4,9 @@ import {
   readPlayerPrefs,
   rememberManualAudioChoice,
 } from "@/lib/player-prefs";
+import { selectManualSubtitle } from "@/lib/player/subtitle-selection";
 import { pickPreferredAudio, trackPreferences } from "@/lib/player/track-preferences";
+import { pickDesiredSubtitleTrack } from "@/lib/subtitles/track-selection";
 import { nextAudioTrack, stepSubFontSize, trackDisplayName } from "@/lib/player/track-cycle";
 import { SportsDockControls } from "./sports/dock-controls";
 import { useDockDrag, type DockSpot } from "./sports/use-dock-drag";
@@ -1575,6 +1577,17 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     hasNextEpisode: hasNextEpisodeNow,
     maxVolume: maxVolume(),
     onVolumeFeedback: showVolumeFeedback,
+    onPickSubtitle: (id) =>
+      selectManualSubtitle(
+        bridgeRef.current,
+        snapRef.current.subtitleTracks,
+        id,
+        rememberSubChoice,
+      ),
+    wantedSubtitle: (tracks) => {
+      const { subLangs, allow } = trackPreferences(src, settings, readPlayerPrefs(src.meta.id));
+      return pickDesiredSubtitleTrack(allow(tracks), subLangs, settings.preferEmbeddedSubs);
+    },
     ringSeeks: ringSeeksFor({
       ownsKeys:
         tenFoot || playerNavigation || lgRemote || screenLocked || !!src.pipDocked || docked,

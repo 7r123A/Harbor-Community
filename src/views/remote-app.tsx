@@ -29,6 +29,7 @@ import { HarborLoader } from "@/components/harbor-loader";
 import { HarborMark } from "@/components/icons/harbor-mark";
 import type { CastDeviceInfo } from "@/lib/cast";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
+import { useSeekSteps } from "@/lib/remote/seek-step";
 import { useRemoteClient } from "@/lib/remote/use-remote-client";
 import { useVolumeSteps } from "@/lib/remote/volume-step";
 import {
@@ -41,6 +42,7 @@ import {
 import { useT } from "@/lib/i18n";
 import { ConfirmLeave } from "@/views/mobile/dpad-remote";
 import { useRegisterSheet } from "@/views/mobile/mobile-sheet-lock";
+import { SheetClose } from "@/views/mobile/remote-extras";
 
 function toCastDevice(d: RemoteCastDevice): CastDeviceInfo {
   return {
@@ -363,9 +365,13 @@ function RendererSheet({
   const activeId = snapshot.target.kind === "cast" ? snapshot.target.deviceId : "local";
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("Select renderer")}
       className="fixed inset-0 z-50 flex flex-col justify-end bg-canvas/70 backdrop-blur-sm"
       data-remote-sheet
     >
+      <SheetClose onClose={onClose} />
       <div className="flex-1" role="presentation" onClick={onClose} />
       <div className="rounded-t-2xl border border-edge-soft bg-surface px-4 pb-8 pt-3 shadow-2xl">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-edge" />
@@ -794,6 +800,7 @@ export function RemoteSurface({
     typeof window !== "undefined" &&
     !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const asksFirst = asksBeforeBack(snapshot);
+  const stepSeek = useSeekSteps(snapshot, sendCommand);
   const stepVolume = useVolumeSteps(snapshot, sendCommand);
   useRegisterSheet(confirmBack);
 
@@ -881,12 +888,7 @@ export function RemoteSurface({
               }}
               onOpenSearch={() => sendCommand({ action: "openSearch" })}
               onToggle={() => sendCommand({ action: snapshot.playing ? "pause" : "play" })}
-              onSeekBy={(delta) =>
-                sendCommand({
-                  action: "seek",
-                  positionSec: Math.max(0, snapshot.positionSec + delta),
-                })
-              }
+              onSeekBy={stepSeek}
               onVolumeStep={stepVolume}
               onMute={() => sendCommand({ action: "setMuted", muted: !snapshot.muted })}
               onPrevEpisode={() => sendCommand({ action: "prevEpisode" })}
